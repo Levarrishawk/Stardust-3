@@ -49,6 +49,7 @@ function CoruscantEntertainmentScreenPlay:start()
 		self:spawnDistrictTheatreSeats()
 		self:spawnBackstageDoor()
 		self:populateOperaAuditorium()
+		self:spawnElanAtOutlanderBar()
 		self:spawnOperaHouseStaff()
 		self:spawnMonumentGrillStaff()
 		self:spawnDewbackInnOccupants()
@@ -1324,6 +1325,20 @@ function CoruscantEntertainmentScreenPlay:spawnPromenadePedestrians()
     local pNpc = spawnMobile("coruscant", "commoner", 60, pedestrian[1], 0, pedestrian[2], pedestrian[3], 0)
     self:setMoodString(pNpc, pedestrian[4] or "neutral")
   end
+end
+
+function CoruscantEntertainmentScreenPlay:spawnElanAtOutlanderBar()
+    local barCell = 37000714
+    local pCell = getSceneObject(barCell)
+    if pCell == nil or not SceneObject(pCell):isCellObject() or SceneObject(pCell):getParentID() ~= 37000712 then return end
+
+    local key = self.screenplayName .. ":outlander:elan"
+    if getSceneObject(readData(key)) ~= nil then return end
+    local pElan = spawnMobile("coruscant", "elan_sel_sabagno", 0, -2.35, 0.25, -4.35, -32, barCell)
+    if pElan ~= nil then
+        AiAgent(pElan):addObjectFlag(AI_STATIONARY)
+        writeData(key, SceneObject(pElan):getObjectID())
+    end
 end
 
 function CoruscantEntertainmentScreenPlay:spawnMobiles()
