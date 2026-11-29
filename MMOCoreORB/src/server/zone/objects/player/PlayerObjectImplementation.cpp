@@ -40,6 +40,7 @@
 #include "server/zone/packets/zone/CmdSceneReady.h"
 #include "server/zone/objects/waypoint/WaypointObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/packets/object/Buffs.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/chat/StringIdChatParameter.h"
 #include "server/zone/objects/area/ActiveArea.h"
@@ -93,6 +94,21 @@
 #ifdef WITH_SWGREALMS_API
 #include "server/login/SWGRealmsAPI.h"
 #endif // WITH_SWGREALMS_API
+
+namespace {
+constexpr auto gcwTefModifier = "stardust_tef_gcw"_hashCode;
+constexpr auto crackdownTefModifier = "stardust_tef_crackdown"_hashCode;
+constexpr auto bountyTefModifier = "stardust_tef_bounty"_hashCode;
+constexpr auto pvpAreaTefModifier = "stardust_tef_pvp_area"_hashCode;
+
+// These messages describe the existing deadlines only to the owning player.
+// They do not create Buff objects or participate in combat calculations.
+void sendActiveTef(CreatureObject* owner, uint32 modifier, const Time& expiry) {
+	const auto remainingMs = -expiry.miliDifference();
+	if (remainingMs > 0)
+		owner->sendMessage(new AddBuffMessage(owner, modifier, remainingMs / 1000.0f));
+}
+}
 
 void PlayerObjectImplementation::initializeTransientMembers() {
 	lavaDamageActive = false;
@@ -516,6 +532,11 @@ void PlayerObjectImplementation::notifySceneReady() {
 	creature->broadcastPvpStatusBitmask();
 
 	creature->sendBuffsTo(creature);
+	if (crackdownFactionTefCrc != 0)
+		sendActiveTef(creature, crackdownTefModifier, lastCrackdownGcwCombatActionTimestamp);
+	sendActiveTef(creature, gcwTefModifier, lastGcwPvpCombatActionTimestamp);
+	sendActiveTef(creature, bountyTefModifier, lastBhPvpCombatActionTimestamp);
+	sendActiveTef(creature, pvpAreaTefModifier, lastPvpAreaCombatActionTimestamp);
 
 	sendFriendLists();
 
@@ -2964,12 +2985,15 @@ void PlayerObjectImplementation::updateLastCombatActionTimestamp(bool updateGcwC
 	if (updateGcwCrackdownAction) {
 		lastCrackdownGcwCombatActionTimestamp.updateToCurrentTime();
 		lastCrackdownGcwCombatActionTimestamp.addMiliTime(FactionManager::TEFTIMER);
+		if (crackdownFactionTefCrc != 0)
+			sendActiveTef(parent, crackdownTefModifier, lastCrackdownGcwCombatActionTimestamp);
 	}
 
 	if (updateBhAction) {
 		bool alreadyHasBhTef = hasBhTef();
 		lastBhPvpCombatActionTimestamp.updateToCurrentTime();
 		lastBhPvpCombatActionTimestamp.addMiliTime(FactionManager::TEFTIMER);
+		sendActiveTef(parent, bountyTefModifier, lastBhPvpCombatActionTimestamp);
 
 		if (!alreadyHasBhTef)
 			parent->notifyObservers(ObserverEventType::BHTEFCHANGED);
@@ -2978,6 +3002,7 @@ void PlayerObjectImplementation::updateLastCombatActionTimestamp(bool updateGcwC
 	if (updateGcwAction) {
 		lastGcwPvpCombatActionTimestamp.updateToCurrentTime();
 		lastGcwPvpCombatActionTimestamp.addMiliTime(FactionManager::TEFTIMER);
+		sendActiveTef(parent, gcwTefModifier, lastGcwPvpCombatActionTimestamp);
 	}
 
 	schedulePvpTefRemovalTask();
@@ -3004,6 +3029,7 @@ void PlayerObjectImplementation::updateLastPvpAreaCombatActionTimestamp() {
 
 	lastPvpAreaCombatActionTimestamp.updateToCurrentTime();
 	lastPvpAreaCombatActionTimestamp.addMiliTime(FactionManager::TEFTIMER);
+	sendActiveTef(parent, pvpAreaTefModifier, lastPvpAreaCombatActionTimestamp);
 
 	if (!(parent->getPvpStatusBitmask() & ObjectFlag::TEF)) {
 		updateInRangeBuildingPermissions();
@@ -3059,15 +3085,19 @@ void PlayerObjectImplementation::schedulePvpTefRemovalTask(bool removeCrackdownG
 		if (removeCrackdownGcwTefNow) {
 			crackdownFactionTefCrc = 0;
 			lastCrackdownGcwCombatActionTimestamp.updateToCurrentTime();
+			parent->sendMessage(new RemoveBuffMessage(parent, crackdownTefModifier));
 		}
 
 		if (removeGcwTefNow) {
 			lastGcwPvpCombatActionTimestamp.updateToCurrentTime();
+			parent->sendMessage(new RemoveBuffMessage(parent, gcwTefModifier));
 			lastPvpAreaCombatActionTimestamp.updateToCurrentTime();
+			parent->sendMessage(new RemoveBuffMessage(parent, pvpAreaTefModifier));
 		}
 
 		if (removeBhTefNow) {
 			lastBhPvpCombatActionTimestamp.updateToCurrentTime();
+			parent->sendMessage(new RemoveBuffMessage(parent, bountyTefModifier));
 			parent->notifyObservers(ObserverEventType::BHTEFCHANGED);
 		}
 
