@@ -1,6 +1,8 @@
 #ifndef PVPSTATUSSUICALLBACK_H_
 #define PVPSTATUSSUICALLBACK_H_
 
+#include "conf/ConfigManager.h"
+#include "server/zone/managers/director/DirectorManager.h"
 #include "server/zone/objects/player/sui/SuiCallback.h"
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
 #include "server/zone/objects/player/PlayerObject.h"
@@ -55,7 +57,7 @@ public:
 			return false;
 		}
 
-		if (player->getFutureFactionStatus() != -1) {
+		if (player->getFutureFactionStatus() != -1 && !ConfigManager::instance()->useCovertOvertSystem()) {
 			player->sendSystemMessage("A faction status change is already in progress.");
 			return false;
 		}
@@ -65,16 +67,18 @@ public:
 };
 
 class PvpStatusSuiCallback : public SuiCallback {
+	bool covertOvert;
+
 public:
-	PvpStatusSuiCallback(ZoneServer* server)
-		: SuiCallback(server) {
+	PvpStatusSuiCallback(ZoneServer* server, bool covertOvert)
+		: SuiCallback(server), covertOvert(covertOvert) {
 	}
 
 	void run(CreatureObject* player, SuiBox* suiBox, uint32 eventIndex, Vector<UnicodeString>* args) {
 		if (player == nullptr || suiBox == nullptr || args == nullptr || !suiBox->isListBox() || eventIndex == 1 || args->size() < 1)
 			return;
 
-		if (!PvpStatusCommandChecks::validate(player))
+		if (covertOvert != ConfigManager::instance()->useCovertOvertSystem() || !PvpStatusCommandChecks::validate(player))
 			return;
 
 		int index = Integer::valueOf(args->get(0).toString());
@@ -83,19 +87,16 @@ public:
 		if (index < 0 || index >= listBox->getMenuSize())
 			return;
 
-		int newStatus = FactionStatus::ONLEAVE;
+		int newStatus = listBox->getMenuObjectID(index);
+		if (covertOvert) {
+			if (newStatus != FactionStatus::COVERT && newStatus != FactionStatus::OVERT)
+				return;
 
-		switch (index) {
-		case 0:
-			newStatus = FactionStatus::ONLEAVE;
-			break;
-		case 1:
-			newStatus = FactionStatus::COVERT;
-			break;
-		case 2:
-			newStatus = FactionStatus::OVERT;
-			break;
-		default:
+			Lua* lua = DirectorManager::instance()->getLuaInstance();
+			LuaFunction changeStatus(lua->getLuaState(), "recruiterScreenplay", "requestCovertOvertStatus", 0);
+			changeStatus << player;
+			changeStatus << newStatus;
+			changeStatus.callFunction();
 			return;
 		}
 
@@ -134,7 +135,7 @@ public:
 
 			Locker locker(playerReference);
 
-			if (playerReference->getFutureFactionStatus() == newStatus)
+			if (!ConfigManager::instance()->useCovertOvertSystem() && playerReference->getFutureFactionStatus() == newStatus)
 				playerReference->setFactionStatus(newStatus);
 		}, "PvpStatusTransitionTask", transitionTime);
 	}

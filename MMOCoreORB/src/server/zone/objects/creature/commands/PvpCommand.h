@@ -37,11 +37,17 @@ public:
 		sui->setPromptText("Select your faction status:");
 		sui->setCancelButton(true, "@ui:cancel");
 		sui->setOkButton(true, "@ui:ok");
-		sui->setCallback(new PvpStatusSuiCallback(server->getZoneServer()));
+		bool covertOvert = ConfigManager::instance()->useCovertOvertSystem();
+		sui->setCallback(new PvpStatusSuiCallback(server->getZoneServer(), covertOvert));
 
-		sui->addMenuItem("On Leave");
-		sui->addMenuItem("Combatant");
-		sui->addMenuItem("Special Forces");
+		if (covertOvert) {
+			sui->addMenuItem("Covert", FactionStatus::COVERT);
+			sui->addMenuItem("Overt", FactionStatus::OVERT);
+		} else {
+			sui->addMenuItem("On Leave", FactionStatus::ONLEAVE);
+			sui->addMenuItem("Combatant", FactionStatus::COVERT);
+			sui->addMenuItem("Special Forces", FactionStatus::OVERT);
+		}
 
 		ghost->addSuiBox(sui);
 		creature->sendMessage(sui->generateMessage());

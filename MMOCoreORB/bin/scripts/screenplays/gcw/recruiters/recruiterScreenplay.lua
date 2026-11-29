@@ -780,6 +780,91 @@ function recruiterScreenplay:handleGoOnLeave(pPlayer)
 	CreatureObject(pPlayer):setFactionStatus(0)
 end
 
+function recruiterScreenplay:requestCovertOvertStatus(pPlayer, newStatus, atRecruiter)
+	if (pPlayer == nil or not useCovertOvert() or (newStatus ~= COVERT and newStatus ~= OVERT)) then
+		return
+	end
+
+	local player = CreatureObject(pPlayer)
+	local faction = player:getFaction()
+	if (faction ~= self.factionHashCode.rebel and faction ~= self.factionHashCode.imperial) then
+		return
+	end
+
+	local changeKey = player:getObjectID() .. ":changingFactionStatus"
+	local pending = readData(changeKey)
+	if (player:isChangingFactionStatus() and pending == 0) then
+		player:setFutureFactionStatus(-1)
+	end
+	if (player:isChangingFactionStatus() or pending == 1) then
+		player:sendSystemMessage("A faction status change is already in progress.")
+		return
+	end
+	if (player:getFactionStatus() == newStatus) then
+		return
+	end
+
+	local duration = 1000
+	local message = "You will declare overt in 1 second."
+	if (newStatus == COVERT) then
+		if (player:hasSkill("force_rank_light_novice") or player:hasSkill("force_rank_dark_novice")) then
+			player:sendSystemMessage("@faction_recruiter:jedi_cant_go_covert")
+			return
+		end
+		if (player:isOnLeave()) then
+			duration = 30000
+			message = "You will resume covert duty in 30 seconds."
+		else
+			duration = self.covertOvertResignTime * 60 * 1000
+			message = "You will return to covert duty in " .. self.covertOvertResignTime .. " minutes."
+		end
+	end
+
+	self:scheduleDutyChange(pPlayer, newStatus, duration)
+	if (not atRecruiter) then
+		player:sendSystemMessage(message)
+	end
+end
+
+function recruiterScreenplay:scheduleDutyChange(pPlayer, newStatus, duration)
+	local player = CreatureObject(pPlayer)
+	local changeKey = player:getObjectID() .. ":changingFactionStatus"
+	-- A clone or faction change can supersede a request while its timer is running.
+	local requestId = math.max(getTimestampMilli(), readData(changeKey) + 1)
+	local args = string.format("%.0f:%.0f:%d:%d", requestId, player:getFaction(), newStatus, useCovertOvert() and 1 or 0)
+	player:setFutureFactionStatus(newStatus)
+	writeData(changeKey, requestId)
+	createEvent(duration, "recruiterScreenplay", "completeDutyChange", pPlayer, args)
+end
+
+function recruiterScreenplay:completeDutyChange(pPlayer, args)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local player = CreatureObject(pPlayer)
+	local changeKey = player:getObjectID() .. ":changingFactionStatus"
+	local requestId, faction, status, classic = args:match("^(%d+):(%d+):(%d+):([01])$")
+	if (readData(changeKey) ~= tonumber(requestId)) then
+		return
+	end
+	deleteData(changeKey)
+	if (not player:isChangingFactionStatus()) then
+		return
+	end
+	if (useCovertOvert() ~= (classic == "1") or player:getFaction() ~= tonumber(faction)) then
+		player:setFutureFactionStatus(-1)
+		return
+	end
+	local newStatus = tonumber(status)
+	if (newStatus == COVERT and (player:hasSkill("force_rank_light_novice") or player:hasSkill("force_rank_dark_novice"))) then
+		player:setFutureFactionStatus(-1)
+		player:sendSystemMessage("@faction_recruiter:jedi_cant_go_covert")
+		return
+	end
+	player:setFactionStatus(newStatus)
+end
+
 function recruiterScreenplay:handleGoCovert(pPlayer)
 	if (pPlayer == nil) then
 		return

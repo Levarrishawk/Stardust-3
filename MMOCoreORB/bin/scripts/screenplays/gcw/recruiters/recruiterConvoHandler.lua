@@ -70,10 +70,20 @@ function RecruiterConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 		createEvent(300000, "recruiterScreenplay", "handleResign", pPlayer, "")
 		return pConvScreen
 
+	elseif (screenID == "resume_duties" and useCovertOvert()) then
+		clonedConversation:setCustomDialogText("I can return you to covert duty in 30 seconds. Fighting enemy troops or healing an overt member of our faction can temporarily expose you. Ready to resume duty?")
 	elseif (screenID == "accepted_resume_duties") then
-		CreatureObject(pPlayer):setFutureFactionStatus(1)
-		createEvent(30000, "recruiterScreenplay", "handleGoCovert", pPlayer, "")
-		writeData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus", 1)
+		local player = CreatureObject(pPlayer)
+		if (not player:isOnLeave() or player:isChangingFactionStatus() or player:getFaction() ~= recruiterScreenplay:getRecruiterFactionHashCode(pNpc)) then
+			clonedConversation:setCustomDialogText("Speak to your faction recruiter again to review your current duty status.")
+			return pConvScreen
+		end
+
+		if (useCovertOvert()) then
+			recruiterScreenplay:requestCovertOvertStatus(pPlayer, COVERT, true)
+		else
+			recruiterScreenplay:scheduleDutyChange(pPlayer, COVERT, 30000)
+		end
 
 	elseif (screenID == "confirm_promotion") then
 		local rank = CreatureObject(pPlayer):getFactionRank() + 1
@@ -151,8 +161,10 @@ function RecruiterConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 		clonedConversation:setDialogTextTU(CreatureObject(pPlayer):getFirstName())
 		clonedConversation:setDialogTextDI(recruiterScreenplay.covertOvertResignTime)
 	elseif (screenID == "confirm_resign") then
-		local convoTemplate = LuaConversationTemplate(pConvTemplate)
-
+		if (CreatureObject(pPlayer):isChangingFactionStatus()) then
+			clonedConversation:setCustomDialogText("Your change of duty is already being processed.")
+			return pConvScreen
+		end
 		if (CreatureObject(pPlayer):hasSkill("force_rank_light_novice") or CreatureObject(pPlayer):hasSkill("force_rank_dark_novice")) then
 			CreatureObject(pPlayer):sendSystemMessage("@faction_recruiter:jedi_cant_resign")
 			return
@@ -203,25 +215,14 @@ function RecruiterConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 
 		clonedConversation:addOption("@faction_recruiter:option_purchase_items", "faction_purchase")
 	elseif (screenID == "cancel_resignation") then
-		deleteData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus")
-		SceneObject(pPlayer):cancelPendingTask("recruiterScreenplay", "handleResign")
+		if (readData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus") == 1 and SceneObject(pPlayer):hasPendingTask("recruiterScreenplay", "handleResign")) then
+			deleteData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus")
+			SceneObject(pPlayer):cancelPendingTask("recruiterScreenplay", "handleResign")
+		end
 	elseif (screenID == "declare_complete") then
-		CreatureObject(pPlayer):setFutureFactionStatus(2)
-		writeData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus", 1)
-		createEvent(1000, "recruiterScreenplay", "handleGoOvert", pPlayer, "")
+		recruiterScreenplay:requestCovertOvertStatus(pPlayer, OVERT, true)
 	elseif (screenID == "covert_complete") then
-		if (CreatureObject(pPlayer):hasSkill("force_rank_light_novice") or CreatureObject(pPlayer):hasSkill("force_rank_dark_novice")) then
-			CreatureObject(pPlayer):sendSystemMessage("@faction_recruiter:jedi_cant_go_covert")
-			return
-		end
-
-		if (SceneObject(pPlayer):hasPendingTask("recruiterScreenplay", "handleGoCovert")) then
-			SceneObject(pPlayer):cancelPendingTask("recruiterScreenplay", "handleGoCovert")
-		end
-
-		local timer = recruiterScreenplay.covertOvertResignTime * 60 * 1000 -- Minutes
-
-		SceneObject(pPlayer):addPendingTask(timer, "recruiterScreenplay", "handleGoCovert")
+		recruiterScreenplay:requestCovertOvertStatus(pPlayer, COVERT, true)
 	end
 
 	return pConvScreen
@@ -237,21 +238,28 @@ function RecruiterConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 
 	local faction = CreatureObject(pPlayer):getFaction()
 	local factionStanding = PlayerObject(pGhost):getFactionStanding(recruiterScreenplay:getRecruiterFaction(pNpc))
-
-	if (CreatureObject(pPlayer):isChangingFactionStatus() and readData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus") ~= 1) then
-		recruiterScreenplay:handleGoCovert(pPlayer)
-	end
-
 	local covertOvert = useCovertOvert()
+
+	if (CreatureObject(pPlayer):isChangingFactionStatus() and readData(CreatureObject(pPlayer):getObjectID() .. ":changingFactionStatus") == 0) then
+		if (covertOvert) then
+			-- A restart can leave the saved destination without its transition task.
+			CreatureObject(pPlayer):setFutureFactionStatus(-1)
+		else
+			recruiterScreenplay:handleGoCovert(pPlayer)
+		end
+	end
 
 	if (faction == recruiterScreenplay:getRecruiterEnemyFactionHashCode(pNpc)) then
 		return convoTemplate:getScreen("greet_enemy")
 	elseif factionStanding < -200 and PlayerObject(pGhost):getFactionStanding(recruiterScreenplay:getRecruiterEnemyFaction(pNpc)) > 0 then
 		return convoTemplate:getScreen("greet_hated")
-	elseif (CreatureObject(pPlayer):isChangingFactionStatus() and not covertOvert) then
+	elseif (CreatureObject(pPlayer):isChangingFactionStatus()) then
 		return convoTemplate:getScreen("greet_changing_status")
 	elseif (faction == recruiterScreenplay:getRecruiterFactionHashCode(pNpc)) then
 		if (CreatureObject(pPlayer):isOnLeave()) then
+			if (covertOvert and (CreatureObject(pPlayer):hasSkill("force_rank_light_novice") or CreatureObject(pPlayer):hasSkill("force_rank_dark_novice"))) then
+				return convoTemplate:getScreen("confirm_declare")
+			end
 			return convoTemplate:getScreen("greet_onleave_start")
 		elseif (CreatureObject(pPlayer):isCovert()) then
 			if (covertOvert) then
