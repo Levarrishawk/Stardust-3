@@ -9,10 +9,23 @@
 #include "server/zone/objects/player/sessions/Inspiration.h"
 #include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/managers/mission/MissionManager.h"
 #include "server/zone/managers/radial/RadialOptions.h"
 #include "server/zone/objects/mission/MissionObject.h"
 #include "server/zone/objects/mission/BountyMissionObjective.h"
+#include "server/zone/objects/player/sui/messagebox/SuiMessageBox.h"
+#include "server/zone/objects/player/sui/SuiCallback.h"
+
+namespace {
+	bool canOpenCriminalActivityWarning(CreatureObject* player, CreatureObject* other) {
+		return CombatManager::isCriminalActivityEnabled() && other != nullptr && other != player &&
+				other->isPlayerCreature() && !other->isInvisible() && other->getPlayerObject() != nullptr &&
+				player->getPlayerObject() != nullptr && !player->isDead() && !player->isIncapacitated() &&
+				player->getZone() != nullptr && player->isInRange(other, ZoneServer::CLOSEOBJECTRANGE) &&
+				!CombatManager::hasCriminalActivityFlag(player);
+	}
+}
 
 void PlayerObjectMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject, ObjectMenuResponse* menuResponse, CreatureObject* player) const {
 	if (!sceneObject->isCreatureObject())
@@ -22,6 +35,9 @@ void PlayerObjectMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject,
 	GroupObject* group = creature->getGroup();
 	PlayerObject* ghost = player->getPlayerObject();
 	PlayerObject* targetGhost = creature->getPlayerObject();
+
+	if (canOpenCriminalActivityWarning(player, creature))
+		menuResponse->addRadialMenuItem(RadialOptions::SERVER_MENU8, 3, "Engage Criminal Activity Flag");
 
 	if (group != nullptr) {
 		if (group->hasMember(player))
@@ -88,6 +104,35 @@ int PlayerObjectMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 			}, "GrantDivorceLambda");
 		}
 		break;
+	case RadialOptions::SERVER_MENU8: {
+		if (!canOpenCriminalActivityWarning(player, ownerPlayer))
+			break;
+
+		ghost->closeSuiWindowType(SuiWindowType::CRIMINAL_ACTIVITY_CONFIRM);
+		ManagedReference<SuiMessageBox*> box = new SuiMessageBox(player, SuiWindowType::CRIMINAL_ACTIVITY_CONFIRM);
+		box->setPromptTitle("Engage Criminal Activity Flag");
+		box->setPromptText("For five minutes, you may attack other players, including members of your own faction. "
+				"Anyone you attack illegally can fight back. Illegal attacks within city authority jurisdiction will bring "
+				"law enforcement, and stormtroopers may take you into custody. Engage the flag?");
+		box->setCancelButton(true, "@ui:cancel");
+		box->setOkButton(true, "@ui:yes");
+		box->setUsingObject(ownerPlayer);
+		box->setForceCloseDistance(ZoneServer::CLOSEOBJECTRANGE);
+		box->setCallback(new LambdaSuiCallback([](CreatureObject* actor, SuiBox* box, uint32 eventIndex, Vector<UnicodeString>*) {
+			if (eventIndex != 0)
+				return;
+
+			ManagedReference<SceneObject*> other = box->getUsingObject().get();
+			if (other == nullptr)
+				return;
+			Locker otherLocker(other, actor);
+			if (canOpenCriminalActivityWarning(actor, other->asCreatureObject()))
+				CombatManager::engageCriminalActivityFlag(actor);
+		}, player->getZoneServer(), "CriminalActivityConfirmation"));
+		ghost->addSuiBox(box);
+		player->sendMessage(box->generateMessage());
+		break;
+	}
 	case RadialOptions::SERVER_MENU9:
 		player->executeObjectControllerAction(STRING_HASHCODE("inspire"), sceneObject->getObjectID(), "");
 		break;

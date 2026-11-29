@@ -1676,7 +1676,7 @@ void PlayerObjectImplementation::setTitle(const String& characterTitle, bool not
 }
 
 void PlayerObjectImplementation::replenishClones(uint32 now) {
-	if (cloneCounter == 0)
+	if (cloneCounter == 0 || (jediState != 0 && jediState != 1))
 		return;
 
 	// Existing characters start their first interval when the timestamp is initialized.
@@ -3505,6 +3505,9 @@ bool PlayerObjectImplementation::isJournalQuestTaskComplete(unsigned int questCr
 void PlayerObjectImplementation::setJediState(int state, bool notifyClient) {
 	if (jediState == state)
 		return;
+
+	if ((jediState != 0 && jediState != 1) && (state == 0 || state == 1))
+		cloneReplenishmentTime = Time().getTime();
 
 	jediState = state;
 

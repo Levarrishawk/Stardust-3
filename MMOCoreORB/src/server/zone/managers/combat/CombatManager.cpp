@@ -52,6 +52,8 @@
 #define COMBAT_SPAM_RANGE 85 // Range at which players will see Combat Log Info
 
 namespace {
+	const char* const criminalActivityFlag = "criminal_activity_flag";
+	const int criminalActivityDuration = 5 * 60 * 1000;
 	const char* const cityAuthorityResponse = "city_authority_response";
 	const char* const cityAuthorityResponder = "city_authority_responder";
 	const char* const cityAuthorityWarningTask = "city_authority_warning";
@@ -270,9 +272,38 @@ namespace {
 		offender->addPendingTask(cityAuthorityTransportTask, transport, cityAuthorityTransportDelay);
 	}
 
+	String getCriminalSelfDefenseTaskName(CreatureObject* offender) {
+		StringBuffer name;
+		name << "criminal_self_defense:" << offender->getObjectID();
+		return name.toString();
+	}
+
+	void grantCriminalSelfDefense(CreatureObject* victim, CreatureObject* offender) {
+		const String name = getCriminalSelfDefenseTaskName(offender);
+		if (victim->containsPendingTask(name))
+			return;
+
+		ManagedReference<CreatureObject*> strongVictim = victim;
+		ManagedReference<CreatureObject*> strongOffender = offender;
+		Reference<Task*> expiration = new LambdaTask([strongVictim, strongOffender, name] {
+			Locker locker(strongVictim);
+			strongVictim->removePendingTask(name);
+			Locker offenderLocker(strongOffender, strongVictim);
+			if (strongVictim->getZone() != nullptr && strongVictim->getZone() == strongOffender->getZone())
+				strongOffender->sendPvpStatusTo(strongVictim);
+		}, "CriminalSelfDefenseExpiration");
+		victim->addPendingTask(name, expiration, criminalActivityDuration);
+		offender->sendPvpStatusTo(victim);
+	}
+
 	bool isLawfulCityPlayerAttack(CreatureObject* attacker, CreatureObject* victim) {
 		if (attacker == nullptr || victim == nullptr)
 			return false;
+
+		// Judge the fight using the ordinary PvP rules, even when the attacker has opted into crime.
+		if (CombatManager::isCriminalActivityEnabled() &&
+				(CombatManager::canRetaliateAgainst(attacker, victim) || victim->isAttackableBy(attacker, true, false)))
+			return true;
 
 		if (CombatManager::instance()->areInDuel(attacker, victim))
 			return true;
@@ -668,10 +699,14 @@ namespace {
 		if (zone == nullptr || zone != victim->getZone())
 			return;
 
+		const bool criminalActivity = CombatManager::hasCriminalActivityFlag(attacker);
+		if (criminalActivity)
+			grantCriminalSelfDefense(victim, attacker);
+
 		const String pairCooldownName = getCityAuthorityPairCooldown(attacker, victim);
 
-		if (!attacker->checkCooldownRecovery(cityAuthorityResponse) ||
-				!attacker->checkCooldownRecovery(pairCooldownName))
+		const bool responding = !attacker->checkCooldownRecovery(cityAuthorityResponse);
+		if (!attacker->checkCooldownRecovery(pairCooldownName) || (responding && !criminalActivity))
 			return;
 
 		ManagedReference<CityRegion*> city = getCityAuthorityJurisdiction(zone, attacker, victim);
@@ -688,9 +723,12 @@ namespace {
 		const int cleanupTime = Math::max(responseDelay + landingTime + warningTime + 1000,
 				config->getInt("Core3.CityAuthority.CleanupTimeMs", 120000));
 
-		attacker->addCooldown(cityAuthorityResponse, cleanupTime);
 		attacker->addCooldown(pairCooldownName, cleanupTime);
 		victim->addCooldown(pairCooldownName, cleanupTime);
+		if (responding)
+			return;
+
+		attacker->addCooldown(cityAuthorityResponse, cleanupTime);
 		BountyNotorietyManager::instance()->increaseNotoriety(attacker, BountyNotorietyManager::CITYAUTHORITYATTACK);
 
 		ManagedReference<CreatureObject*> strongAttacker = attacker;
@@ -737,14 +775,58 @@ namespace {
 	}
 }
 
+bool CombatManager::isCriminalActivityEnabled() {
+	return ConfigManager::instance()->useCovertOvertSystem() && !ConfigManager::instance()->getPvpMode();
+}
+
+bool CombatManager::hasCriminalActivityFlag(CreatureObject* player) {
+	return player != nullptr && player->isPlayerCreature() && isCriminalActivityEnabled() &&
+			!player->checkCooldownRecovery(criminalActivityFlag);
+}
+
+bool CombatManager::canRetaliateAgainst(CreatureObject* player, CreatureObject* offender) {
+	return player->containsPendingTask(getCriminalSelfDefenseTaskName(offender));
+}
+
+void CombatManager::reportCriminalAttack(CreatureObject* attacker, CreatureObject* victim) {
+	if (victim->isPlayerCreature() && hasCriminalActivityFlag(attacker) && !canRetaliateAgainst(victim, attacker))
+		handleCityAuthorityResponse(attacker, victim);
+}
+
+void CombatManager::engageCriminalActivityFlag(CreatureObject* player) {
+	if (!isCriminalActivityEnabled() || player == nullptr || player->getPlayerObject() == nullptr ||
+			player->getZone() == nullptr || player->isDead() || player->isIncapacitated() ||
+			!player->checkCooldownRecovery(criminalActivityFlag))
+		return;
+
+	player->addCooldown(criminalActivityFlag, criminalActivityDuration);
+	player->broadcastPvpStatusBitmask();
+	player->sendSystemMessage("Your criminal activity flag is active for five minutes.");
+
+	ManagedReference<CreatureObject*> strongPlayer = player;
+	Core::getTaskManager()->scheduleTask([strongPlayer] {
+		Locker locker(strongPlayer);
+		if (strongPlayer->getZone() != nullptr && strongPlayer->checkCooldownRecovery(criminalActivityFlag)) {
+			strongPlayer->broadcastPvpStatusBitmask();
+			strongPlayer->sendSystemMessage("Your criminal activity flag has expired.");
+		}
+	}, "CriminalActivityExpiration", criminalActivityDuration + 1);
+}
+
 void CombatManager::handleCityAuthorityDeathBlow(CreatureObject* attacker, CreatureObject* victim) const {
 	if (attacker == nullptr || victim == nullptr || !attacker->isPlayerCreature() || !victim->isPlayerCreature())
 		return;
 
-	if (isLawfulCityPlayerAttack(attacker, victim))
+	const String pairCooldown = getCityAuthorityPairCooldown(attacker, victim);
+	// A faction TEF earned during the assault does not clear an open case against its initiator.
+	const bool openCriminalAssault = isCriminalActivityEnabled() && !attacker->checkCooldownRecovery(pairCooldown) &&
+			canRetaliateAgainst(victim, attacker);
+	if (!openCriminalAssault && isLawfulCityPlayerAttack(attacker, victim))
 		return;
 
-	const String pairCooldown = getCityAuthorityPairCooldown(attacker, victim);
+	// A flagged player can deliver the first blow against an already incapacitated victim.
+	if (hasCriminalActivityFlag(attacker) && attacker->checkCooldownRecovery(pairCooldown))
+		handleCityAuthorityResponse(attacker, victim);
 
 	if (attacker->checkCooldownRecovery(cityAuthorityResponse) ||
 			attacker->checkCooldownRecovery(pairCooldown) ||
@@ -1187,6 +1269,8 @@ int CombatManager::doTargetCombatAction(CreatureObject* attacker, WeaponObject* 
 		}
 
 		handleCityAuthorityBackup(attacker, defender->asAiAgent());
+		// Area and cone victims can enter here without going through startCombat.
+		reportCriminalAttack(attacker, defender);
 		damage = creoTargetCombatAction(attacker, weapon, defender, hitList, data, shouldGcwCrackdownTef, shouldGcwTef, shouldBhTef);
 	} else {
 		int poolsToDamage = calculatePoolsToDamage(data.getPoolsToDamage());

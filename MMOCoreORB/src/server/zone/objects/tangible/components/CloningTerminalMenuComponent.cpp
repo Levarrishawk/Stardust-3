@@ -45,6 +45,12 @@ int CloningTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObjec
 		return 0;
 
 	if (selectedID == RadialOptions::SERVER_MENU1) {
+		if (ghost->getJediState() >= 2) {
+			ghost->setCloneCounter(PlayerObject::CLONE_LIMIT);
+			player->sendSystemMessage("ERROR: Heightened Midichlorian Count detected.  Clone Data unable to be stored / retrieved.");
+			return 0;
+		}
+
 		const int remaining = Math::max(0, PlayerObject::CLONE_LIMIT - ghost->getCloneCounter());
 		player->sendSystemMessage("You have " + String::valueOf(remaining) + " of " + String::valueOf(PlayerObject::CLONE_LIMIT) + " clones remaining.");
 		return 0;

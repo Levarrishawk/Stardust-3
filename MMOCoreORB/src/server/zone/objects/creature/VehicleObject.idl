@@ -197,6 +197,9 @@ class VehicleObject extends CreatureObject {
 		if (object.getZone() != getZone())
 			return false;
 
+		if (creature.isPlayerCreature())
+			return creature.isAttackableBy(object, false);
+
 		return creature.isAttackableBy(object);
 	}
 

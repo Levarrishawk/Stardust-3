@@ -3627,7 +3627,7 @@ bool CreatureObjectImplementation::isAttackableBy(TangibleObject* object) {
 
 	// If object is CreO, run isAttackableBy(CreO)
 	if (object->isCreatureObject())
-		return isAttackableBy(object->asCreatureObject(), false);
+		return isAttackableBy(object->asCreatureObject(), false, true);
 
 	// If object is TanO, run isAttackableBy(TanO)
 	return isAttackableBy(object, false);
@@ -3707,14 +3707,14 @@ bool CreatureObjectImplementation::isAttackableBy(TangibleObject* object, bool b
 }
 
 bool CreatureObjectImplementation::isAttackableBy(CreatureObject* object) {
-	return isAttackableBy(object, false);
+	return isAttackableBy(object, false, true);
 }
 
 /*
 * This function should return true if *this CreO is attackable by passed Creature.
 * This will pass the bitmask to the client to show this creature as attackable.
 */
-bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool bypassDeadCheck) {
+bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool bypassDeadCheck, bool allowCriminalActivity) {
 	if (creature == nullptr || creature == asCreatureObject())
 		return false;
 
@@ -3738,7 +3738,7 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool
 		if (owner == nullptr)
 			return false;
 
-		return owner->isAttackableBy(creature);
+		return owner->isPlayerCreature() ? owner->isAttackableBy(creature, false) : owner->isAttackableBy(creature);
 	}
 
 	if (isInNoCombatArea() || creature->isInNoCombatArea()) {
@@ -3779,7 +3779,7 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool
 				if (owner == nullptr)
 					return false;
 
-				return isAttackableBy(owner);
+				return isAttackableBy(owner, false);
 			}
 
 			// Player has crackdown TEF, making them attackable from the faction AI that gave them the TEF
@@ -3841,6 +3841,10 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool
 			if (targetGhost == nullptr) {
 				return false;
 			}
+
+			if (allowCriminalActivity && covertOvert && zone != nullptr && !isInvulnerable() && !ghost->isLinkDead() &&
+					(CombatManager::hasCriminalActivityFlag(creature) || CombatManager::canRetaliateAgainst(creature, asCreatureObject())))
+				return true;
 
 			// info(true) << "Attacking Player: " << creature->getDisplayedName() << " passed basic checks against against: " << getDisplayedName();
 

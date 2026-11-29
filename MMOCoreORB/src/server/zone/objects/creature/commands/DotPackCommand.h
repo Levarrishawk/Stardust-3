@@ -15,6 +15,7 @@
 #include "server/zone/Zone.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/collision/CollisionManager.h"
+#include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/objects/creature/buffs/DelayedBuff.h"
 #include "server/zone/packets/object/CombatAction.h"
 #include "QueueCommand.h"
@@ -210,6 +211,7 @@ public:
 	}
 
 	void doAreaMedicActionTarget(CreatureObject* creature, CreatureObject* targetCreature, DotPack* dotPack) const {
+		CombatManager::reportCriminalAttack(creature, targetCreature);
 		int dotPower = dotPack->calculatePower(creature);
 		int dotDMG = 0;
 
@@ -361,6 +363,8 @@ public:
 
 		// Checks Successful
 		Locker clocker(targetCreature, creature);
+		if (!targetCreature->isAttackableBy(creature))
+			return INVALIDTARGET;
 
 		float modSkill = (float)creature->getSkillMod("healing_range_speed");
 		int delay = (int)round(12.0f - (6.0f * modSkill / 100 ));
@@ -382,6 +386,7 @@ public:
 
 		applyCost(creature, cost);
 
+		CombatManager::reportCriminalAttack(creature, targetCreature);
 		int dotPower = dotPack->calculatePower(creature);
 		int dotDMG = 0;
 		bool isPoisonDot = dotPack->isPoisonDeliveryUnit();

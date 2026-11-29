@@ -188,6 +188,12 @@ public:
 
 	bool areInDuel(CreatureObject* player1, CreatureObject* player2) const;
 
+	static bool isCriminalActivityEnabled();
+	static bool hasCriminalActivityFlag(CreatureObject* player);
+	static void engageCriminalActivityFlag(CreatureObject* player);
+	static bool canRetaliateAgainst(CreatureObject* player, CreatureObject* offender);
+	static void reportCriminalAttack(CreatureObject* attacker, CreatureObject* victim);
+
 	void handleCityAuthorityDeathBlow(CreatureObject* attacker, CreatureObject* victim) const;
 	void handleCityAuthorityIncapacitation(TangibleObject* source, CreatureObject* offender) const;
 

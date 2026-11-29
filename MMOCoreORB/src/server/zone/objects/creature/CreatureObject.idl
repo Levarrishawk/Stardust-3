@@ -1197,7 +1197,13 @@ class CreatureObject extends TangibleObject {
 	public native boolean isAttackableBy(CreatureObject object);
 
 	@dirty
-	public native boolean isAttackableBy(CreatureObject object, boolean bypassDeadCheck);
+	public boolean isAttackableBy(CreatureObject object, boolean bypassDeadCheck) {
+		return isAttackableBy(object, bypassDeadCheck, false);
+	}
+
+	@local
+	@dirty
+	public native boolean isAttackableBy(CreatureObject object, boolean bypassDeadCheck, boolean allowCriminalActivity);
 
 	@dirty
 	public native abstract boolean isAttackableBy(TangibleObject attacker);
