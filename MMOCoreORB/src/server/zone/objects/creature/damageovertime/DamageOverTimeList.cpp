@@ -84,6 +84,24 @@ uint64 DamageOverTimeList::activateDots(CreatureObject* victim) {
 	return states;
 }
 
+void DamageOverTimeList::getRemainingDurations(VectorMap<uint64, float>& durations) {
+	Locker locker(&guard);
+	for (int i = 0; i < size(); ++i) {
+		auto& sources = elementAt(i).getValue();
+		for (int j = 0; j < sources.size(); ++j) {
+			auto& dot = sources.elementAt(j);
+			const float seconds = -dot.getExpires().miliDifference() / 1000.0f;
+			const uint64 type = dot.getType();
+			if (seconds <= 0)
+				continue;
+			if (!durations.contains(type))
+				durations.put(type, seconds);
+			else if (seconds > durations.get(type))
+				durations.get(type) = seconds;
+		}
+	}
+}
+
 int DamageOverTimeList::getStrength(uint8 pool, uint64 dotType) {
 	Locker locker(&guard);
 

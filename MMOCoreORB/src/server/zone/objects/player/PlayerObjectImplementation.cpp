@@ -57,6 +57,7 @@
 #include "server/zone/objects/intangible/ShipControlDevice.h"
 #include "server/zone/objects/structure/events/StructureSetOwnerTask.h"
 #include "server/zone/packets/player/BadgesResponseMessage.h"
+#include "server/zone/packets/player/StardustTargetEffects.h"
 #include "server/zone/managers/weather/WeatherManager.h"
 #include "server/zone/objects/player/variables/Ability.h"
 #include "server/zone/objects/mission/MissionObjective.h"
@@ -96,10 +97,7 @@
 #endif // WITH_SWGREALMS_API
 
 namespace {
-constexpr auto gcwTefModifier = "stardust_tef_gcw"_hashCode;
-constexpr auto crackdownTefModifier = "stardust_tef_crackdown"_hashCode;
-constexpr auto bountyTefModifier = "stardust_tef_bounty"_hashCode;
-constexpr auto pvpAreaTefModifier = "stardust_tef_pvp_area"_hashCode;
+using namespace StardustTargetEffects;
 
 // These messages describe the existing deadlines only to the owning player.
 // They do not create Buff objects or participate in combat calculations.
@@ -531,6 +529,7 @@ void PlayerObjectImplementation::notifySceneReady() {
 
 	creature->broadcastPvpStatusBitmask();
 
+	creature->sendMessage(new StardustTargetEffects::Snapshot(0, 0));
 	creature->sendBuffsTo(creature);
 	if (crackdownFactionTefCrc != 0)
 		sendActiveTef(creature, crackdownTefModifier, lastCrackdownGcwCombatActionTimestamp);

@@ -62,6 +62,7 @@ public:
 	void clear(CreatureObject* creature);
 	void validateDots(CreatureObject* creature);
 	bool hasDot(uint64 dotType);
+	void getRemainingDurations(VectorMap<uint64, float>& durations);
 	void multiplyAllDOTDurations(float multiplier);
 
 	void sendStartMessage(CreatureObject* victim, uint64 type);
