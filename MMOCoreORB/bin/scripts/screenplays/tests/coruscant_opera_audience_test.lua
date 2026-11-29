@@ -20,10 +20,11 @@ dofile(scripts .. "screenplays/cities/coruscant_entertainment_district.lua")
 
 local district = CoruscantEntertainmentScreenPlay
 local cellID = district.operaPerformanceHallCellID
-local contents, objects, data = {}, {}, {}
+local objects, data = {}, {}
+local nextID = 1
 local chairCount, patronCount = 0, 0
 local item = {}
-function item:isCellObject() return self.id == cellID end
+function item:isCellObject() return self.children ~= nil end
 function item:isPlayerCreature() return false end
 function item:getObjectID() return self.id end
 function item:getTemplateObjectPath() return self.path end
@@ -36,14 +37,19 @@ function item:getContainerObject(index)
 	return self.children[index + 1]
 end
 
-local function add(path, x, height, y)
-	local id = #contents + 1
+local function add(path, x, height, y, parent)
+	local id = nextID
+	nextID = nextID + 1
 	local object = setmetatable({id = id, path = path, x = x, height = height, y = y}, {__index = item})
-	contents[id], objects[id] = object, object
+	table.insert(objects[parent or cellID].children, object)
+	objects[id] = object
 	return object
 end
 
-objects[cellID] = setmetatable({id = cellID, children = contents}, {__index = item})
+local function addCell(id)
+	objects[id] = setmetatable({id = id, children = {}}, {__index = item})
+end
+addCell(cellID)
 function getSceneObject(id) return objects[id] end
 function readData(key) return data[key] or 0 end
 function readStringData(key) return data[key] or "" end
@@ -51,9 +57,9 @@ function writeData(key, value) data[key] = value end
 writeStringData = writeData
 
 function spawnSceneObject(_, path, x, height, y, parent, heading)
-	assert(parent == cellID)
+	assert(objects[parent]:isCellObject())
 	chairCount = chairCount + 1
-	local chair = add(path, x, height, y)
+	local chair = add(path, x, height, y, parent)
 	chair.heading = heading
 	return chair
 end
@@ -120,3 +126,22 @@ for pass = 1, 3 do
 	assert(publicVacancies == 306) -- Three more seats are in the private box.
 end
 print("Opera auditorium startup and repeat population passed.")
+
+-- CoCo staff can occupy both theatre cells before the seating screenplay starts.
+local auditorium, lobby = 37002602, 37002601
+addCell(auditorium)
+addCell(lobby)
+add("auditorium usher", 0, 0, 0, auditorium)
+add("stage electrician", 1, 0, 0, auditorium)
+add("box office clerk", 0, 0, 0, lobby)
+add("lobby usher", 1, 0, 0, lobby)
+local chairPath = "object/tangible/furniture/plain/plain_chair_s01.iff"
+add(chairPath, -14.025, 0.04, 14.70, lobby) -- An existing seat in the first foyer bank.
+local chairsBefore = chairCount
+for pass = 1, 2 do
+	district:spawnDistrictTheatreSeats()
+	assert(#objects[auditorium].children == 62, "expected two staff and 60 auditorium seats")
+	assert(#objects[lobby].children == 10, "expected two staff and eight lobby seats")
+	assert(chairCount - chairsBefore == 67, "expected the theatre to reuse existing seats")
+end
+print("Occupied district theatre startup and repeat population passed.")

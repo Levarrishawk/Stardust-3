@@ -311,7 +311,7 @@ function CoruscantEntertainmentScreenPlay:spawnDistrictTheatreSeats()
 			print(self.screenplayName .. ": missing district theatre cell " .. cellID)
 			return
 		end
-		local cell = SceneObject(pCell)
+		local cell = SceneObject1(pCell) -- Keep the room bound while SceneObject inspects each occupant.
 		local placed = {}
 		local function key(x, h, z)
 			return string.format("%d/%d/%d", math.floor(x*100+.5), math.floor(h*100+.5), math.floor(z*100+.5))
