@@ -859,6 +859,81 @@ function CoruscantEntertainmentScreenPlay:moveMountedSwoopPatrol(pVehicle)
 	createEvent(self.mountedSwoopUpdateInterval, self.screenplayName, "moveMountedSwoopPatrol", pVehicle, "")
 end
 
+-- The parked craft face north. Stations are offsets from the hull origin, in metres.
+local apronStations = {
+	strut = {mobile = "pit_droid", x = -2.26, y = 3.85, heading = 115, actions = {"manipulate_low", "manipulate_medium"}},
+	coolant = {mobile = "le_repair_droid", x = -2.73, y = -3.68, heading = 90, actions = {"manipulate_high", "manipulate_low"}},
+	sensor = {mobile = "le_repair_droid", x = -0.33, y = 6.17, heading = 165, actions = {"manipulate_high", "manipulate_low"}},
+	r2 = {mobile = "r2", x = -2.56, y = -1.42, heading = 90, actions = {"sp_10", "manipulate_medium"}},
+	r4 = {mobile = "r4", x = -2.56, y = -1.42, heading = 90, actions = {"sp_10", "manipulate_medium"}},
+}
+
+local eastApronBays = {
+	{y = -216, crew = {{"strut", "DUM-17 (Landing Gear)"}, {"r4", "R4-C7 (Hull Diagnostics)"}}},
+	{y = -186, crew = {{"coolant", "LE-32 (Cooling Systems)"}}},
+	{y = -156, crew = {{"r2", "R2-V8 (Hull Diagnostics)"}, {"sensor", "LE-46 (Sensor Technician)"}}},
+	{y = -126, crew = {{"strut", "DUM-29 (Landing Gear)"}}},
+	{y = -96, crew = {{"coolant", "LE-58 (Cooling Systems)"}, {"strut", "DUM-41 (Landing Gear)"}}},
+	{y = -66, crew = {{"r4", "R4-K2 (Hull Diagnostics)"}}},
+}
+
+function CoruscantEntertainmentScreenPlay:spawnEastApronShuttles()
+	for index, bay in ipairs(eastApronBays) do
+		local key = self.screenplayName .. ":eastApron:" .. bay.y
+		local pShuttle = getSceneObject(readData(key))
+		if pShuttle == nil then
+			pShuttle = spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, bay.y, 0, 0)
+		end
+		if pShuttle ~= nil then
+			writeData(key, SceneObject(pShuttle):getObjectID())
+			local shift = readData(key .. ":shift") + 1
+			writeData(key .. ":shift", shift)
+			createEvent(650 * index, self.screenplayName, "serviceEastApronBay", pShuttle, index .. "/" .. shift .. "/0")
+		end
+	end
+end
+
+function CoruscantEntertainmentScreenPlay:serviceEastApronBay(pShuttle, args)
+	if pShuttle == nil or SceneObject(pShuttle):getZoneName() ~= "coruscant" then return 0 end
+	local index, shift, turn = string.match(args, "^(%d+)/(%d+)/(%d+)$")
+	local bay = eastApronBays[tonumber(index)]
+	if bay == nil then return 0 end
+	local key = self.screenplayName .. ":eastApron:" .. bay.y
+	if readData(key .. ":shift") ~= tonumber(shift) or readData(key) ~= SceneObject(pShuttle):getObjectID() then return 0 end
+
+	-- Alternate technicians at paired stands so they work independently.
+	turn = tonumber(turn)
+	local count = #bay.crew
+	local slot = turn % count + 1
+	local assignment = bay.crew[slot]
+	local station = apronStations[assignment[1]]
+	local postKey = key .. ":" .. slot
+	local pDroid = getSceneObject(readData(postKey))
+	if pDroid == nil then
+		local hull = SceneObject(pShuttle)
+		pDroid = spawnMobile("coruscant", station.mobile, 0, hull:getWorldPositionX() + station.x, hull:getWorldPositionZ(),
+			hull:getWorldPositionY() + station.y, station.heading, 0)
+		if pDroid ~= nil then
+			AiAgent(pDroid):addObjectFlag(AI_STATIONARY)
+			CreatureObject(pDroid):setPvpStatusBitmask(0)
+			CreatureObject(pDroid):setOptionBit(INVULNERABLE)
+			SceneObject(pDroid):setCustomObjectName(assignment[2])
+			writeData(postKey, SceneObject(pDroid):getObjectID())
+		end
+	end
+	if pDroid ~= nil then
+		local action = station.actions[math.floor(turn / count) % #station.actions + 1]
+		CreatureObject(pDroid):doAnimation(action)
+		if action == "sp_10" then
+			-- The astromech's five-second repair-arm clip includes a welding pass.
+			SceneObject(pDroid):playEffect("clienteffect/space_command/astromech_repair_welder.cef", "")
+		end
+	end
+	local delay = math.floor(math.random(7200, 10400) / count)
+	createEvent(delay, self.screenplayName, "serviceEastApronBay", pShuttle, index .. "/" .. shift .. "/" .. (turn + 1))
+	return 0
+end
+
 function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
 
 -- Entertainment District Caberet Cantina
@@ -1001,12 +1076,7 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
   spawnSceneObject("coruscant", "object/static/structure/corellia/corl_fountain_brazier_square_s01.iff", -1898.7, 40, -178.2, 0, math.rad(90) )
   spawnSceneObject("coruscant", "object/static/structure/corellia/corl_fountain_brazier_square_s01.iff", -1868.2, 40, -47, 0, math.rad(90) )
 
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -216, 0, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -186, 0, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -156, 0, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -126, 0, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -96, 0, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/vehicle/coco_imperial_passenger_shuttle.iff", -1799, 40, -66, 0, math.rad(0) )
+  self:spawnEastApronShuttles()
   
   spawnSceneObject("coruscant", "object/static/vehicle/e3/landspeeder.iff", -1850, 40, -135, 0, math.rad(90) )
   spawnSceneObject("coruscant", "object/static/vehicle/e3/landspeeder.iff", -1850, 40, -140, 0, math.rad(90) )

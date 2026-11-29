@@ -3,12 +3,22 @@ local stockShuttle = "object/creature/npc/theme_park/player_shuttle.iff"
 local shuttle = "object/creature/npc/theme_park/coruscant_port_shuttle.iff"
 local sharedShuttle = "object/creature/npc/theme_park/shared_coruscant_port_shuttle.iff"
 
+-- Core3 reads server fields with lua_next, which only visits keys on this table.
+local function serverVariant(base, overrides)
+    for field, value in pairs(base) do
+        if field ~= "__index" and overrides[field] == nil then
+            overrides[field] = value
+        end
+    end
+    return base:new(overrides)
+end
+
 ObjectTemplates:addClientTemplate(object_creature_npc_theme_park_shared_player_shuttle:new {
     clientTemplateFileName = sharedShuttle
 }, sharedShuttle)
-ObjectTemplates:addTemplate(object_creature_npc_theme_park_player_shuttle:new {
+ObjectTemplates:addTemplate(serverVariant(object_creature_npc_theme_park_player_shuttle, {
     clientTemplateFileName = sharedShuttle
-}, shuttle)
+}), shuttle)
 
 local function registerPort(name, sharedBase, serverBase, height, ow, oy)
     local directory = "object/building/coruscant/"
@@ -31,10 +41,10 @@ local function registerPort(name, sharedBase, serverBase, height, ow, oy)
     ObjectTemplates:addClientTemplate(sharedBase:new {
         clientTemplateFileName = clientPath
     }, clientPath)
-    ObjectTemplates:addTemplate(serverBase:new {
+    ObjectTemplates:addTemplate(serverVariant(serverBase, {
         clientTemplateFileName = clientPath,
         childObjects = children
-    }, directory .. name .. ".iff")
+    }), directory .. name .. ".iff")
 end
 
 -- The hatch faces the municipal terminal on -X and the Lower City apron on +Z.
