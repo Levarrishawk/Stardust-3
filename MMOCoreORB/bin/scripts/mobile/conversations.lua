@@ -370,6 +370,7 @@ includeFile("conversations/misc/entertainment_district_taxi_conv.lua")
 includeFile("conversations/misc/opera_house_staff_conv.lua")
 includeFile("conversations/misc/monument_square_conv.lua")
 includeFile("conversations/misc/monument_grill_conv.lua")
+includeFile("conversations/misc/coco_district_staff_conv.lua")
 
 -- Junk Dealers
 includeFile("conversations/junk_dealer/junk_dealer_generic_conv.lua")
