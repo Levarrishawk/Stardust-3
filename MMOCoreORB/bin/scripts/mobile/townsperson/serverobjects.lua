@@ -54,6 +54,7 @@ includeFile("townsperson/twilek_slave.lua")
 includeFile("townsperson/vendor.lua")
 includeFile("townsperson/monument_square.lua")
 includeFile("townsperson/monument_grill.lua")
+includeFile("townsperson/dewback_inn_staff.lua")
 
 includeFile("townsperson/commoner_child.lua")
 includeFile("townsperson/chandrila_park_ranger.lua")

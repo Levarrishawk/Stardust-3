@@ -51,6 +51,7 @@ function CoruscantEntertainmentScreenPlay:start()
 		self:populateOperaAuditorium()
 		self:spawnOperaHouseStaff()
 		self:spawnMonumentGrillStaff()
+		self:spawnDewbackInnOccupants()
 		self:spawnTaxiDrivers()
 		self:spawnMountedSwoopPatrol()
 		self:spawnPalaceMusicAreas()
@@ -195,6 +196,35 @@ function CoruscantEntertainmentScreenPlay:workGrillStation(pStaff, args)
 	CreatureObject(pStaff):doAnimation(post.actions[math.random(#post.actions)])
 	createEvent(math.random(3800, 7800), self.screenplayName, "workGrillStation", pStaff, args)
 	return 0
+end
+
+-- Public areas of the Dewback Inn. Coordinates and heights are local to its snapshot cells.
+local innReception, innLounge, innHall = 37002621, 37002622, 37002641
+local innPosts = {
+	{key = "concierge", name = "Dewback Inn Concierge", mobile = "dewback_inn_staff", cell = innReception, x = -13.55, h = 0.04, z = 2.85, heading = 0, mood = "conversation"},
+	{key = "arrival", name = "Arriving Hotel Guest", mobile = "coruscant_noble", cell = innReception, x = -13.55, h = 0.04, z = 5.90, heading = 180, mood = "conversation"},
+	{key = "attendant", name = "Lounge Attendant", mobile = "dewback_inn_staff", cell = innLounge, x = 9.50, h = 0.04, z = 6.20, heading = 15, mood = "calm"},
+	{key = "artDealer", name = "Visiting Art Dealer", mobile = "coruscant_noble", cell = innLounge, x = 9.55, h = 0.04, z = 10.90, heading = 70, mood = "conversation"},
+	{key = "buyer", name = "Textile Buyer", mobile = "coruscant_noble", cell = innLounge, x = 11.00, h = 0.04, z = 11.42, heading = -110, mood = "entertained"},
+	{key = "housekeeper", name = "Dewback Inn Housekeeper", mobile = "dewback_inn_staff", cell = innHall, x = 16.35, h = 4.24, z = 2.75, heading = -95, mood = "calm"},
+	{key = "guest", name = "Conference Guest", mobile = "commoner", cell = innHall, x = 14.83, h = 4.24, z = 2.60, heading = 85, mood = "conversation"},
+}
+
+function CoruscantEntertainmentScreenPlay:spawnDewbackInnOccupants()
+	for _, post in ipairs(innPosts) do
+		local pCell = getSceneObject(post.cell)
+		local key = self.screenplayName .. ":dewbackInn:" .. post.key
+		if pCell ~= nil and SceneObject(pCell):isCellObject() and SceneObject(pCell):getParentID() == 37000565
+				and getSceneObject(readData(key)) == nil then
+			local pNpc = spawnMobile("coruscant", post.mobile, 0, post.x, post.h, post.z, post.heading, post.cell)
+			if pNpc ~= nil then
+				AiAgent(pNpc):addObjectFlag(AI_STATIONARY)
+				CreatureObject(pNpc):setCustomObjectName(post.name)
+				CreatureObject(pNpc):setMoodString(post.mood)
+				writeData(key, SceneObject(pNpc):getObjectID())
+			end
+		end
+	end
 end
 
 function CoruscantEntertainmentScreenPlay:spawnTaxiDrivers()
