@@ -6,6 +6,17 @@ CreatureTemplates:addCreatureTemplate(visitor, "monument_visitor")
 
 CreatureTemplates:addCreatureTemplate(visitor:new {outfit = "opera_house_hand_reader"}, "monument_holographer")
 
+local karn = visitor:new {
+	randomNameType = NAME_TAG, randomNameTag = false,
+	optionsBitmask = INVULNERABLE + AIENABLED + INTERESTING, conversationTemplate = "",
+}
+CreatureTemplates:addCreatureTemplate(karn:new {
+	customName = "Eedy Karn", templates = {"object/mobile/dressed_commoner_old_human_female_01.iff"},
+}, "monument_eedy_karn")
+CreatureTemplates:addCreatureTemplate(karn:new {
+	customName = "Syril Karn", templates = {"object/mobile/dressed_businessman_human_male_01.iff"},
+}, "monument_syril_karn")
+
 local function speaker(id, name, appearance, conversation)
 	CreatureTemplates:addCreatureTemplate(commoner:new {
 		customName = name, randomNameType = NAME_TAG, randomNameTag = false,

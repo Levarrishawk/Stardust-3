@@ -37,7 +37,7 @@ dofile("bin/scripts/object/tangible/food/monument_square.lua")
 dofile("bin/scripts/object/custom_content/tangible/furniture/decorative/umate_pocket_holo.lua")
 for id,role in pairs(roles) do
 	assert(role.pvpBitmask==NONE and role.creatureBitmask==NONE)
-	if role.conversationTemplate then assert(convos[role.conversationTemplate]) end
+	if role.conversationTemplate and role.conversationTemplate~="" then assert(convos[role.conversationTemplate]) end
 	for _,skin in ipairs(role.templates or {}) do export("skin",skin) end
 end
 for name,conv in pairs(convos) do
@@ -89,10 +89,10 @@ end
 function createObserver(id,screen,fn,n) assert(_G[screen][fn] and not n.observers[id]);n.observers[id]=fn end
 local plaza=CoruscantMonumentSquare
 plaza:start(); assert(count(objects)==0);enabled=true;failSpawn="monument_holographer";plaza:start()
-assert(count(objects)==36);local retry
+assert(count(objects)==38);local retry
 for _,e in ipairs(events) do if e.fn=="spawnSlot" then retry=e end end
 assert(retry);plaza:spawnSlot(nil,retry.args);plaza:start()
-assert(count(objects)==37)
+assert(count(objects)==39)
 local people,visitors,movers,visitorWalkers,stalls,rangers,droids,props=0,0,0,0,0,0,0,0
 local shopNPCs={}
 for _,n in pairs(objects) do
@@ -117,13 +117,76 @@ for _,n in pairs(objects) do
 		if n.mobile=="monument_cleaner" or n.mobile=="monument_lamp_tech" then droids=droids+1 end
 	else props=props+1 end
 end
-assert(people==32 and visitors==24 and movers==11 and visitorWalkers==8 and stalls==3 and rangers==2 and droids==3 and props==5)
-pass("32 NPCs, correct role counts, five display pieces, duplicate starts, retries, and 22 legs per walker")
+assert(people==34 and visitors==24 and movers==11 and visitorWalkers==8 and stalls==3 and rangers==2 and droids==3 and props==5)
+pass("34 NPCs, correct role counts, five display pieces, duplicate starts, retries, and 22 legs per walker")
 local victim=objects[assert(readData("CoruscantMonumentSquare:slot:1"))]
 assert(plaza:despawned(victim)==1);objects[victim.id]=nil;local replacement=events[#events];assert(replacement.fn=="spawnSlot")
-plaza:depart(victim);assert(not victim.target);plaza:spawnSlot(nil,replacement.args);plaza:spawnSlot(nil,replacement.args);assert(count(objects)==37)
-plaza:despawned(victim);assert(count(objects)==37 and readData("CoruscantMonumentSquare:slot:1")~=0)
+plaza:depart(victim);assert(not victim.target);plaza:spawnSlot(nil,replacement.args);plaza:spawnSlot(nil,replacement.args);assert(count(objects)==39)
+plaza:despawned(victim);assert(count(objects)==39 and readData("CoruscantMonumentSquare:slot:1")~=0)
 pass("despawn replacement and stale callbacks")
+-- Run two full ten-minute cycles, then replace each actor with a callback pending.
+local karnEvents, spoken, clock = {}, {}, 0
+local function collectKarnEvents(first)
+	for i=first,#events do
+		local e=events[i]
+		if e.fn=="karnConversation" then
+			table.insert(karnEvents,{at=clock+e.ms,event=e})
+		end
+	end
+	table.sort(karnEvents,function(a,b) return a.at<b.at end)
+end
+local function nextKarnEvent()
+	local due=assert(table.remove(karnEvents,1)); clock=due.at
+	local e=due.event
+	local before=#events
+	plaza[e.fn](plaza,e.n,e.args)
+	collectKarnEvents(before+1)
+end
+function spatialChat(n,line)
+	assert(objects[n.id]==n)
+	table.insert(spoken,{time=clock,mobile=n.mobile,line=line})
+end
+local karns={}
+for _,n in pairs(objects) do
+	if n.mobile=="monument_eedy_karn" or n.mobile=="monument_syril_karn" then
+		local role=roles[n.mobile]
+		assert(role.optionsBitmask==INVULNERABLE+AIENABLED+INTERESTING and role.conversationTemplate=="")
+		assert(n.flag==AI_STATIONARY)
+		karns[n.mobile]=n
+	end
+end
+local eedy=assert(karns.monument_eedy_karn)
+local syril=assert(karns.monument_syril_karn)
+assert(roles[eedy.mobile].customName=="Eedy Karn" and roles[syril.mobile].customName=="Syril Karn")
+collectKarnEvents(1)
+assert(#karnEvents==1)
+for cycle=1,2 do
+	local opening=karnEvents[1].at
+	for i=1,17 do
+		nextKarnEvent()
+		assert(#spoken==(cycle-1)*17+i)
+		local said=spoken[#spoken]
+		assert(said.mobile==(i%2==1 and eedy.mobile or syril.mobile))
+		if cycle==2 then assert(said.line==spoken[i].line and said.time-spoken[i].time==600000) end
+	end
+	assert(#karnEvents==1 and karnEvents[1].at==opening+600000 and karnEvents[1].at-clock>480000)
+end
+local function replaceActor(n)
+	plaza:despawned(n); objects[n.id]=nil
+	local retry=events[#events]; assert(retry.fn=="spawnSlot")
+	local before=#events
+	plaza:spawnSlot(nil,retry.args)
+	collectKarnEvents(before+1)
+end
+nextKarnEvent(); assert(#spoken==35)
+replaceActor(syril)
+nextKarnEvent(); assert(#spoken==35 and #karnEvents==1)
+nextKarnEvent(); assert(#spoken==36 and #karnEvents==2)
+replaceActor(eedy)
+nextKarnEvent(); assert(#spoken==36)
+nextKarnEvent(); assert(#spoken==37 and spoken[37].line==spoken[1].line)
+pass("both Karns are interesting ambient NPCs; timed dialogue, quiet interval, duplicate starts and cast replacement")
+
 LuaConversationScreen=SceneObject
 local sc=Object:new{}
 function sc:getScreenID() return self.id end

@@ -76,6 +76,33 @@ walker("monument_cleaner", {{1547,740,4},{1547,730,2},{1549,730,3},{1549,740,5}}
 walker("monument_cleaner", {{1568,616,4},{1572,616,2},{1572,607,3},{1570,607,5}}, 3,-1,0,6,"MSE-C8 (Pavement Cleaner)")
 walker("monument_lamp_tech", {{1544.5,698.3,18,-90,"manipulate_low"},{1544.5,715,15,-90,"manipulate_low"},{1544.5,731.7,20,-90,"manipulate_low"}}, 1,1,0,16)
 
+-- Append named posts so existing patrols and vendors keep their slot numbers.
+post("monument_eedy_karn", 1545, 772.5, 117, "neutral")
+local eedySlot = #slots
+post("monument_syril_karn", 1547, 771.5, -63, "neutral")
+local syrilSlot = #slots
+
+-- Pause after each line, in seconds. The next opening is timed from the first line.
+local karnDialogue = {
+	{eedySlot, "Give me your sleeve. You've missed a stitch.", 4},
+	{syrilSlot, "I left it loose so I could bend my arm. Look. Mother, let go.", 5},
+	{eedySlot, "One interview with Preox-Morlana Security, Syril. You have to be perfect. A man sees a loose thread and that's what he remembers.", 8},
+	{syrilSlot, "I'm twenty-six. I passed their written exam. I rather hoped he'd remember my name.", 6},
+	{eedySlot, "And if he does? Morlana One. You'd leave Coruscant to stand in the rain on some fringe world.", 7},
+	{syrilSlot, "I'd be taking statements. If someone came in to report a missing person, I'd be the one they trusted to find them.", 8},
+	{eedySlot, "Your Uncle Harlo could find you a placement here. Somewhere you could come home for supper.", 6},
+	{syrilSlot, "There he is. We can't even wait for a shuttle without Uncle Harlo turning up.", 5, "shake_head_no"},
+	{eedySlot, "You liked him well enough when he bought you those boots.", 4},
+	{syrilSlot, "I was nine. I wrote him a thank-you. You made me copy it out twice.", 5},
+	{eedySlot, "The first one was in pencil.", 6},
+	{syrilSlot, "I want to walk into that interview and find out what they think of me before somebody tells them whose nephew I am.", 8},
+	{eedySlot, "Well, they'll know your name, at least.", 6},
+	{syrilSlot, "Mother. Have you called him?", 7},
+	{eedySlot, "I told him you had an interview. What your uncle does with his afternoon is his affair.", 9},
+	{syrilSlot, "That's our platform. Can we just wait for the shuttle back to our block?", 5, "check_wrist_device"},
+	{eedySlot, "Of course, darling. Leave the sleeve alone now."},
+}
+
 local tableTemplate = "object/tangible/furniture/all/frn_all_table_s03.iff"
 local displays = {
 	{"cafTable",tableTemplate,1543.8,40,745},
@@ -146,6 +173,33 @@ function CoruscantMonumentSquare:spawnSlot(pUnused, args)
 		createEvent(spec.delay*1000,self.screenplayName,"depart",pNpc,"")
 	else
 		AiAgent(pNpc):addObjectFlag(AI_STATIONARY)
+		if slot == eedySlot then createEvent(20000, self.screenplayName, "karnConversation", pNpc, "1") end
+	end
+end
+
+function CoruscantMonumentSquare:karnConversation(pEedy, args)
+	if pEedy == nil or readData(slotKey(eedySlot)) ~= SceneObject(pEedy):getObjectID() then return end
+	local index = tonumber(args)
+	local line = karnDialogue[index]
+	if not line then return end
+
+	local partnerKey = actorKey(pEedy) .. ":syril"
+	local syrilId = readData(slotKey(syrilSlot))
+	if index == 1 then
+		createEvent(600000, self.screenplayName, "karnConversation", pEedy, "1")
+		writeData(partnerKey, syrilId)
+	elseif readData(partnerKey) ~= syrilId then
+		return
+	end
+
+	local pSyril = getSceneObject(syrilId)
+	if pSyril == nil or CreatureObject(pSyril):isDead() or CreatureObject(pEedy):isDead() then return end
+	if SceneObject(pSyril):getZoneName() ~= "coruscant" or SceneObject(pEedy):getZoneName() ~= "coruscant" then return end
+	local speaker = line[1] == eedySlot and pEedy or pSyril
+	if line[4] then CreatureObject(speaker):doAnimation(line[4]) end
+	spatialChat(speaker, line[2])
+	if line[3] then
+		createEvent(line[3] * 1000, self.screenplayName, "karnConversation", pEedy, tostring(index + 1))
 	end
 end
 
@@ -188,6 +242,7 @@ function CoruscantMonumentSquare:despawned(pNpc)
 	if pNpc == nil then return 1 end
 	local key = actorKey(pNpc)
 	local slot = readData(key)
+	if slot == eedySlot then deleteData(key .. ":syril") end
 	deleteData(key)
 	deleteData(key .. ":point")
 	deleteData(key .. ":direction")
