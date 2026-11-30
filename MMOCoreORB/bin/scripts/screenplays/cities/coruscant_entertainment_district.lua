@@ -53,6 +53,7 @@ function CoruscantEntertainmentScreenPlay:start()
 		self:spawnOperaHouseStaff()
 		self:spawnMonumentGrillStaff()
 		self:spawnDewbackInnOccupants()
+		self:spawnCompnorForecourtStaff()
 		self:spawnTaxiDrivers()
 		self:spawnMountedSwoopPatrol()
 		self:spawnPalaceMusicAreas()
@@ -2345,4 +2346,35 @@ function CoruscantEntertainmentScreenPlay:spawnMobiles()
   
   
   
+end
+
+local compnorForecourtPosts = {
+	{"instructor", "isb_officer", "ISB Reviewing Officer", -125, 5506.2, 180, "conversation"},
+	{"first", "imperial_officer", "COMPNOR Duty Officer", -128.0, 5502.6, 32, "neutral"},
+	{"second", "imperial_officer", "COMPNOR Duty Officer", -126.0, 5502.6, 12, "neutral"},
+	{"third", "imperial_officer", "COMPNOR Duty Officer", -124.0, 5502.6, -12, "neutral"},
+	{"fourth", "imperial_officer", "COMPNOR Duty Officer", -122.0, 5502.6, -32, "neutral"},
+	{"clerk", "imperial_officer", "COMPNOR Public Information Clerk", -172.7, 5502.35, 180, "conversation"},
+	{"resident", "commoner", "Federal District Resident", -172.7, 5499.0, 0, "conversation"},
+	{"applicant", "businessman", "Recruitment Applicant", -165.2, 5498.8, 0, "neutral"},
+	{"courier", "businessman", "Imperial Dispatch Courier", -77.4, 5505.1, 0, "conversation"},
+	{"recipient", "isb_officer", "ISB Dispatch Officer", -77.4, 5507.65, 180, "conversation"},
+	{"interpreter", "protocol_droid_3po_silver", "Dispatch Protocol Droid", -75.4, 5506.3, -90, "neutral"},
+}
+
+function CoruscantEntertainmentScreenPlay:spawnCompnorForecourtStaff()
+	local pBuilding = getSceneObject(1493902000)
+	if pBuilding == nil or SceneObject(pBuilding):getZoneName() ~= "coruscant" then return end
+	for _, post in ipairs(compnorForecourtPosts) do
+		local key = self.screenplayName .. ":compnorForecourt:" .. post[1]
+		if getSceneObject(readData(key)) == nil then
+			local pNpc = spawnMobile("coruscant", post[2], 0, post[4], 40, post[5], post[6], 0)
+			if pNpc ~= nil then
+				AiAgent(pNpc):addObjectFlag(AI_STATIONARY)
+				CreatureObject(pNpc):setCustomObjectName(post[3])
+				CreatureObject(pNpc):setMoodString(post[7])
+				writeData(key, SceneObject(pNpc):getObjectID())
+			end
+		end
+	end
 end
