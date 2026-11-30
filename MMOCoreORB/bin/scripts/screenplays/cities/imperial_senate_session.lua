@@ -36,14 +36,14 @@ local function pod(key, label, tier, bay, mobile)
 end
 post("chair","vizier","Mas Amedda",-1.9,12.1,-0.9,180)
 post("announcer","announcer","Senate Announcer",-2.9,0,-90.1,0)
-pod("ghorman","Senator of Ghorman",7,12)
-pod("rodia","Senator of Rodia",6,20,"rodian_delegate")
-pod("corellia","Senator of Corellia",6,23)
-pod("kuat","Senator of Kuat",10,24)
-pod("alderaan","Senator of Alderaan",8,7)
-pod("chandrila","Senator of Chandrila",9,45)
-pod("corulag","Senator of Corulag",11,26)
-pod("eriadu","Senator of Eriadu",12,44)
+pod("ghorman","Senator Gebnerret Vibrion",7,12,"gebnerret_vibrion")
+pod("rodia","Senator Tivva Rinn",6,20,"rodian_delegate")
+pod("corellia","Senator Garm Bel Iblis",6,23,"garm_bel_iblis")
+pod("kuat","Senator Darven Kelis",10,24,"darven_kelis")
+pod("alderaan","Senator Bail Organa",8,7,"bail_organa")
+pod("chandrila","Senator Mon Mothma",9,45,"mon_mothma")
+pod("corulag","Senator Zafiel Snopps",11,26,"zafiel_snopps")
+pod("eriadu","Senator Shayla Paige-Tarkin",12,44,"shayla_paige_tarkin")
 pod("delegate1","Senate Delegate",7,13)
 pod("delegate2","Senate Delegate",5,21)
 pod("delegate3","Senate Delegate",14,39)
@@ -220,9 +220,11 @@ local function begin(self,pCell,fast,choice)
 	self:tick(pCell,get("run") .. "/1")
 end
 
-local function lineTime(line)
+local function lineTime(line, secondsPerWord, interrupted)
 	local _,words = line:gsub("%S+","")
-	return math.max(S.minimumLine,S.lineLead + words*S.secondsPerWord)
+	-- The incoming senator gestures during the last beat of the outgoing line.
+	if interrupted then return math.max(S.minimumLine, words * S.secondsPerWord - 0.8) end
+	return math.max(S.minimumLine, S.lineLead + words * (secondsPerWord or S.secondsPerWord))
 end
 local function scheduleNext(pCell,idx,delay)
 	local nextStep = idx+1
@@ -293,12 +295,16 @@ local function tick(self,pCell,token)
 		delay=self.voteSeconds
 	elseif key=="gavel" then
 		gesture("chair","manipulate_medium")
-		sound(pCell,"sound/ui_select.snd")
+		sound(pCell,a.gavelSound or "sound/ui_select.snd")
 		delay=c[2]
+	elseif key=="interrupt" then
+		gesture(c[2],c[3])
+		delay=0.8
 	elseif key=="gesture" then gesture(c[2],c[3]); delay=c[4]
 	elseif key=="face" then face(c[2],c[3])
 	elseif key=="reaction" then
 		for _,role in ipairs(blocs[c[2]]) do gesture(role,c[3]) end
+		if c.murmur then sound(pCell,"sound/senate_chamber_murmur.snd") end
 		delay=c[4]
 	elseif key=="wait" then delay=c[2]
 	elseif key=="yield" then
@@ -318,7 +324,9 @@ local function tick(self,pCell,token)
 		if who~="chair" and who~="emperor" then face(who,aside and "delegate1" or "chair") end
 		if who=="announcer" then log(line) end
 		spatialChatInCell(p,line,aside and "whisper" or "shout")
-		delay=lineTime(line)
+		local nextCue=a.cues[idx+1]
+		local rate=a.speakerRates and a.speakerRates[who] or a.secondsPerWord
+		delay=lineTime(line,rate,nextCue and nextCue[1]=="interrupt")
 	end
 	scheduleNext(pCell,idx,delay)
 end
