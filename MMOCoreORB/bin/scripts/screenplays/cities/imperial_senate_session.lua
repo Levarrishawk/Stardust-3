@@ -1,7 +1,11 @@
 ImperialSenateSession = ScreenPlay:new {
 	screenplayName = "ImperialSenateSession", numberOfActs = 1,
 	buildingID = 1493100288, startHour = 12, startMinute = 0,
-	agendas = {"revenue_and_defense"},
+	agendas = {
+		"revenue_and_defense", "imperial_citizenship", "sector_governance",
+		"labor_appropriations", "hyperspace_security", "emergency_security_powers",
+	},
+	podOccupancyPercent = 20, maxSessionNpcs = 85,
 	secondsPerWord = 0.32, lineLead = 0.9, minimumLine = 2.3, voteSeconds = 9,
 }
 registerScreenPlay("ImperialSenateSession", true)
@@ -26,17 +30,14 @@ local cast = {}
 local function post(key, mobile, name, x, z, y, dir)
 	cast[key] = {mobile = "senate_session_" .. mobile, name = name, x=x, z=z, y=y, dir=dir}
 end
-local function pod(key, label, tier, bay)
-	local row = tier-1
-	local r = 62 + 7*row
-	local count = math.floor(2*math.pi*r/13+.5)
-	local angle = (bay + (row%2)*.5)*2*math.pi/count
-	post(key, "delegate", label, (r-1.375)*math.sin(angle), -40+8*row-1.48+2.302,
-		-(r-1.375)*math.cos(angle), -math.deg(angle))
+local reservedPods = {}
+local function pod(key, label, tier, bay, mobile)
+	reservedPods[tier .. "/" .. bay] = {key = key, name = label, mobile = mobile or "delegate"}
 end
 post("chair","vizier","Mas Amedda",-1.9,12.1,-0.9,180)
 post("announcer","announcer","Senate Announcer",-2.9,0,-90.1,0)
 pod("ghorman","Senator of Ghorman",7,12)
+pod("rodia","Senator of Rodia",6,20,"rodian_delegate")
 pod("corellia","Senator of Corellia",6,23)
 pod("kuat","Senator of Kuat",10,24)
 pod("alderaan","Senator of Alderaan",8,7)
@@ -47,11 +48,21 @@ pod("delegate1","Senate Delegate",7,13)
 pod("delegate2","Senate Delegate",5,21)
 pod("delegate3","Senate Delegate",14,39)
 pod("delegate4","Senate Delegate",4,29)
--- Add {name="Senate Delegate", tier=..., bay=...} to an unused pod after measuring FPS.
-local backgroundSeats = {}
-for i, seat in ipairs(backgroundSeats) do
-	pod("background" .. i, seat.name, seat.tier, seat.bay)
-end
+local vacantPods = {}
+local totalPods = 0
+local delegateMobile = "senate_session_delegate"
+SenatePodControl:forEachPod(function(tier, panel)
+	totalPods = totalPods + 1
+	local role = reservedPods[tier .. "/" .. panel.bay]
+	if role then
+		local pos = panel.arrival
+		post(role.key, role.mobile, role.name, pos.x, pos.z, pos.y, -math.deg(panel.angle))
+		cast[role.key].inPod = true
+	else
+		table.insert(vacantPods, panel)
+	end
+end)
+
 -- The existing lift serves an enclosed shaft. Stage the party inside its opaque head.
 post("guard1","guard","Imperial Royal Guard",-1.74,8.7,.15,180)
 post("guard2","guard","Imperial Royal Guard",1.74,8.7,.15,180)
@@ -60,15 +71,15 @@ post("emperor","emperor","Emperor Palpatine",0,8.7,.52,180)
 local loyalists = {"kuat","corulag","eriadu"}
 local blocs = {loyalists=loyalists, opposition={"alderaan","chandrila","ghorman"},
 	benches={"corellia","alderaan","chandrila","delegate1","delegate2","delegate3","delegate4"}}
-local function actor(key)
+local function actor(key, mobile)
 	local oid = get("actor:" .. key)
 	if oid == 0 then return end
 	local p = getSceneObject(oid)
-	if p and SceneObject(p):isAiAgent() and AiAgent(p):getCreatureTemplateName() == cast[key].mobile then return p end
+	if p and SceneObject(p):isAiAgent() and AiAgent(p):getCreatureTemplateName() == (mobile or cast[key].mobile) then return p end
 end
-local function spawn(pCell,key)
-	local spec = cast[key]
-	if not spec or actor(key) then return false end
+local function spawn(pCell,key,spec)
+	spec = spec or cast[key]
+	if not spec or actor(key, spec.mobile) then return false end
 	local p = spawnMobile("coruscant", spec.mobile, 0, spec.x,spec.z,spec.y,spec.dir,id(pCell))
 	if not p then return false end
 	set("actor:" .. key,id(p))
@@ -76,8 +87,8 @@ local function spawn(pCell,key)
 	AiAgent(p):addObjectFlag(AI_STATIONARY)
 	return true
 end
-local function remove(key)
-	local p = actor(key)
+local function remove(key, mobile)
+	local p = actor(key, mobile)
 	if p then SceneObject(p):destroyObjectFromWorld() end
 	deleteData(prefix .. "actor:" .. key)
 end
@@ -108,6 +119,8 @@ local function cleanup(reason)
 	set("run", get("run")+1)
 	set("step",0)
 	for key in pairs(cast) do remove(key) end
+	for i = 1, get("backgroundCount") do remove("background" .. i, delegateMobile) end
+	set("backgroundCount", 0)
 	log(reason)
 end
 
@@ -154,12 +167,43 @@ function S:opening(pCell,token)
 	end
 end
 
+local function backgroundCount(a)
+	local speakersInPods = 0
+	for _, key in ipairs(a.roles) do
+		if cast[key] and cast[key].inPod then speakersInPods = speakersInPods + 1 end
+	end
+	local guards, emperor = 0, 0
+	for _, cue in ipairs(a.cues) do
+		if cue[1] == "escort" then guards = 2 end
+		if cue[1] == "arrival" then emperor = 1 end
+	end
+	local remaining = S.maxSessionNpcs - #a.roles - guards - emperor
+	if remaining < 0 then return nil end
+	local target = math.floor(totalPods * S.podOccupancyPercent / 100 + .5)
+	return math.max(0, math.min(target - speakersInPods, remaining, #vacantPods))
+end
+
+local function spawnBackground(pCell, count)
+	set("backgroundCount", count)
+	for i = 1, count do
+		-- Sample the midpoint of each equal interval around the 14 tiers.
+		local panel = vacantPods[math.floor((i - .5) * #vacantPods / count) + 1]
+		local pos, angle = panel.arrival, panel.angle
+		-- The walkable deck extends 1.4 m to either side of the boarding point.
+		local spec = {mobile = delegateMobile, name = "Senate Delegate", z = pos.z,
+			x = pos.x + .95 * math.cos(angle), y = pos.y + .95 * math.sin(angle), dir = -math.deg(angle)}
+		if not spawn(pCell, "background" .. i, spec) then return false end
+	end
+	return true
+end
+
 local function begin(self,pCell,fast,choice)
 	if get("step") ~= 0 or not pCell or pCell ~= chamber() then return end
 	set("agenda",choice)
 	local a = agenda()
 	if not a or not a.cues[1] then log("Invalid agenda at opening."); return end
-	if #a.roles + #backgroundSeats + 3 > 85 then log("Agenda exceeds the chamber cast limit."); return end
+	local background = backgroundCount(a)
+	if not background then log("Agenda exceeds the chamber cast limit."); return end
 	set("run",get("run")+1)
 	set("step",1)
 	set("seen",0)
@@ -167,10 +211,8 @@ local function begin(self,pCell,fast,choice)
 	for _,key in ipairs(a.roles) do
 		if not spawn(pCell,key) then cleanup("Cast initialization failed for " .. key); return end
 	end
-	for i in ipairs(backgroundSeats) do
-		if not spawn(pCell, "background" .. i) then cleanup("Background delegate spawn failed."); return end
-	end
-	log("Opened " .. a.title)
+	if not spawnBackground(pCell, background) then cleanup("Background delegate spawn failed."); return end
+	log(string.format("Opened %s with %d background delegates.", a.title, background))
 	self:tick(pCell,get("run") .. "/1")
 end
 

@@ -10,9 +10,24 @@ Enable god mode and use the terminal on the Emperor's central plinth, within thr
 
 Edit `bin/scripts/screenplays/cities/imperial_senate_session.lua`. The controller's `startHour` and `startMinute` use the same planetary clock as the client. Core3 supplies zone elapsed time and the day length from the loaded terrain. On the current Coruscant terrain a cycle lasts 10,620 real seconds, starting at 06:00 local. Noon falls 2,655 seconds into each cycle. The controller schedules a single wake-up for the next opening. Restarting during a session dismisses transient actors. The scheduler follows the restarted zone's clock.
 
-The first session occupies 11 pods (seven planetary senators and four speaking delegates). The chair and announcer bring the opening cast to 13. The royal party brings the peak to 16. The separate `backgroundSeats` list starts empty. Add unused tier/bay positions in small batches between client FPS measurements. The controller reserves three royal-party positions and caps the total event cast at 85.
+The fourteen tiers contain 701 usable delegation pods. `podOccupancyPercent` sets the target to 20% (140 occupied pods including speakers). `maxSessionNpcs` caps the entire event cast at 85. Reserving the chair, announcer and any scheduled royal party leaves 80 occupied pods for the two Imperial appearances and 83 for the other four agendas. Silent delegates stand beside the boarding point in pods spread around the tiers. All named speakers' pods are reserved across agendas. Adjust the percentage for later FPS trials. Below the cap, occupancy follows the percentage down to the number of required speakers. Deploy the updated pod control and session controller Lua files together.
 
-Placement is building-local. Named delegates use the floor positions of the chamber's delegation pods. The chair and royal party use the existing central plinth. Palpatine and the escort emerge and withdraw through the lift; the existing dais has a fixed surface. The vizier, delegates, announcer, guards and Emperor use five session-only, noncombat mobile templates in `bin/scripts/mobile/townsperson/senate_session_cast.lua`. Mas Amedda has a dedicated male Chagrian appearance with ceremonial robes and a staff. Out-of-session chamber activity excludes this cast. The permanent exterior staff belong to the grounds screenplay.
+Placement is building-local. Named delegates use the floor positions of the chamber's delegation pods. The chair and royal party use the existing central plinth. Palpatine and the escort emerge and withdraw through the lift; the existing dais has a fixed surface. The vizier, delegates, announcer, guards and Emperor use session-only, noncombat mobile templates in `bin/scripts/mobile/townsperson/senate_session_cast.lua`. Mas Amedda has a dedicated male Chagrian appearance with ceremonial robes and a staff. Out-of-session chamber activity excludes this cast. The permanent exterior staff belong to the grounds screenplay.
+
+## Legislative rotation
+
+At noon on six successive Coruscant days, the Senate hears these agendas in order. The plinth terminal offers the same six titles for normal and accelerated performances.
+
+| Agenda | Business before the chamber | Emperor appears |
+| --- | --- | --- |
+| Imperial trade taxation and military appropriations | Trade duties and the military appropriation pass in separate divisions. | Yes |
+| Imperial Citizenship Act | Rodia wins recognition for local civil records. The central register still determines representation. | No |
+| Sector Governance Act | Governors gain emergency direction over municipal services. Orders and renewals enter a public register. | No |
+| Imperial Labor Appropriations Act | Wages and return passage are funded. Compulsory labor allocations go back to committee. | No |
+| Hyperspace Security Act | Inspection points are authorized with cold-cargo transfers and a retention limit on cleared passenger lists. | No |
+| Emergency Security Powers Act | A private hearing is approved. After the Emperor speaks, the final Act allows renewable deferrals under the sector director's seal. | Yes |
+
+Rodia uses an existing Rodian noble appearance and occupies its own pod during the citizenship and labor debates. The five additional agendas use server Lua. Deploy the five agenda files, screenplay include list, session controller and session cast together, then load the updated scripts on Core3.
 
 ## Editing the programme
 
@@ -38,5 +53,7 @@ Deploy the updated mobile and screenplay files together with a rebuilt Core3 ser
 - `doc/ImperialSenateSession.md`
 
 ## Verification
+
+The expanded rotation fixture exercised seven consecutive planetary noons, including the wrap to the first agenda, and all six normal and accelerated terminal selections. The five additional sessions ran from 8 minutes 12 seconds to 8 minutes 24 seconds with the original speaking cast. The occupancy trial adds silent delegates to those performances.
 
 The Lua fixture ran the supplied 106 spoken lines in order with zero spectators. The first agenda took 10 minutes 53 seconds at normal speed. It exercised both session speeds, selecting a second test agenda, leaving the terminal, loss of god mode, conflicting starts, spawn failures, stopping and resetting during the royal entrance, and rescheduling the next noon. Live chamber sound, lift movement and client FPS require an in-game rehearsal after rebuilding Core3.

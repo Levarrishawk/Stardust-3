@@ -40,6 +40,8 @@ for tier = 1, 14 do
 		local nearDoor = (row == 5 and math.min(angle, 2*pi-angle) < .115) or (row == 6 and bay == 0)
 		if not nearGallery and not nearDoor then
 			local panel = control(radius - 5, angle, level - 1.48, 0, 3.135, 3.875, math.atan(.22/.26))
+			panel.bay = bay
+			panel.angle = angle
 			panel.sector = sectors[math.floor(angle * 4/pi + .5) % 8 + 1]
 			panel.arrival = stop(radius - 5 - 1.375, angle, level - 1.48 + 2.302)
 			table.insert(layout.pods, panel)
@@ -48,6 +50,13 @@ for tier = 1, 14 do
 end
 
 SenatePodControl = {}
+
+-- Share the usable delegation pods, in tier/bay order, with the session cast.
+function SenatePodControl:forEachPod(visit)
+	for tier, layout in ipairs(tiers) do
+		for _, panel in ipairs(layout.pods) do visit(tier, panel) end
+	end
+end
 
 local function chamberCell(pCell)
 	if pCell == nil or not SceneObject(pCell):isCellObject() then return false end
