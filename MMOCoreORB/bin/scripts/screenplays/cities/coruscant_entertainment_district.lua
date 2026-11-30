@@ -2354,17 +2354,33 @@ local compnorForecourtPosts = {
 	{"second", "imperial_officer", "COMPNOR Duty Officer", -126.0, 5502.6, 12, "neutral"},
 	{"third", "imperial_officer", "COMPNOR Duty Officer", -124.0, 5502.6, -12, "neutral"},
 	{"fourth", "imperial_officer", "COMPNOR Duty Officer", -122.0, 5502.6, -32, "neutral"},
-	{"clerk", "imperial_officer", "COMPNOR Public Information Clerk", -172.7, 5502.35, 180, "conversation"},
-	{"resident", "commoner", "Federal District Resident", -172.7, 5499.0, 0, "conversation"},
-	{"applicant", "businessman", "Recruitment Applicant", -165.2, 5498.8, 0, "neutral"},
-	{"courier", "businessman", "Imperial Dispatch Courier", -77.4, 5505.1, 0, "conversation"},
-	{"recipient", "isb_officer", "ISB Dispatch Officer", -77.4, 5507.65, 180, "conversation"},
-	{"interpreter", "protocol_droid_3po_silver", "Dispatch Protocol Droid", -75.4, 5506.3, -90, "neutral"},
+	{"terraceClerk", "imperial_officer", "COMPNOR Public Information Clerk", -160, 5506.6, 129, "conversation"},
+	{"terraceResident", "commoner", "Federal District Resident", -158, 5505, -51, "conversation"},
+	{"portCourier", "businessman", "Imperial Dispatch Courier", -104.5, 5528, 64, "conversation"},
+	{"portDispatch", "isb_officer", "ISB Dispatch Officer", -102, 5529.2, -116, "conversation"},
 }
 
 function CoruscantEntertainmentScreenPlay:spawnCompnorForecourtStaff()
 	local pBuilding = getSceneObject(1493902000)
 	if pBuilding == nil or SceneObject(pBuilding):getZoneName() ~= "coruscant" then return end
+	for key, name in pairs({
+		clerk = "COMPNOR Public Information Clerk",
+		resident = "Federal District Resident",
+		applicant = "Recruitment Applicant",
+		courier = "Imperial Dispatch Courier",
+		recipient = "ISB Dispatch Officer",
+		interpreter = "Dispatch Protocol Droid",
+	}) do
+		local dataKey = self.screenplayName .. ":compnorForecourt:" .. key
+		local id = readData(dataKey)
+		if id ~= nil and id ~= 0 then
+			local p = getSceneObject(id)
+			if p ~= nil and SceneObject(p):getZoneName() == "coruscant" and SceneObject(p):getCustomObjectName() == name then
+				SceneObject(p):destroyObjectFromWorld()
+			end
+			deleteData(dataKey)
+		end
+	end
 	for _, post in ipairs(compnorForecourtPosts) do
 		local key = self.screenplayName .. ":compnorForecourt:" .. post[1]
 		if getSceneObject(readData(key)) == nil then

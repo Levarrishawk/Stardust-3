@@ -10,6 +10,7 @@ local props = {
 	"compnor_poster",
 	"compnor_staff_sedan",
 	"compnor_transfer_stand",
+	"compnor_palpatine",
 }
 
 for _, name in ipairs(props) do
