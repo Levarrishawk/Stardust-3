@@ -48,6 +48,7 @@ includeFile("lair/serverobjects.lua")
 includeFile("outfits/serverobjects.lua")
 includeFile("townsperson/senate_grounds.lua")
 includeFile("townsperson/senate_session_cast.lua")
+includeFile("townsperson/compnor_arcology_staff.lua")
 
 --Custom NPCs
 includeFile("custom_content/serverobjects.lua")
