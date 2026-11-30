@@ -9,7 +9,7 @@ local function register(role, label, looks)
 end
 
 register("delegate", "Senate Delegate", noble.templates)
-register("vizier", "Mas Amedda", {"object/mobile/dressed_noble_naboo_twilek_male_01.iff"})
+register("vizier", "Mas Amedda", {"object/mobile/mas_amedda.iff"})
 register("announcer", "Senate Announcer", {"object/mobile/dressed_noble_human_male_02.iff"})
 register("emperor", "Emperor Palpatine", {"object/mobile/palpatine.iff"})
 register("guard", "Imperial Royal Guard", {"object/mobile/emperor_royal_guard.iff"})

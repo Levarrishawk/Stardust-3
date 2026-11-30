@@ -34,7 +34,7 @@ local function pod(key, label, tier, bay)
 	post(key, "delegate", label, (r-1.375)*math.sin(angle), -40+8*row-1.48+2.302,
 		-(r-1.375)*math.cos(angle), -math.deg(angle))
 end
-post("chair","vizier","Mas Amedda",0,12.06,-.34,180)
+post("chair","vizier","Mas Amedda",-1.9,12.1,-0.9,180)
 post("announcer","announcer","Senate Announcer",-2.9,0,-90.1,0)
 pod("ghorman","Senator of Ghorman",7,12)
 pod("corellia","Senator of Corellia",6,23)
@@ -256,12 +256,10 @@ local function tick(self,pCell,token)
 		delay=c[4]
 	elseif key=="wait" then delay=c[2]
 	elseif key=="yield" then
-		move(pCell,"chair",-1.1,12.06,-.65)
 		move(pCell,"emperor",0,12.06,-.34)
 		face("chair","emperor")
 		delay=2
 	elseif key=="returnChair" then
-		move(pCell,"chair",0,12.06,-.34)
 		local chair=actor("chair")
 		if not chair then cleanup("Interrupted: presiding officer missing."); return end
 		SceneObject(chair):updateDirection(math.pi)

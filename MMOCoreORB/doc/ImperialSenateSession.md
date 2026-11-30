@@ -12,7 +12,7 @@ Edit `bin/scripts/screenplays/cities/imperial_senate_session.lua`. The controlle
 
 The first session occupies 11 pods (seven planetary senators and four speaking delegates). The chair and announcer bring the opening cast to 13. The royal party brings the peak to 16. The separate `backgroundSeats` list starts empty. Add unused tier/bay positions in small batches between client FPS measurements. The controller reserves three royal-party positions and caps the total event cast at 85.
 
-Placement is building-local. Named delegates use the floor positions of the chamber's delegation pods. The chair and royal party use the existing central plinth. Palpatine and the escort emerge and withdraw through the lift; the existing dais has a fixed surface. The vizier, delegates, announcer, guards and Emperor use five session-only, noncombat mobile templates in `bin/scripts/mobile/townsperson/senate_session_cast.lua`. Mas Amedda uses a robed Twi'lek noble appearance as a stand-in. Out-of-session chamber activity excludes this cast. The permanent exterior staff belong to the grounds screenplay.
+Placement is building-local. Named delegates use the floor positions of the chamber's delegation pods. The chair and royal party use the existing central plinth. Palpatine and the escort emerge and withdraw through the lift; the existing dais has a fixed surface. The vizier, delegates, announcer, guards and Emperor use five session-only, noncombat mobile templates in `bin/scripts/mobile/townsperson/senate_session_cast.lua`. Mas Amedda has a dedicated male Chagrian appearance with ceremonial robes and a staff. Out-of-session chamber activity excludes this cast. The permanent exterior staff belong to the grounds screenplay.
 
 ## Editing the programme
 

@@ -4233,7 +4233,8 @@ int DirectorManager::spatialChatInCell(lua_State* L) {
 		return 0;
 	const String verb = lua_tostring(L, 3);
 	const String line = lua_tostring(L, 2);
-	chat->broadcastChatMessage(speaker, line, 0, chat->getSpatialChatType(verb), speaker->getMoodID(), ChatManager::CF_SAME_CELL);
+	// A scripted line uses a neutral speech mood regardless of the speaker's idle mood.
+	chat->broadcastChatMessage(speaker, line, 0, chat->getSpatialChatType(verb), 0, ChatManager::CF_SAME_CELL);
 	return 0;
 }
 
