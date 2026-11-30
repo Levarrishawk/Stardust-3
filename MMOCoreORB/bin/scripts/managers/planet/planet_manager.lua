@@ -687,6 +687,7 @@ coruscant = { -- 24
   
   planetTravelPoints = {
     {name = "Collective Commerce District", x = -1851, z = 40, y = -175, interplanetaryTravelAllowed = 0, incomingTravelAllowed = 1, landingRange = 3},
+    {name = "Imperial Senate District", x = 1676, z = 0, y = 4006, interplanetaryTravelAllowed = 0, incomingTravelAllowed = 1, landingRange = 3},
     {name = "Monument Square", x = 1538, z = 40, y = 779, interplanetaryTravelAllowed = 0, incomingTravelAllowed = 1, landingRange = 3},
     {name = "Entertainment District", x = 2248, z = 0, y = -4546, interplanetaryTravelAllowed = 0, incomingTravelAllowed = 1, landingRange = 3},
     {name = "Spaceport District Shuttle", x = -28, z = 40, y = 3202, interplanetaryTravelAllowed = 0, incomingTravelAllowed = 1, landingRange = 3},
