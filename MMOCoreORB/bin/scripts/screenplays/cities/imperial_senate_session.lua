@@ -110,7 +110,11 @@ local function sound(pCell, file)
 end
 local function move(pCell,key,x,z,y)
 	local p = actor(key)
-	if p then SceneObject(p):teleport(x,z,y,id(pCell)) end
+	if not p then return end
+
+	-- Resolve the cell ID first because SceneObject reuses a single wrapper.
+	local cellID = id(pCell)
+	SceneObject(p):teleport(x,z,y,cellID)
 end
 local function agenda()
 	return SenateAgendas[S.agendas[get("agenda")]]
