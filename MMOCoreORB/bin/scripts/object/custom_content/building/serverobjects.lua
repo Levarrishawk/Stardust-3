@@ -2,6 +2,7 @@
 includeFile("custom_content/building/coruscant/sd_imperial_palace_interior.lua")
 includeFile("custom_content/building/coruscant/sd_imperial_palace_grand.lua")
 includeFile("custom_content/building/coruscant/imperial_senate.lua")
+includeFile("custom_content/building/coruscant/imperial_senate_committee.lua")
 includeFile("custom_content/building/coruscant/galaxies_opera_house.lua")
 includeFile("custom_content/building/coruscant/outlander_club.lua")
 includeFile("custom_content/building/coruscant/entertainment_district_south_cantina.lua")

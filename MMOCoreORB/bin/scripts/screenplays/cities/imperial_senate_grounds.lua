@@ -68,6 +68,24 @@ local bank = "object/tangible/terminal/terminal_bank.iff"
 local announcement = "Proceed one at a time through the checkpoint, remove all weapons from your possession.   A safe deposit box is provided for your convenience.  Failure to comply will be met with strict reprocussions!"
 local function dataKey(key) return "ImperialSenateGrounds:" .. key end
 
+
+includeFile("cities/imperial_senate_square_groups.lua")
+local squareGroups = ImperialSenateGrounds.squareGroups
+local squareByKey = {}
+for _, group in ipairs(squareGroups) do
+	squareByKey[group.key] = group
+	local count = #group.members
+	local radius = count == 2 and 1.15 or 1.55
+	for seat, member in ipairs(group.members) do
+		local bearing = (group.heading + (seat - 1) * 360 / count) % 360
+		local angle = math.rad(bearing)
+		local key = "square:" .. group.key .. ":" .. seat
+		member.postKey = dataKey("post:" .. key)
+		table.insert(posts, {key, member[1], group.x + radius * math.sin(angle), group.height or 0,
+			group.north + radius * math.cos(angle), bearing - 180, member[2]})
+	end
+end
+
 function ImperialSenateGrounds:ensurePosts()
 	for _, p in ipairs(posts) do
 		local key = dataKey("post:" .. p[1])
@@ -103,6 +121,14 @@ function ImperialSenateGrounds:ensureCheckpoint()
 	end
 end
 
+-- Use the existing grounds heartbeat for both maintenance and the shorter listening interval.
+local function scheduleGroundsTick(self)
+	self:checkSquareConversations()
+	createEvent(5000, self.screenplayName, "checkSquareConversations", nil, "")
+	createEvent(10000, self.screenplayName, "checkSquareConversations", nil, "")
+	createEvent(15000, self.screenplayName, "announce", nil, "")
+end
+
 function ImperialSenateGrounds:start()
 	if not isZoneEnabled("coruscant") then return end
 	self:ensurePosts()
@@ -110,7 +136,7 @@ function ImperialSenateGrounds:start()
 	self:ensureConcourse()
 	if readData(dataKey("announcerRunning")) ~= 1 then
 		writeData(dataKey("announcerRunning"), 1)
-		createEvent(15000, self.screenplayName, "announce", nil, "")
+		scheduleGroundsTick(self)
 	end
 end
 
@@ -122,7 +148,7 @@ function ImperialSenateGrounds:announce()
 	if officer and not CreatureObject(officer):isDead() and not CreatureObject(officer):isIncapacitated() then
 		spatialChat(officer, announcement)
 	end
-	createEvent(15000, self.screenplayName, "announce", nil, "")
+	scheduleGroundsTick(self)
 end
 
 local function isGroundVisitor(p)
@@ -182,6 +208,60 @@ end
 local function canSpeak(p, cellID)
 	return p and SceneObject(p):getParentID() == cellID
 		and not CreatureObject(p):isDead() and not CreatureObject(p):isIncapacitated()
+end
+
+local function squareActor(member)
+	local npc = getSceneObject(readData(member.postKey))
+	if canSpeak(npc, 0) and SceneObject(npc):getZoneName() == "coruscant" then return npc end
+end
+
+local function hasSquareListener(anchor)
+	for _, p in ipairs(SceneObject(anchor):getPlayersInRange(22) or {}) do
+		if isGroundVisitor(p) then return true end
+	end
+	return false
+end
+
+function ImperialSenateGrounds:squareLine(anchor, args)
+	if not anchor then return end
+	local key, seat = args:match("^(%w+)/(%d+)$")
+	local group = squareByKey[key]
+	seat = tonumber(seat)
+	if not group or not group.members[seat] or SceneObject(anchor):getObjectID() ~= readData(group.members[1].postKey) then return end
+	if not canSpeak(anchor, 0) or SceneObject(anchor):getZoneName() ~= "coruscant" or not hasSquareListener(anchor) then return end
+
+	local actors = {}
+	for i, member in ipairs(group.members) do
+		local actor = squareActor(member)
+		if not actor or not SceneObject(anchor):isInRangeWithObject3d(actor, 5) then return end
+		actors[i] = actor
+	end
+	local speaker = actors[seat]
+	SceneObject(speaker):faceObject(actors[seat % #actors + 1], true)
+	for i, actor in ipairs(actors) do
+		if i ~= seat then SceneObject(actor):faceObject(speaker, true) end
+	end
+	local member = group.members[seat]
+	CreatureObject(speaker):doAnimation(member[4])
+	spatialChat(speaker, member[3])
+	if seat < #actors then
+		local delay = 1700 + 52 * #member[3]
+		createEvent(delay, self.screenplayName, "squareLine", anchor, key .. "/" .. (seat + 1))
+	end
+end
+
+function ImperialSenateGrounds:checkSquareConversations()
+	local now = getTimestampMilli()
+	for _, group in ipairs(squareGroups) do
+		local quietUntil = dataKey("squareQuiet:" .. group.key)
+		if now >= readData(quietUntil) then
+			local anchor = squareActor(group.members[1])
+			if anchor and AiAgent(anchor):getNumberOfPlayersInRange() > 0 and hasSquareListener(anchor) then
+				writeData(quietUntil, now + math.random(180000, 300000))
+				createEvent(math.random(350, 1400), self.screenplayName, "squareLine", anchor, group.key .. "/1")
+			end
+		end
+	end
 end
 
 local function hasHallListener(p, cellID)
