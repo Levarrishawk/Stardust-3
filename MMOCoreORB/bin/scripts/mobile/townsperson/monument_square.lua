@@ -11,10 +11,10 @@ local karn = visitor:new {
 	optionsBitmask = INVULNERABLE + AIENABLED + INTERESTING, conversationTemplate = "",
 }
 CreatureTemplates:addCreatureTemplate(karn:new {
-	customName = "Eedy Karn", templates = {"object/mobile/dressed_commoner_old_human_female_01.iff"},
+	customName = "Eedy Karn", templates = {"object/mobile/kaja_orzee.iff"}, outfit = "monument_eedy_karn",
 }, "monument_eedy_karn")
 CreatureTemplates:addCreatureTemplate(karn:new {
-	customName = "Syril Karn", templates = {"object/mobile/dressed_businessman_human_male_01.iff"},
+	customName = "Syril Karn", templates = {"object/mobile/dressed_tatooine_sango_rond.iff"},
 }, "monument_syril_karn")
 
 local function speaker(id, name, appearance, conversation)
