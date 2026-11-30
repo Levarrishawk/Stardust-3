@@ -111,6 +111,24 @@ local function isGroundVisitor(p)
 	return (obj:getParentID() == 0 or CreatureObject(p):isRidingMount()) and height >= -1 and height < 7
 end
 
+-- The entrance vestibule uses outdoor world coordinates up to the concourse portal.
+local senateBuildingId = 1493100288
+local function insideSenateCheckpoint(p)
+	local obj = SceneObject(p)
+	if obj:getZoneName() ~= "coruscant" then return false end
+	if obj:getParentID() ~= 0 and not CreatureObject(p):isRidingMount() then
+		local building = obj:getRootParent()
+		return building ~= nil and SceneObject(building):getObjectID() == senateBuildingId
+	end
+
+	local x, north, height = obj:getWorldPositionX(), obj:getWorldPositionY(), obj:getWorldPositionZ()
+	local forecourt = x >= 1685.5 and x <= 1714.5
+		and north >= 4202 and north <= 4238 and height >= -1 and height < 7
+	local vestibule = x >= 1694 and x <= 1708
+		and north >= 4233 and north <= 4263.21 and height >= 0 and height <= 9.5
+	return forecourt or vestibule
+end
+
 local function sideKey(p) return dataKey("side:" .. SceneObject(p):getObjectID()) end
 
 function ImperialSenateGrounds:onPublicSide(_, p)
@@ -128,7 +146,7 @@ local function entering(p)
 	local key = sideKey(p)
 	local side = readData(key)
 	writeData(key, 2)
-	return side == 1 or (side == 0 and SceneObject(p):getWorldPositionY() < 4205.5)
+	return side == 1 or (side == 0 and SceneObject(p):getWorldPositionY() < 4205.5), side == 1
 end
 
 local function deadline(self, p)
@@ -157,13 +175,19 @@ function ImperialSenateGrounds:onExit(_, p)
 end
 
 function ImperialSenateGrounds:onDetector(_, p)
-	if not entering(p) then return 0 end
+	local inbound, fromPublicSide = entering(p)
+	if not inbound then return 0 end
 	local player = CreatureObject(p)
 	player:playMusicMessage("sound/item_bioscanner_complete.snd")
 	local due = deadline(self, p)
 	if due and getTimestampMilli() >= due then
-		self:checkCompliance(p, tostring(due))
-		return 0
+		if not fromPublicSide then
+			self:checkCompliance(p, tostring(due))
+			return 0
+		end
+		-- A late timer must not carry an expired warning across a fresh public-side entry.
+		clearInspection(self, p)
+		due = nil
 	end
 	local prior
 	if due then prior = readScreenPlayData(p, self.screenplayName, "concealed") == "1" end
@@ -185,7 +209,7 @@ function ImperialSenateGrounds:onDetector(_, p)
 	end
 	local items = (illicit and armed and "Weapons and contraband") or (armed and "Weapons") or "Contraband"
 	local seconds = math.max(0, math.ceil((due - getTimestampMilli()) / 1000))
-	player:sendSystemMessage("Senate Security: " .. items .. " detected. Deposit the items immediately in the bank outside the checkpoint. You have " .. seconds .. " seconds.")
+	player:sendSystemMessage("Senate Security: " .. items .. " detected. Return outside and deposit the items in the bank before entering. You have " .. seconds .. " seconds to clear the checkpoint.")
 	return 0
 end
 
@@ -197,7 +221,13 @@ function ImperialSenateGrounds:checkCompliance(p, token)
 		createEvent(remaining, self.screenplayName, "checkCompliance", p, token)
 		return
 	end
-	if SceneObject(p):getZoneName() ~= "coruscant" then return end
+	if not insideSenateCheckpoint(p) then
+		clearInspection(self, p)
+		if SceneObject(p):getZoneName() == "coruscant" then
+			CreatureObject(p):sendSystemMessage("Senate Security: Warning cleared. Deposit any restricted items before re-entering.")
+		end
+		return
+	end
 	local concealed = readScreenPlayData(p, self.screenplayName, "concealed") == "1"
 	local illicit, armed = CreatureObject(p):getCheckpointInspection(concealed)
 	if illicit == nil then
@@ -213,7 +243,6 @@ function ImperialSenateGrounds:checkCompliance(p, token)
 end
 
 function ImperialSenateGrounds:playerLoggedIn(p)
-	if SceneObject(p):getZoneName() ~= "coruscant" then return end
 	local due = deadline(self, p)
 	if due then
 		createEvent(math.max(1, due-getTimestampMilli()), self.screenplayName, "checkCompliance", p, tostring(due))

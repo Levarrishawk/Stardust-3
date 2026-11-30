@@ -82,7 +82,8 @@ int BankTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 			SceneObject* bank = creature->getSlottedObject("bank");
 
 			if (bank != nullptr) {
-				bank->sendTo(creature, true);
+				if (!GLOBALSAFETYDEPOSIT)
+					bank->sendTo(creature, true);
 
 				creature->sendSystemMessage("@system_msg:succesfully_joined_bank");
 			}
@@ -98,14 +99,16 @@ int BankTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 	} else if (selectedID == QUIT) {
 		SceneObject* bank = creature->getSlottedObject("bank");
 
-		ZoneServer* server = creature->getZoneServer();
+		if (bank == nullptr)
+			return 0;
 
 		/*It doens't check whether you're on your registered bank's planet
 		 * It probably doesn't matter though.
 		 * If anyone remembers you had to go to the correct planet for it we can change it */
 
 		if (bank->getContainerObjectsSize() == 0) {
-			bank->sendDestroyTo(creature);
+			if (!GLOBALSAFETYDEPOSIT)
+				bank->sendDestroyTo(creature);
 
 			// QUIT BANK
 			ghost->setBankLocation("");
@@ -121,7 +124,8 @@ int BankTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 	} else if (selectedID == DEPOSIT) {
 		if (planet == playerZone->getZoneName() || GLOBALSAFETYDEPOSIT) {
 			ManagedReference<SceneObject*> bank = creature->getSlottedObject("bank");
-			bank->openContainerTo(creature);
+			if (bank != nullptr)
+				bank->openContainerTo(creature);
 		} else {
 			creature->sendSystemMessage("@newbie_tutorial/system_messages:bank_info_2");
 		}
