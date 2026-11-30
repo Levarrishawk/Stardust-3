@@ -20,6 +20,25 @@ local posts = {
 	{"colonnadeAide", staff, 1686,0,4162,80},
 	{"colonnadeDelegate", senator, 1688,0,4162,-90},
 	{"press", visitor, 1689,0,4188,45, "Senate Correspondent"},
+	-- Dry promenades between the south basins and around both flanks.
+	{"westPoolSurveyor", staff, 1451,0,4062,88, "Waterworks Surveyor"},
+	{"westPoolTechnician", visitor, 1453,0,4062,-92, "Basin Technician"},
+	{"eastPoolPetitioner", visitor, 1841,0,4122,-85, "Petition Bearer"},
+	{"eastPoolCourier", staff, 1994,0,4078,80, "Senate Courier"},
+	{"westGardenVisitor", visitor, 1408,0,4361,160, "Gallery Visitor"},
+	{"westGardenGuide", staff, 1409,0,4359,-24, "Senate Guide"},
+	{"westGardenPost", security, 1455,0,4492,-78},
+	{"eastGardenAttendant", staff, 1970,0,4509,150, "Grounds Attendant"},
+	{"eastGardenObserver", visitor, 1968,0,4510,92, "Architectural Surveyor"},
+	-- The west, east, and north terraces are half a metre above the plaza.
+	{"westTerraceCourier", staff, 1486,0.5,4446,14, "Registry Messenger"},
+	{"eastTerracePost", security, 1915,0.5,4430,91},
+	{"rearTerraceAide", staff, 1719,0.5,4649,4, "Committee Secretary"},
+	{"rearTerraceVisitor", visitor, 1720,0.5,4651,-147, "Provincial Delegate"},
+	-- The far side of the building, at the north basins.
+	{"northPoolPost", security, 1704,0,4744,-90},
+	{"northPoolArchivist", staff, 1560,0,4775,93, "Senate Archivist"},
+	{"northPoolStudent", visitor, 1562,0,4775,-87, "Visiting Scholar"},
 	-- Staff and visitors stand beside the queue guides and scanner mouths.
 	{"documents", "imperial_senate_grounds_document_officer", 1694.6,0,4194.9,140},
 	{"depositOfficer", security, 1701.65,0,4194.9,180, "Senate Security (Safe Deposit)"},
@@ -88,6 +107,7 @@ function ImperialSenateGrounds:start()
 	if not isZoneEnabled("coruscant") then return end
 	self:ensurePosts()
 	self:ensureCheckpoint()
+	self:ensureConcourse()
 	if readData(dataKey("announcerRunning")) ~= 1 then
 		writeData(dataKey("announcerRunning"), 1)
 		createEvent(15000, self.screenplayName, "announce", nil, "")
@@ -97,6 +117,7 @@ end
 function ImperialSenateGrounds:announce()
 	self:ensurePosts()
 	self:ensureCheckpoint()
+	self:ensureConcourse()
 	local officer = getSceneObject(readData(dataKey("post:depositOfficer")))
 	if officer and not CreatureObject(officer):isDead() and not CreatureObject(officer):isIncapacitated() then
 		spatialChat(officer, announcement)
@@ -111,8 +132,124 @@ local function isGroundVisitor(p)
 	return (obj:getParentID() == 0 or CreatureObject(p):isRidingMount()) and height >= -1 and height < 7
 end
 
--- The entrance vestibule uses outdoor world coordinates up to the concourse portal.
 local senateBuildingId = 1493100288
+
+-- Building-local positions on the two side strips of senate_concourse, at floor height zero.
+local concoursePosts = {
+	{"entryGuard", security, 5.4, -166, -125},
+	{"middleGuard", security, -5.4, -140, 95},
+	{"galleryGuard", security, -5.25, -114.5, 135},
+	{"pamlo", "senate_concourse_pamlo", -5.25, -157.8, 4},
+	{"breemu", "senate_concourse_breemu", -5.1, -155.8, -176},
+	{"greyshade", "senate_concourse_greyshade", 5.25, -129.8, -4},
+	{"marroi", "senate_concourse_marroi", 5.1, -127.8, 176},
+}
+
+-- Each exchange starts with the first senator and alternates. Delay is time to the next line.
+local conversations = {
+	{first = "pamlo", second = "breemu", scenes = {
+		{
+			{"A girl on Taris sent me a map of her school. She marked the spot where the roof leaks onto her desk.", "explain", 6200},
+			{"May I borrow it? The minister has heard the estimate three times. He ought to see where she sits.", "rub_chin_thoughtful", 5800},
+			{"You may have my copy. I promised her the original would go on my wall.", "nod_head_once"},
+		}, {
+			{"They've given the visitors from Humbarine the last row of the gallery again.", "look_left", 4900},
+			{"I know. My mother is up there. If I start mumbling she'll cup a hand to her ear until I stop.", "explain", 6300},
+			{"Would she consider doing that for the rest of us?", "nod_head_once"},
+		},
+	}},
+	{first = "greyshade", second = "marroi", scenes = {
+		{
+			{"My freighter spent six days awaiting clearance. The inspector billed me for the use of his landing pad.", "shrug_shoulders", 5700},
+			{"The pad I can understand. Who billed you for the six days?", "rub_chin_thoughtful", 4800},
+			{"My captain. I paid her first.", "nod_head_once"},
+		}, {
+			{"You left the price off this copy, Senator.", "point_forward", 3700},
+			{"Turn it over. There's a figure in pencil, in my own hand.", "explain", 4900},
+			{"Ah. Now I understand why you wanted the pencil back.", "nod_head_once"},
+		},
+	}},
+}
+
+local function concourseCell()
+	-- The snapshot assigns this ID to cell 1, the concourse. It may load after the grounds.
+	local cell = getSceneObject(1493100289)
+	if cell and SceneObject(cell):isCellObject() and SceneObject(cell):getParentID() == senateBuildingId then
+		return cell
+	end
+end
+
+local function canSpeak(p, cellID)
+	return p and SceneObject(p):getParentID() == cellID
+		and not CreatureObject(p):isDead() and not CreatureObject(p):isIncapacitated()
+end
+
+local function hasHallListener(p, cellID)
+	for _, player in ipairs(SceneObject(p):getPlayersInRange(14) or {}) do
+		if SceneObject(player):getParentID() == cellID then return true end
+	end
+	return false
+end
+
+function ImperialSenateGrounds:concourseLine(first, args)
+	local pairIndex, sceneIndex, lineIndex, partnerID = args:match("^(%d+)/(%d+)/(%d+)/(%d+)$")
+	local pair = conversations[tonumber(pairIndex)]
+	if not pair or not first then return end
+	local second = getSceneObject(tonumber(partnerID))
+	local cell = concourseCell()
+	if not cell then return end
+	local cellID = SceneObject(cell):getObjectID()
+	if not canSpeak(first, cellID) or not canSpeak(second, cellID) or not hasHallListener(first, cellID) then return end
+	local scene = pair.scenes[tonumber(sceneIndex)]
+	local n = tonumber(lineIndex)
+	local line = scene[n]
+	local speaker, listener = first, second
+	if n % 2 == 0 then speaker, listener = second, first end
+	SceneObject(speaker):faceObject(listener, true)
+	CreatureObject(speaker):doAnimation(line[2])
+	spatialChatInCell(speaker, line[1], "say")
+	if scene[n + 1] then
+		createEvent(line[3], self.screenplayName, "concourseLine", first,
+			pairIndex .. "/" .. sceneIndex .. "/" .. (n + 1) .. "/" .. partnerID)
+	end
+end
+
+function ImperialSenateGrounds:ensureConcourse()
+	local cell = concourseCell()
+	if not cell then return end
+	local cellID = SceneObject(cell):getObjectID()
+	local actors = {}
+	for _, post in ipairs(concoursePosts) do
+		local key = dataKey("concourse:" .. post[1])
+		local npc = getSceneObject(readData(key))
+		if not npc or CreatureObject(npc):isDead() then
+			npc = spawnMobile("coruscant", post[2], 0, post[3], 0, post[4], post[5], cellID)
+			if npc then
+				writeData(key, SceneObject(npc):getObjectID())
+				AiAgent(npc):addObjectFlag(AI_STATIONARY)
+			end
+		end
+		actors[post[1]] = npc
+	end
+
+	local now = getTimestampMilli()
+	if now < readData(dataKey("hallQuietUntil")) then return end
+	for i, pair in ipairs(conversations) do
+		local first, second = actors[pair.first], actors[pair.second]
+		local nextTalk = dataKey("nextTalk:" .. pair.first)
+		if now >= readData(nextTalk) and canSpeak(first, cellID) and canSpeak(second, cellID) and hasHallListener(first, cellID) then
+			local topic = dataKey("topic:" .. pair.first)
+			local scene = readData(topic) % #pair.scenes + 1
+			writeData(topic, scene)
+			writeData(dataKey("hallQuietUntil"), now + 22000)
+			writeData(nextTalk, now + math.random(90000, 125000))
+			self:concourseLine(first, i .. "/" .. scene .. "/1/" .. SceneObject(second):getObjectID())
+			return
+		end
+	end
+end
+
+-- The entrance vestibule uses outdoor world coordinates up to the concourse portal.
 local function insideSenateCheckpoint(p)
 	local obj = SceneObject(p)
 	if obj:getZoneName() ~= "coruscant" then return false end

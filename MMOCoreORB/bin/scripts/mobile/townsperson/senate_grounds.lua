@@ -35,3 +35,15 @@ CreatureTemplates:addCreatureTemplate(officer:new {
 	customName = "Senate Security (Document Control)", optionsBitmask = AIENABLED + CONVERSABLE,
 	conversationTemplate = "senateGroundsScreening",
 }, "imperial_senate_grounds_document_officer")
+
+-- Concourse senators keep their own dress and identity between sittings.
+local function concourseSenator(key, name, appearance)
+	CreatureTemplates:addCreatureTemplate(civilian:new {
+		customName = name, templates = {"object/mobile/" .. appearance .. ".iff"},
+	}, "senate_concourse_" .. key)
+end
+
+concourseSenator("pamlo", "Senator Tynnra Pamlo (Taris)", "dressed_noble_human_female_02")
+concourseSenator("breemu", "Senator Bana Breemu (Humbarine)", "dressed_noble_human_female_04")
+concourseSenator("greyshade", "Senator Simon Greyshade (Vorzyd V)", "dressed_noble_human_male_04")
+concourseSenator("marroi", "Senator Lud Marroi (Cerberon)", "dressed_noble_human_male_02")
