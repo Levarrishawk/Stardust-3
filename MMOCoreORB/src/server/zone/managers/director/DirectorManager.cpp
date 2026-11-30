@@ -36,6 +36,8 @@
 #include "server/zone/managers/creature/CreatureManager.h"
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/managers/planet/PlanetManager.h"
+#include "terrain/manager/TerrainManager.h"
+#include "terrain/ProceduralTerrainAppearance.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/player/creation/PlayerCreationManager.h"
 #include "server/zone/managers/reaction/ReactionManager.h"
@@ -493,6 +495,8 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	luaEngine->registerFunction("isHighestRank", isHighestRank);
 	luaEngine->registerFunction("getFactionPointsCap", getFactionPointsCap);
 	luaEngine->registerFunction("registerScreenPlay", registerScreenPlay);
+	luaEngine->registerFunction("getPlanetClock", getPlanetClock);
+	luaEngine->registerFunction("spatialChatInCell", spatialChatInCell);
 	luaEngine->registerFunction("getZoneByName", getZoneByName);
 	luaEngine->registerFunction("isZoneEnabled", isZoneEnabled);
 	luaEngine->registerFunction("getContainerObjectByTemplate", getContainerObjectByTemplate);
@@ -4185,6 +4189,52 @@ int DirectorManager::getObjectTemplatePathByCRC(lua_State* L) {
 	lua_pushstring(L, TemplateManager::instance()->getTemplateFile(crc).toCharArray());
 
 	return 1;
+}
+
+// The same elapsed seconds and terrain cycle used by the client's planetary clock.
+int DirectorManager::getPlanetClock(lua_State* L) {
+	auto server = ServerCore::getZoneServer();
+	if (server == nullptr || lua_gettop(L) != 1 || !lua_isstring(L, 1))
+		return 0;
+
+	auto zone = server->getZone(lua_tostring(L, 1));
+	if (zone == nullptr)
+		return 0;
+	auto planet = zone->getPlanetManager();
+	if (planet == nullptr)
+		return 0;
+	auto manager = planet->getTerrainManager();
+	if (manager == nullptr)
+		return 0;
+	auto terrain = manager->getProceduralTerrainAppearance();
+	if (terrain == nullptr || !(terrain->getEnvironmentCycleSeconds() > 0))
+		return 0;
+
+	lua_pushinteger(L, zone->getGalacticTime());
+	lua_pushnumber(L, terrain->getEnvironmentCycleSeconds());
+	return 2;
+}
+
+int DirectorManager::spatialChatInCell(lua_State* L) {
+	if (lua_gettop(L) != 3 || !lua_islightuserdata(L, 1) || !lua_isstring(L, 2) || !lua_isstring(L, 3))
+		return 0;
+	auto object = static_cast<SceneObject*>(lua_touserdata(L, 1));
+	auto speaker = object != nullptr ? object->asCreatureObject() : nullptr;
+	auto server = ServerCore::getZoneServer();
+	if (speaker == nullptr || server == nullptr)
+		return 0;
+	auto chat = server->getChatManager();
+	if (chat == nullptr)
+		return 0;
+
+	Locker locker(speaker);
+	auto cell = speaker->getParent().get();
+	if (cell == nullptr || !cell->isCellObject())
+		return 0;
+	const String verb = lua_tostring(L, 3);
+	const String line = lua_tostring(L, 2);
+	chat->broadcastChatMessage(speaker, line, 0, chat->getSpatialChatType(verb), speaker->getMoodID(), ChatManager::CF_SAME_CELL);
+	return 0;
 }
 
 int DirectorManager::getZoneByName(lua_State* L) {

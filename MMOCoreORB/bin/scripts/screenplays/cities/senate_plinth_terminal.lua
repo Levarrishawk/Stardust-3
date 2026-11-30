@@ -88,16 +88,29 @@ local function source(pPlayer, pPanel)
 	if ghost ~= nil then return stationAt(pPanel), pCell, ghost end
 end
 
+-- Session controls belong to the desk on the central plinth in the scheduled chamber.
+function SenatePlinthTerminal:sessionDesk(pPlayer, pPanel)
+	if not pPlayer or not SceneObject(pPlayer):isPlayerCreature() then return end
+	local station, cell, ghost = source(pPlayer, pPanel)
+	if station == plinth and SceneObject(cell):getParentID() == ImperialSenateSession.buildingID
+		and PlayerObject(ghost):hasGodMode() then return cell end
+end
+
 function SenatePlinthTerminal:fillObjectMenuResponse(pPanel, pMenu, pPlayer)
 	local station, _, ghost = source(pPlayer, pPanel)
+	if self:sessionDesk(pPlayer, pPanel) then ImperialSenateSession:adminMenu(pMenu) end
 	if station and (station == plinth or PlayerObject(ghost):isPrivileged()) then
 		LuaObjectMenuResponse(pMenu):addRadialMenuItem(20, 3, station.action)
 	end
 end
 
 function SenatePlinthTerminal:handleObjectMenuSelect(pPanel, pPlayer, selection)
-	if selection ~= 20 then return 0 end
+	if selection ~= 20 and (selection < 131 or selection > 136) then return 0 end
 	local station, pCell, ghost = source(pPlayer, pPanel)
+	if station and selection ~= 20 then
+		ImperialSenateSession:request(pPlayer, pPanel, selection)
+		return 0
+	end
 	if not station then return 0 end
 	local destination = gallery
 	if station == gallery then

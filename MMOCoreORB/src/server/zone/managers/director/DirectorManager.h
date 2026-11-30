@@ -177,6 +177,8 @@ namespace server {
 		static int getRankDelegateRatioFrom(lua_State* L);
 		static int getRankDelegateRatioTo(lua_State* L);
 		static int isHighestRank(lua_State* L);
+		static int getPlanetClock(lua_State* L);
+		static int spatialChatInCell(lua_State* L);
 		static int getZoneByName(lua_State* L);
 		static int isZoneEnabled(lua_State* L);
 		static int getFactionPointsCap(lua_State* L);

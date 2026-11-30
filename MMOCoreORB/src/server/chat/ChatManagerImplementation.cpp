@@ -36,6 +36,7 @@
 #include "server/zone/packets/chat/ChatOnBanFromRoom.h"
 #include "server/zone/packets/chat/ChatOnUnbanFromRoom.h"
 
+#include "server/zone/objects/cell/CellObject.h"
 #include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/objects/guild/GuildObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
@@ -1041,6 +1042,38 @@ void ChatManagerImplementation::broadcastMessage(BaseMessage* message) {
 	message = nullptr;
 }
 
+namespace {
+
+constexpr short senateChamberVoiceRange = 500;
+
+uint64 getSenateChamberForLoudChat(CreatureObject* speaker, const String& chatType) {
+	if (chatType != "yell" && chatType != "shout")
+		return 0;
+
+	if (speaker->getPlanetCRC() != STRING_HASHCODE("coruscant"))
+		return 0;
+
+	// Cell 1 is the concourse. Cell 2 contains the plinth and all delegation tiers.
+	auto cell = speaker->getParent().get().castTo<CellObject*>();
+	if (cell == nullptr || cell->getCellNumber() != 2)
+		return 0;
+
+	auto building = cell->getParent().get();
+	if (building == nullptr || building->getServerObjectCRC() != STRING_HASHCODE("object/building/coruscant/imperial_senate.iff"))
+		return 0;
+
+	return cell->getObjectID();
+}
+
+short getListenerChatRange(uint64 chamberID, SceneObject* listener, short normalRange) {
+	if (chamberID != 0 && listener->isPlayerCreature() && listener->getParentID() == chamberID)
+		return senateChamberVoiceRange;
+
+	return normalRange;
+}
+
+}
+
 // arg1 is preLocked
 void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreature, const UnicodeString& message, uint64 chatTargetID, uint32 spatialChatType, uint32 moodType, uint32 chatFlags, int languageID) const {
 	if (sourceCreature == nullptr)
@@ -1094,12 +1127,19 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 		}
 	}
 
+	const bool sameCellOnly = (chatFlags & CF_SAME_CELL) != 0;
+	chatFlags &= ~CF_SAME_CELL;
+	const uint64 senderCell = sameCellOnly ? sourceCreature->getParentID() : 0;
+	if (sameCellOnly && senderCell == 0)
+		return;
+
 	StringIdChatParameter* param = nullptr;
 
 	if (message.length() && message[0] == '@' && message.indexOf(":") != -1) {
 		param = new StringIdChatParameter(message.toString());
 	}
 
+	const uint64 chamberID = getSenateChamberForLoudChat(sourceCreature, spatialChatTypeNames.get(spatialChatType));
 	CloseObjectsVector* closeObjects = (CloseObjectsVector*) sourceCreature->getCloseObjects();
 
 	SortedVector<TreeEntry*> closeEntryObjects(200, 50);
@@ -1113,7 +1153,8 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 
 		Vector3 worldPosition = sourceCreature->getWorldPosition();
 
-		zone->getInRangeObjects(worldPosition.getX(), worldPosition.getZ(), worldPosition.getY(), zone->getZoneObjectRange(), &closeEntryObjects, true);
+		const float searchRange = Math::max(zone->getZoneObjectRange(), chamberID != 0 ? float(senateChamberVoiceRange) : 0.f);
+		zone->getInRangeObjects(worldPosition.getX(), worldPosition.getZ(), worldPosition.getY(), searchRange, &closeEntryObjects, true);
 	}
 
 	short range = defaultSpatialChatDistance;
@@ -1137,18 +1178,20 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 		for (int i = 0; i < closeEntryObjects.size(); ++i) {
 			SceneObject* object = static_cast<SceneObject*>(closeEntryObjects.get(i));
 
-			if (object == nullptr)
+			if (object == nullptr || (sameCellOnly && object->getParentID() != senderCell))
 				continue;
 
+			const short listenerRange = getListenerChatRange(chamberID, object, range);
 			uint64 objectGroupID = 0;
 
 			// Run through checks only if object is not the sending source
 			if (sourceID != object->getObjectID()) {
-				int distSquared = sourcePosition.squaredDistanceTo(object->getWorldPosition());
+				const float separationSquared = sourcePosition.squaredDistanceTo(object->getWorldPosition());
+				const float distSquared = listenerRange == range ? static_cast<int>(separationSquared) : separationSquared;
 
 				// info(true) << "attempting to send spatial message 1 to " << object->getDisplayedName() << " Position: " << object->getWorldPosition() << "  Object Dist Squared: " << distSquared << " Range Squared: " << (range * range);
 
-				if ((range * range) < distSquared)
+				if ((listenerRange * listenerRange) < distSquared)
 					continue;
 
 				auto creature = object->asCreatureObject();
@@ -1263,9 +1306,9 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 			}
 
 			if (param == nullptr) {
-				cmsg = new SpatialChat(sourceID, targetID, chatTargetID, message, range, spatialChatType, moodType, chatFlags, languageID);
+				cmsg = new SpatialChat(sourceID, targetID, chatTargetID, message, listenerRange, spatialChatType, moodType, chatFlags, languageID);
 			} else {
-				cmsg = new SpatialChat(sourceID, targetID, chatTargetID, *param, range, spatialChatType, moodType, chatFlags, languageID);
+				cmsg = new SpatialChat(sourceID, targetID, chatTargetID, *param, listenerRange, spatialChatType, moodType, chatFlags, languageID);
 			}
 
 			object->sendMessage(cmsg);
@@ -1321,6 +1364,13 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 		}
 	}
 
+	const bool sameCellOnly = (chatFlags & CF_SAME_CELL) != 0;
+	chatFlags &= ~CF_SAME_CELL;
+	const uint64 senderCell = sameCellOnly ? sourceCreature->getParentID() : 0;
+	if (sameCellOnly && senderCell == 0)
+		return;
+
+	const uint64 chamberID = getSenateChamberForLoudChat(sourceCreature, spatialChatTypeNames.get(spatialChatType));
 	CloseObjectsVector* closeObjects = (CloseObjectsVector*) sourceCreature->getCloseObjects();
 
 	SortedVector<TreeEntry*> closeEntryObjects(200, 50);
@@ -1334,7 +1384,8 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 
 		Vector3 worldPosition = sourceCreature->getWorldPosition();
 
-		zone->getInRangeObjects(worldPosition.getX(), worldPosition.getZ(), worldPosition.getY(), zone->getZoneObjectRange(), &closeEntryObjects, true);
+		const float searchRange = Math::max(zone->getZoneObjectRange(), chamberID != 0 ? float(senateChamberVoiceRange) : 0.f);
+		zone->getInRangeObjects(worldPosition.getX(), worldPosition.getZ(), worldPosition.getY(), searchRange, &closeEntryObjects, true);
 	}
 
 	short range = defaultSpatialChatDistance;
@@ -1348,7 +1399,7 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 		for (int i = 0; i < closeEntryObjects.size(); ++i) {
 			SceneObject* object = static_cast<SceneObject*>(closeEntryObjects.getUnsafe(i));
 
-			if (object == nullptr)
+			if (object == nullptr || (sameCellOnly && object->getParentID() != senderCell))
 				continue;
 
 			CreatureObject* creature = object->asCreatureObject();
@@ -1358,7 +1409,10 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 
 			// info(true) << "Checking to send chat message to player: " << creature->getDisplayedName();
 
-			if (!sourceCreature->isInRange(creature, range))
+			const short listenerRange = getListenerChatRange(chamberID, creature, range);
+			const bool inRange = listenerRange == range ? sourceCreature->isInRange(creature, range)
+					: sourceCreature->isInRange3d(creature, listenerRange);
+			if (!inRange)
 				continue;
 
 			PlayerObject* ghost = creature->getPlayerObject();
@@ -1395,7 +1449,7 @@ void ChatManagerImplementation::broadcastChatMessage(CreatureObject* sourceCreat
 					continue;
 			}
 
-			cmsg = new SpatialChat(sourceID, targetID, chatTargetID, message, range, spatialChatType, moodType, chatFlags, languageID);
+			cmsg = new SpatialChat(sourceID, targetID, chatTargetID, message, listenerRange, spatialChatType, moodType, chatFlags, languageID);
 			creature->sendMessage(cmsg);
 		}
 	} catch (...) {
@@ -1428,7 +1482,7 @@ void ChatManagerImplementation::handleSpatialChatInternalMessage(CreatureObject*
 		uint64 targetID = tokenizer.getLongToken();
 		uint32 spatialChatType = tokenizer.getIntToken();
 		uint32 moodType = tokenizer.getIntToken();
-		uint32 chatFlags = tokenizer.getIntToken();
+		uint32 chatFlags = tokenizer.getIntToken() & ~CF_SAME_CELL;
 		uint32 languageID = tokenizer.getIntToken();
 
 		UnicodeString msg;

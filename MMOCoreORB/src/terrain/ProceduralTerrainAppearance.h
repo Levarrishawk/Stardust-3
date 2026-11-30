@@ -104,6 +104,7 @@ public:
 	void getWaterBoundariesInAABB(const AABB& bounds, Vector<const Boundary*>* boundariesOut) const;
 	void getRibbonWaterInAABB(const AABB& bounds, Vector<TerrainWaterSurface>& surfaces) const;
 	bool getWaterSurface(float x, float y, float& waterHeight, int& waterType) const;
+	float getEnvironmentCycleSeconds() const { return timeCycle; }
 	bool hasNgeTerrainData() const {
 		return ngeTerrainData;
 	}
