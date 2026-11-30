@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/managers/gcw/GCWManager.h"
+#include "server/zone/managers/gcw/ContrabandDetection.h"
 #include "server/zone/Zone.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/objects/building/BuildingObject.h"
@@ -3527,7 +3528,7 @@ void GCWManagerImplementation::performCheckWildContrabandScanTask() {
 	task->schedule(delay);
 }
 
-bool GCWManagerImplementation::isContraband(SceneObject* item) {
+static bool isContraband(SceneObject* item) {
 	if (item == nullptr)
 		return false;
 
@@ -3549,7 +3550,7 @@ bool GCWManagerImplementation::isContraband(SceneObject* item) {
 	return false;
 }
 
-int GCWManagerImplementation::countContrabandItemsInContainer(SceneObject* container) {
+static int countContrabandItemsInContainer(SceneObject* container) {
 	if (container == nullptr)
 		return 0;
 	// A crate represents one inspected item. Its prototype is already classified by isContraband.
@@ -3566,7 +3567,7 @@ int GCWManagerImplementation::countContrabandItemsInContainer(SceneObject* conta
 	return numberOfContrabandItems;
 }
 
-int GCWManagerImplementation::countContrabandItems(CreatureObject* player) {
+int countCarriedContraband(CreatureObject* player) {
 	VectorMap<String, ManagedReference<SceneObject*>> slots;
 	player->getSlottedObjects(slots);
 
@@ -3581,6 +3582,10 @@ int GCWManagerImplementation::countContrabandItems(CreatureObject* player) {
 	}
 
 	return numberOfContrabandItems;
+}
+
+int GCWManagerImplementation::countContrabandItems(CreatureObject* player) {
+	return countCarriedContraband(player);
 }
 
 void GCWManagerImplementation::spawnBaseTerminals(BuildingObject* bldg) {

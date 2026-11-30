@@ -22,7 +22,6 @@
 #include "server/zone/Zone.h"
 #include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/managers/gcw/ContrabandDetection.h"
-#include "server/zone/managers/gcw/GCWManager.h"
 #include "server/zone/objects/player/events/StoreSpawnedChildrenTask.h"
 #include "server/zone/objects/mission/MissionObject.h"
 #include "server/zone/managers/mission/MissionManager.h"
@@ -703,13 +702,12 @@ namespace {
 
 int LuaCreatureObject::getCheckpointInspection(lua_State* L) {
 	Locker locker(realObject);
-	Zone* zone = realObject->getZone();
-	if (!realObject->isPlayerCreature() || zone == nullptr || zone->getGCWManager() == nullptr)
+	if (!realObject->isPlayerCreature() || realObject->getZone() == nullptr)
 		return 0;
 
 	// The first scan rolls the standard smuggler/group check. A recheck uses its original result.
 	const bool concealed = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : rollContrabandConcealment(realObject);
-	lua_pushboolean(L, !concealed && zone->getGCWManager()->countContrabandItems(realObject) > 0);
+	lua_pushboolean(L, !concealed && countCarriedContraband(realObject) > 0);
 	lua_pushboolean(L, playerCarriesWeapon(realObject));
 	lua_pushboolean(L, concealed);
 	return 3;
