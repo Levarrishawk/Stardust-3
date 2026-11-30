@@ -135,3 +135,4 @@ includeFile("custom_content/static/structure/coruscant/monument_sign_transit.lua
 includeFile("custom_content/static/structure/coruscant/monument_sign_spire.lua")
 includeFile("custom_content/static/structure/coruscant/collective_commerce_lane_marker.lua")
 includeFile("custom_content/static/structure/coruscant/collective_commerce_streetlamp.lua")
+includeFile("custom_content/static/structure/coruscant/senate_security_lane.lua")

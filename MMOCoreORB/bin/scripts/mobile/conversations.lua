@@ -369,6 +369,7 @@ includeFile("conversations/misc/imperial_palace_liaison_officer_conv.lua")
 includeFile("conversations/misc/entertainment_district_taxi_conv.lua")
 includeFile("conversations/misc/opera_house_staff_conv.lua")
 includeFile("conversations/misc/monument_square_conv.lua")
+includeFile("conversations/misc/senate_grounds_conv.lua")
 includeFile("conversations/misc/monument_grill_conv.lua")
 includeFile("conversations/misc/coco_district_staff_conv.lua")
 
