@@ -193,6 +193,7 @@ public:
 	static void engageCriminalActivityFlag(CreatureObject* player);
 	static bool canRetaliateAgainst(CreatureObject* player, CreatureObject* offender);
 	static void reportCriminalAttack(CreatureObject* attacker, CreatureObject* victim);
+	static bool respondToSenateCheckpoint(CreatureObject* offender);
 
 	void handleCityAuthorityDeathBlow(CreatureObject* attacker, CreatureObject* victim) const;
 	void handleCityAuthorityIncapacitation(TangibleObject* source, CreatureObject* offender) const;

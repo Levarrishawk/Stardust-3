@@ -21,6 +21,8 @@
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/zone/Zone.h"
 #include "server/zone/managers/combat/CombatManager.h"
+#include "server/zone/managers/gcw/ContrabandDetection.h"
+#include "server/zone/managers/gcw/GCWManager.h"
 #include "server/zone/objects/player/events/StoreSpawnedChildrenTask.h"
 #include "server/zone/objects/mission/MissionObject.h"
 #include "server/zone/managers/mission/MissionManager.h"
@@ -87,6 +89,8 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "getConversationSession", &LuaCreatureObject::getConversationSession},
 		{ "doAnimation", &LuaCreatureObject::doAnimation},
 		{ "engageCombat", &LuaCreatureObject::engageCombat},
+		{ "getCheckpointInspection", &LuaCreatureObject::getCheckpointInspection },
+		{ "reportSenateCheckpointOffense", &LuaCreatureObject::reportSenateCheckpointOffense },
 		{ "getPlayerObject", &LuaCreatureObject::getPlayerObject},
 		{ "setCustomObjectName", &LuaSceneObject::setCustomObjectName},
 		{ "getFaction", &LuaCreatureObject::getFaction},
@@ -665,6 +669,56 @@ int LuaCreatureObject::doAnimation(lua_State* L) {
 		realObject->doAnimation(animString);
 
 	return 0;
+}
+
+namespace {
+	bool containsCarriedWeapon(SceneObject* item) {
+		if (item == nullptr)
+			return false;
+		if (item->isWeaponObject())
+			return true;
+
+		// Factory crates store the manufactured prototype as their contained object.
+		VectorMap<uint64, ManagedReference<SceneObject*>> contents;
+		item->getContainerObjects(contents);
+		for (int i = 0; i < contents.size(); ++i) {
+			if (containsCarriedWeapon(contents.elementAt(i).getValue()))
+				return true;
+		}
+		return false;
+	}
+
+	bool playerCarriesWeapon(CreatureObject* player) {
+		VectorMap<String, ManagedReference<SceneObject*>> slots;
+		player->getSlottedObjects(slots);
+		for (int i = 0; i < slots.size(); ++i) {
+			const auto& entry = slots.elementAt(i);
+			const String& slot = entry.getKey();
+			if (slot != "bank" && slot != "datapad" && slot != "default_weapon" && containsCarriedWeapon(entry.getValue()))
+				return true;
+		}
+		return false;
+	}
+}
+
+int LuaCreatureObject::getCheckpointInspection(lua_State* L) {
+	Locker locker(realObject);
+	Zone* zone = realObject->getZone();
+	if (!realObject->isPlayerCreature() || zone == nullptr || zone->getGCWManager() == nullptr)
+		return 0;
+
+	// The first scan rolls the standard smuggler/group check. A recheck uses its original result.
+	const bool concealed = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : rollContrabandConcealment(realObject);
+	lua_pushboolean(L, !concealed && zone->getGCWManager()->countContrabandItems(realObject) > 0);
+	lua_pushboolean(L, playerCarriesWeapon(realObject));
+	lua_pushboolean(L, concealed);
+	return 3;
+}
+
+int LuaCreatureObject::reportSenateCheckpointOffense(lua_State* L) {
+	Locker locker(realObject);
+	lua_pushboolean(L, CombatManager::respondToSenateCheckpoint(realObject));
+	return 1;
 }
 
 int LuaCreatureObject::engageCombat(lua_State* L) {

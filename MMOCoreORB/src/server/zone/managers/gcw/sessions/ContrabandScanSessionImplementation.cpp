@@ -8,6 +8,8 @@
 #include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/managers/faction/FactionManager.h"
 #include "server/zone/managers/gcw/GCWManager.h"
+#include "server/zone/managers/gcw/ContrabandDetection.h"
+#include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/managers/gcw/sessions/ContrabandScanSession.h"
 #include "server/zone/managers/gcw/tasks/ContrabandScanTask.h"
 #include "server/zone/managers/gcw/tasks/LambdaShuttleWithReinforcementsTask.h"
@@ -71,7 +73,7 @@ int ContrabandScanSessionImplementation::initializeSession() {
 	}
 
 	adjustReinforcementStrength(scanner);
-	calculateSmugglingSuccess(player);
+	smugglerAvoidedScan = rollContrabandConcealment(player);
 
 	player->addActiveSession(SessionFacadeType::CONTRABANDSCAN, _this.getReferenceUnsafeStaticCast());
 
@@ -809,30 +811,7 @@ void ContrabandScanSessionImplementation::removeFineSuiWindow(CreatureObject* pl
 	}
 }
 
-void ContrabandScanSessionImplementation::calculateSmugglingSuccess(CreatureObject* player) {
-	int avoidanceChance = getSmugglerAvoidanceChance(player);
-
-	if (player->isGrouped()) {
-		Reference<GroupObject*> playerGroup = player->getGroup();
-		for (int i = 0; i < playerGroup->getGroupSize(); i++) {
-			Reference<CreatureObject*> groupMember = playerGroup->getGroupMember(i);
-
-			if (groupMember == nullptr || player->getDistanceTo(groupMember) > 35) {
-				continue;
-			}
-			int memberAvoidanceChance = getSmugglerAvoidanceChance(groupMember);
-			if (memberAvoidanceChance > avoidanceChance) {
-				avoidanceChance = memberAvoidanceChance;
-			}
-		}
-	}
-
-	if (System::random(100) < avoidanceChance) {
-		smugglerAvoidedScan = true;
-	}
-}
-
-int ContrabandScanSessionImplementation::getSmugglerAvoidanceChance(CreatureObject* creature) {
+static int getSmugglerAvoidanceChance(CreatureObject* creature) {
 	int avoidanceChance = 0;
 	if (creature->hasSkill("combat_smuggler_novice")) {
 		avoidanceChance += 15;
@@ -853,6 +832,27 @@ int ContrabandScanSessionImplementation::getSmugglerAvoidanceChance(CreatureObje
 		avoidanceChance += 20;
 	}
 	return avoidanceChance;
+}
+
+bool rollContrabandConcealment(CreatureObject* player) {
+	int avoidanceChance = getSmugglerAvoidanceChance(player);
+
+	Reference<GroupObject*> playerGroup = player->getGroup();
+	if (playerGroup != nullptr) {
+		for (int i = 0; i < playerGroup->getGroupSize(); i++) {
+			Reference<CreatureObject*> groupMember = playerGroup->getGroupMember(i);
+
+			if (groupMember == nullptr || player->getDistanceTo(groupMember) > 35) {
+				continue;
+			}
+			int memberAvoidanceChance = getSmugglerAvoidanceChance(groupMember);
+			if (memberAvoidanceChance > avoidanceChance) {
+				avoidanceChance = memberAvoidanceChance;
+			}
+		}
+	}
+
+	return System::random(100) < avoidanceChance;
 }
 
 void ContrabandScanSessionImplementation::callInLambdaShuttle(AiAgent* scanner, CreatureObject* player, int difficulty, const String& landingMessage) {

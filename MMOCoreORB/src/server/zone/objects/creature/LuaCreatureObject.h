@@ -69,6 +69,8 @@ namespace creature {
 		int getConversationSession(lua_State* L);
 		int doAnimation(lua_State* L);
 		int engageCombat(lua_State* L);
+		int getCheckpointInspection(lua_State* L);
+		int reportSenateCheckpointOffense(lua_State* L);
 		int getPlayerObject(lua_State* L);
 		int getFaction(lua_State* L);
 		int setFaction(lua_State* L);

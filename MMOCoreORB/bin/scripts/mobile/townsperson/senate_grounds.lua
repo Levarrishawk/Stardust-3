@@ -25,11 +25,13 @@ CreatureTemplates:addCreatureTemplate(civilian:new {
 	customName = "Senate Visitor",
 }, "imperial_senate_grounds_visitor")
 
-local officer = civilian:new {
+local officer = isb_officer:new {
+	socialGroup = "", faction = "", lootGroups = {}, baseXp = 0,
+	randomNameType = NAME_TAG, randomNameTag = false,
 	customName = "Imperial Senate Security", templates = isb_officer.templates, outfit = "imperial_senate_security",
 }
 CreatureTemplates:addCreatureTemplate(officer, "imperial_senate_grounds_security")
 CreatureTemplates:addCreatureTemplate(officer:new {
-	customName = "Senate Security (Document Control)", optionsBitmask = INVULNERABLE + CONVERSABLE,
+	customName = "Senate Security (Document Control)", optionsBitmask = AIENABLED + CONVERSABLE,
 	conversationTemplate = "senateGroundsScreening",
 }, "imperial_senate_grounds_document_officer")

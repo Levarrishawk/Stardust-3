@@ -8,6 +8,7 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	end
 	SenatePodControl:playerLoggedIn(pPlayer)
 	SenatePlinthTerminal:playerLoggedIn(pPlayer)
+	ImperialSenateGrounds:playerLoggedIn(pPlayer)
 	ServerEventAutomation:playerLoggedIn(pPlayer)
 	BestineElection:playerLoggedIn(pPlayer)
 	MissionJournal:onPlayerLoggedIn(pPlayer)

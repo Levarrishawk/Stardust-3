@@ -3528,6 +3528,9 @@ void GCWManagerImplementation::performCheckWildContrabandScanTask() {
 }
 
 bool GCWManagerImplementation::isContraband(SceneObject* item) {
+	if (item == nullptr)
+		return false;
+
 	if (item->isTangibleObject()) {
 		ManagedReference<TangibleObject*> tangibleItem = item->asTangibleObject();
 		if (tangibleItem->isSliced()) {
@@ -3538,22 +3541,25 @@ bool GCWManagerImplementation::isContraband(SceneObject* item) {
 				return true;
 			}
 		} else if (tangibleItem->isFactoryCrate()) {
-			ManagedReference<FactoryCrate*> crate = tangibleItem.castTo<FactoryCrate*>();
-			ManagedReference<TangibleObject*> prototype = crate->getPrototype();
-			return isContraband(prototype.castTo<SceneObject*>());
+			VectorMap<uint64, ManagedReference<SceneObject*>> contents;
+			item->getContainerObjects(contents);
+			return contents.size() != 0 && isContraband(contents.elementAt(0).getValue());
 		}
 	}
 	return false;
 }
 
 int GCWManagerImplementation::countContrabandItemsInContainer(SceneObject* container) {
+	if (container == nullptr)
+		return 0;
+	// A crate represents one inspected item. Its prototype is already classified by isContraband.
+	if (container->isFactoryCrate())
+		return isContraband(container) ? 1 : 0;
 	int numberOfContrabandItems = 0;
-	int containerSize = container->getContainerObjectsSize();
-	if (containerSize > 1) {
-		for (int i = 0; i < containerSize; i++) {
-			numberOfContrabandItems += countContrabandItemsInContainer(container->getContainerObject(i));
-		}
-	}
+	VectorMap<uint64, ManagedReference<SceneObject*>> contents;
+	container->getContainerObjects(contents);
+	for (int i = 0; i < contents.size(); ++i)
+		numberOfContrabandItems += countContrabandItemsInContainer(contents.elementAt(i).getValue());
 	if (isContraband(container)) {
 		numberOfContrabandItems++;
 	}

@@ -32,6 +32,7 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/objects/installation/components/TurretDataComponent.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
+#include "server/zone/objects/creature/ai/CreatureTemplate.h"
 #include "server/zone/objects/installation/InstallationObject.h"
 #include "server/zone/packets/object/ShowFlyText.h"
 #include "server/zone/managers/frs/FrsManager.h"
@@ -786,6 +787,52 @@ bool CombatManager::hasCriminalActivityFlag(CreatureObject* player) {
 
 bool CombatManager::canRetaliateAgainst(CreatureObject* player, CreatureObject* offender) {
 	return player->containsPendingTask(getCriminalSelfDefenseTaskName(offender));
+}
+
+bool CombatManager::respondToSenateCheckpoint(CreatureObject* offender) {
+	Zone* zone = offender->getZone();
+	if (!offender->isPlayerCreature() || zone == nullptr || zone->getZoneName() != "coruscant" ||
+			!canDispatchCityAuthorityBackup(offender, zone))
+		return false;
+
+	ConfigManager* config = ConfigManager::instance();
+	const int duration = Math::max(1000, config->getInt("Core3.CityAuthority.CleanupTimeMs", 120000));
+	const String marker = getCityAuthorityOffenderMarker(offender->getObjectID());
+	const Vector3 position = offender->getWorldPosition();
+	SortedVector<ManagedReference<TreeEntry*>> nearby;
+	zone->getInRangeObjects(position.getX(), position.getZ(), position.getY(), COMBAT_SPAM_RANGE, &nearby, true);
+	bool guardsEngaged = false;
+	for (int i = 0; i < nearby.size(); ++i) {
+		auto* object = static_cast<SceneObject*>(nearby.get(i).get());
+		AiAgent* guard = object != nullptr ? object->asAiAgent() : nullptr;
+		if (guard == nullptr || guard->getCreatureTemplate() == nullptr)
+			continue;
+		const String& name = guard->getCreatureTemplate()->getTemplateName();
+		if (name != "imperial_senate_grounds_security" && name != "imperial_senate_grounds_document_officer")
+			continue;
+		Locker guardLocker(guard, offender);
+		if (guard->getZone() != zone || guard->isDead() || guard->isIncapacitated())
+			continue;
+		guard->addCooldown(cityAuthorityResponder, duration);
+		guard->addCooldown(marker, duration);
+		guard->addDefender(offender);
+		guard->activateAiBehavior(true);
+		guardsEngaged = true;
+	}
+
+	if (!offender->checkCooldownRecovery(cityAuthorityResponse))
+		return true;
+
+	const String responderTemplate = config->getString("Core3.CityAuthority.ResponderTemplate", "stormtrooper");
+	// Respond from open paving when the offender is still beside the detectors.
+	const Vector3 muster(1709.0f, 4207.0f, 0.f);
+	const bool atCheckpoint = (offender->getParentID() == 0 || offender->isRidingMount()) && position.squaredDistanceTo(muster) < 16.f * 16.f;
+	ManagedReference<AiAgent*> responder = spawnCityAuthorityResponder(zone, responderTemplate, offender, 2.f, true, duration,
+			atCheckpoint ? &muster : nullptr);
+	if (responder == nullptr && !guardsEngaged)
+		return false;
+	offender->addCooldown(cityAuthorityResponse, duration);
+	return true;
 }
 
 void CombatManager::reportCriminalAttack(CreatureObject* attacker, CreatureObject* victim) {

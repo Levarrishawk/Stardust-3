@@ -16,7 +16,7 @@ register("senateGroundsScreening", {
 		{"What do I do with my bag?", "bag"}, {"Where do I go after the scan?", "doors"},
 		{"Thank you, officer.", "bye"},
 	}},
-	{"bag", "There's a tray beside the arch. Cases go through the inspection tunnel. Walk through alongside yours and collect it on the far side."},
+	{"bag", "Use the safe deposit terminal outside for weapons or contraband. If the detector sounds, you have twenty seconds to deposit them. The marked passage on your left is for people coming out."},
 	{"doors", "Straight up the steps to the public entrance. If you've come to deliver a petition, ask for the registry clerk here on the forecourt."},
 	{"bye", "Safe passage."},
 })
