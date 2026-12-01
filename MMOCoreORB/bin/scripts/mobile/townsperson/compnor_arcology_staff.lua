@@ -8,7 +8,7 @@ local function role(id, looks, outfit)
 	CreatureTemplates:addCreatureTemplate(staff:new {templates = looks, outfit = outfit}, "compnor_" .. id)
 end
 
-role("bureau_staff", {"object/mobile/human_female.iff", "object/mobile/human_male.iff"}, isb_officer.outfit)
+role("bureau_staff", isb_officer.templates, isb_officer.outfit)
 role("duty_staff", imperial_officer.templates)
 role("security_detail", stormtrooper.templates)
 role("technician", {
