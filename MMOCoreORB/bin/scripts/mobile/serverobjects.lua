@@ -49,6 +49,7 @@ includeFile("outfits/serverobjects.lua")
 includeFile("townsperson/senate_grounds.lua")
 includeFile("townsperson/senate_session_cast.lua")
 includeFile("townsperson/compnor_arcology_staff.lua")
+includeFile("townsperson/imperial_palace_staff.lua")
 
 --Custom NPCs
 includeFile("custom_content/serverobjects.lua")
