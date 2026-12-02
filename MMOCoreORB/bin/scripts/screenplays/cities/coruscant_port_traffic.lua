@@ -31,14 +31,14 @@ local posts = {
 	claimant = {0,-133.02,40,3244.83,-168,"courier","Baggage Claim Passenger"},
 	companion = {0,-131.56,40,3244.65,-129,"relative","Traveling Companion"},
 
-	-- East street scenes are all world-space, including the front room of the Pilots' House.
-	cafPilot = {0,-10.12,40.54,3247.52,90,"traveler","Off-Duty Freighter Pilot",seat=true},
-	cafMate = {0,-7.88,40.54,3247.52,-90,"courier","Off-Duty Copilot",seat=true},
-	cafKeeper = {0,-5.45,40.10,3238.82,-90,"dockhand","Caf Keeper"},
-	partsClerk = {0,-6.30,40.22,3172.72,-90,"dockhand","Chandlery Mechanic"},
-	partsBuyer = {0,-9.20,40,3172.68,90,"traveler","Visiting Spacer"},
-	shopDroid = {0,-9.19,40,3174.36,133,"astromech","Spacer's Astromech"},
-	dispatchOfficer = {0,-7.58,40,3100.33,-84,"dispatch_officer","Imperial Dispatch Officer"},
+	-- South shuttleport storefronts are all world-space, including the front room of the Pilots' House.
+	cafPilot = {0,-11.85,40.095,3171.90,155,"traveler","Off-Duty Freighter Pilot"},
+	cafMate = {0,-11.85,40.095,3169.90,25,"courier","Off-Duty Copilot"},
+	cafKeeper = {0,-9.65,40.10,3170.82,-90,"dockhand","Caf Keeper"},
+	partsClerk = {0,-13.76,40.22,3144.72,-90,"dockhand","Chandlery Mechanic"},
+	partsBuyer = {0,-16.66,40,3144.68,90,"traveler","Visiting Spacer"},
+	shopDroid = {0,-16.65,40,3146.36,133,"astromech","Spacer's Astromech"},
+	dispatchOfficer = {0,-17.86,40,3112.58,-84,"dispatch_officer","Imperial Dispatch Officer"},
 	shuttlePilot = {0,-29.65,40,3102.60,96,"dispatch_pilot","Imperial Courier Pilot"},
 	berthTech = {0,-20.48,40,3090.0,-166,"astromech","Ground Service Astromech"},
 	berthGuardOne = {0,-15.1,40,3101.68,2,"berth_trooper","Courier Berth Guard"},
@@ -219,9 +219,9 @@ local scenes = {
 		{"partsBuyer","The one I dropped down the access shaft."},
 	},
 	caf = {
-		{"cafMate","If dispatch calls, we've just sat down.",nil,3600},
-		{"cafPilot","We did just sit down.",nil,2900},
-		{"cafMate","Good. Remember it that way."},
+		{"cafMate","If dispatch calls, we're still waiting for our caf.",nil,3600},
+		{"cafPilot","Mine's right here.",nil,2900},
+		{"cafMate","Then drink slowly."},
 	},
 	chart = {
 		{"pilot", "Five credits says the run to Corellia is shorter through Brentaal.", "point_right", 4100},
