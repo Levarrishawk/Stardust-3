@@ -5,7 +5,7 @@ ImperialPalaceInterior = ScreenPlay:new {
 registerScreenPlay("ImperialPalaceInterior", true)
 
 local building = 37002511
-local hall, archives, landing = 37002512, 37002513, 37002515
+local hall, archives, councilLift, councilChamber = 37002512, 37002513, 37002515, 37002516
 local prefix = "ImperialPalaceInterior:"
 -- Coordinates and short return routes are local to the named floor.
 local posts = {
@@ -105,8 +105,8 @@ local posts = {
 	retriever = {room=archives, mobile="palace_retrieval_droid", title="Archive Retrieval Droid", x=148.4, h=1.2, y=109.1, heading=-90, away={143, 109.1}},
 	inquisitor = {room=archives, mobile="palace_archive_inquisitor", title="Imperial Inquisitor", x=144.1, h=1.2, y=106.8, heading=-80},
 
-	-- Upper Council lift landing
-	sentry = {room=landing, mobile="compnor_security_detail", title="Stormtrooper Guard", x=-63.18, h=306, y=54.18, heading=155},
+	-- Chamber side of the High Council doorway
+	sentry = {room=councilChamber, mobile="compnor_security_detail", title="Stormtrooper Guard", x=-64.6, h=306.0, y=55.6, heading=11},
 }
 
 -- One conversation at a time per room. The runner leaves when the receipt is handed over.
@@ -207,7 +207,7 @@ end
 
 local function populate()
 	local rooms = {}
-	for _, room in ipairs({hall, archives, landing}) do
+	for _, room in ipairs({hall, archives, councilChamber}) do
 		local p = getSceneObject(room)
 		rooms[room] = p and SceneObject(p):isCellObject() and SceneObject(p):getParentID() == building
 	end
@@ -223,6 +223,11 @@ local function populate()
 					if not post.away then AiAgent(p):addObjectFlag(AI_STATIONARY) end
 					writeData(prefix .. key, SceneObject(p):getObjectID())
 				end
+			elseif key == "sentry" and SceneObject(p):getParentID() == councilLift then
+				-- A screenplay reload can retain the guard at its former lift post.
+				SceneObject(p):teleport(post.x, post.h, post.y, post.room)
+				AiAgent(p):setHomeLocation(post.x, post.h, post.y, getSceneObject(post.room))
+				SceneObject(p):updateDirection(math.rad(post.heading))
 			end
 			if atPostRoom(p, post) then cast[key] = p end
 		end
