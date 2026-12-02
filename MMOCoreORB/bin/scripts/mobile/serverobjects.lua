@@ -50,6 +50,7 @@ includeFile("townsperson/senate_grounds.lua")
 includeFile("townsperson/senate_session_cast.lua")
 includeFile("townsperson/compnor_arcology_staff.lua")
 includeFile("townsperson/imperial_palace_staff.lua")
+includeFile("townsperson/coruscant_port_crew.lua")
 
 --Custom NPCs
 includeFile("custom_content/serverobjects.lua")

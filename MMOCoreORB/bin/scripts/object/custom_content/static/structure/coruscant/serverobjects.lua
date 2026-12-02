@@ -137,3 +137,5 @@ includeFile("custom_content/static/structure/coruscant/collective_commerce_lane_
 includeFile("custom_content/static/structure/coruscant/collective_commerce_streetlamp.lua")
 includeFile("custom_content/static/structure/coruscant/senate_security_lane.lua")
 includeFile("custom_content/static/structure/coruscant/compnor_forecourt.lua")
+includeFile("custom_content/static/structure/coruscant/starport_east.lua")
+includeFile("custom_content/static/structure/coruscant/starport_arrivals.lua")
