@@ -37,3 +37,4 @@ includeFile("custom_content/building/coruscant/commerce_district_storefronts.lua
 includeFile("custom_content/building/coruscant/luthen_rael_gallery.lua")
 includeFile("custom_content/building/coruscant/coco_district_venues.lua")
 includeFile("custom_content/building/coruscant/coruscant_shuttleports.lua")
+includeFile("custom_content/building/coruscant/starport_coruscant.lua")

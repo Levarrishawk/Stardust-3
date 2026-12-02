@@ -45,7 +45,7 @@ function CoruscantStarportScreenPlay:start()
 
 	local pBuilding = getSceneObject(self.starportID)
 	if (pBuilding == nil or not SceneObject(pBuilding):isBuildingObject() or SceneObject(pBuilding):getZoneName() ~= self.planet
-		or SceneObject(pBuilding):getTemplateObjectPath() ~= "object/building/corellia/starport_corellia.iff") then
+		or SceneObject(pBuilding):getTemplateObjectPath() ~= "object/building/coruscant/starport_coruscant.iff") then
 		print("[coruscant] Starship terminals: starport " .. self.starportID .. " is unavailable")
 		return
 	end
