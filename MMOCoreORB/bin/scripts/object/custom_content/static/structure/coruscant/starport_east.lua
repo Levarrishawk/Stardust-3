@@ -1,5 +1,5 @@
 local base = "object/static/structure/coruscant/"
-for _, name in ipairs({"pilots_house","chandlery","operations","berth","power_cart"}) do
+for _, name in ipairs({"pilots_house","chandlery","operations","berth","power_cart","perimeter_link"}) do
     local path = base .. "shared_starport_east_" .. name .. ".iff"
     local shared = SharedStaticObjectTemplate:new {clientTemplateFileName = path}
     ObjectTemplates:addClientTemplate(shared,path)
