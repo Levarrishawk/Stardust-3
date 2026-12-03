@@ -148,7 +148,8 @@ function NabooMassMenu:handleObjectMenuSelect(priest,player,action)
 	if cell and options[action] then
 		local who = SceneObject(player):getObjectID()
 		local source = SceneObject(priest):getObjectID()
-		later(cell,"admin",1,who .. "/" .. source .. "/" .. action)
+		-- The native radial callback supplies a Lua float (e.g. 132.0). The event expects digits.
+		later(cell,"admin",1,string.format("%d/%d/%d",who,source,action))
 	end
 	return 0
 end

@@ -119,6 +119,8 @@ local function park(cell,p,point)
 	local dx,dy = obj:getPositionX()-x,obj:getPositionY()-y
 	local tolerance = point[4] and .005 or .05
 	if dx*dx+dy*dy > tolerance*tolerance or math.abs(obj:getPositionZ()-z) > tolerance then
+		-- A visitor may have vacated the resident's usual chair since setup.
+		if CreatureObject(p):hasState(chairState) == 1 then posture(p,"stand") end
 		obj:teleport(x,z,y,P.cell)
 	end
 	obj:updateDirection(math.rad(dir))

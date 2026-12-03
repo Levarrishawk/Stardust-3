@@ -147,7 +147,8 @@ staff.state=0x80000
 local function boot() P:start() assert(step().method=="initialize") end
 local slot = "NabooMass:2026-12-06:1000"
 local function request(action)
-	menu:handleObjectMenuSelect(P:actor("priest"),staff,action)
+	-- LuaObjectMenuComponent passes the selected byte via lua_pushnumber, a float on Lua 5.3.
+	menu:handleObjectMenuSelect(P:actor("priest"),staff,action+0.0)
 	untilTime(now+2)
 end
 local function checkSeats()
@@ -196,7 +197,9 @@ assert(not M:active())
 staff.god=true
 menu:fillObjectMenuResponse(priest,items,staff)
 assert(items[131] and items[132] and items[133])
-menu:handleObjectMenuSelect(priest,staff,132)
+request(131)
+assert(staff.message and staff.message:find("at rest"),"Mass status did not reach the controller")
+menu:handleObjectMenuSelect(priest,staff,132.0)
 staff.god=false
 untilTime(now+3)
 assert(not M:active())
@@ -246,6 +249,17 @@ status[slot]="opened"
 boot()
 assert(status[slot]=="interrupted" and not M:active())
 staff.parent=P.cell
+-- The occupied pew forced a substitute seat at startup. Vacate it and click at the altar.
+P:rest(cell)
+assert(readData("NabooParish:seat:parish01")~=seat.id)
+staff.state=nil
+staff.x,staff.z,staff.y=priest.x,priest.z,priest.y
+request(132)
+assert(M:active() and staff.message:find("gathering"),"Start failed next to the priest")
+checkSeats()
+assert(readData("NabooParish:seat:parish01")==seat.id)
+request(133)
+assert(not M:active() and staff.message:find("stopped"),"Stop did not reach the controller")
 request(132)
 local lector=P:actor("lector")
 lector.parent=0
