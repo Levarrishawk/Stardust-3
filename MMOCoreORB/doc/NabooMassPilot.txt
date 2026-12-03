@@ -10,7 +10,7 @@ In God Mode, open Father Elias Vale's radial menu inside the sanctuary.
 Choose Start Advent II Mass, Mass status or Stop Mass. The service is visible
 to everyone inside. A manual start gathers the parish for 30 seconds, then
 the entrance takes 28 seconds. Expect the first chat line about a minute
-after selecting Start. Allow roughly 47 minutes for the complete rehearsal.
+after selecting Start. Allow roughly 42 minutes for the complete rehearsal.
 You can leave God Mode to observe. Re-enable it for the staff controls.
 
 The pilot has one scheduled opening, Sunday, December 6, 2026 at 10 a.m.
@@ -59,8 +59,19 @@ Things to observe
   altar, Communion queue and recessional. A blocked walk can end in a position
   correction at its deadline. Note the actor and last line if this is visible.
 * Check the dialogue from a rear seat, then exit and return during a reading.
-  Chat should stay inside, with no catch-up burst or duplicate voices. Check
-  that the background chant continues and the dismissal leaves everyone inside.
+  Chat should stay inside, with no catch-up burst. For Amen, And with thy
+  spirit and Thanks be to God, expect one simultaneous line from each of the
+  twelve parishioners. Longer responses and shared prayers rotate through
+  the pews. One speaker should finish each prayer or psalm verse. Check that
+  the background chant continues and the dismissal leaves everyone inside.
+* At Communion, Father Elias uses the full words for the acolyte and lector.
+  For each of the twelve congregants, expect "The Body of Christ." followed
+  by "The Blood of Christ, The Cup of Salvation." before the return walk.
+* When the last person returns, Father Elias prays a collect for spiritual
+  communion and asks a blessing on those present who cannot receive at the
+  altar. This is an original parish prayer in traditional language. Players
+  can remain in place. The twelve answer "Amen." A silence of twelve seconds
+  follows before the usual postcommunion prayer.
 * During a second rehearsal try Start twice, then Stop and Start again. The
   old callbacks must not affect the new run. Normal players should see no
   staff controls. The pilot writes no player progress or rewards.
@@ -78,7 +89,7 @@ before opening reconstructs preparation. The script uses normal same-cell
 speech. The native SitServerCommand guard covers this room and preserves
 the original opera-house behavior.
 
-The 352-cue data file is the exported December 6 Rite I rehearsal with
+The 332-cue data file is the exported December 6 Rite I rehearsal with
 Eucharistic Prayer I, Isaiah 40, Psalm 85, 2 Peter 3 and Mark 1. The pilot
 uses the original 1979 Prayer Book table and ASV. The exporter normalizes
 typographic punctuation and the ae ligature for Core3 chat. The server

@@ -34,15 +34,11 @@ local function advance(cell,index)
 		if getTimestampMilli() > opening + 30000 then finish(cell,"missed") return end
 		setQuestStatus(slot,"opened")
 	end
-	local duration = P:stage(cell,cue,index > 1 and cues[index-1][2]) or cue[1]
+	local duration = P:stage(cell,cue,index > 1 and cues[index-1][2],cues[index+1]) or cue[1]
 	if index == 1 then
 		duration = get("scheduled") == 1 and math.max(1,opening-getTimestampMilli()) or 30000
 	end
-	if cue[3] then
-		local speaker = P:actor(cue[3])
-		if not speaker then error("missing speaker " .. cue[3]) end
-		spatialChatInCell(speaker,cue[4],"say")
-	end
+	if cue[3] then P:speak(cue[3],cue[4]) end
 	set("index",index+1)
 	later(cell,"tick",duration,get("run") .. "/" .. (index+1))
 end
@@ -61,7 +57,7 @@ end
 
 -- A partial pilot must never turn into a shortened public service.
 local function complete()
-	if #cues ~= 352 then return false end
+	if #cues ~= 332 then return false end
 	local lines = 0
 	for _,cue in ipairs(cues) do
 		if type(cue[1]) ~= "number" or cue[1] <= 0 or not cue[2] then return false end
@@ -70,7 +66,7 @@ local function complete()
 			lines = lines+1
 		end
 	end
-	return lines == 308
+	return lines == 288
 end
 
 local function begin(cell,scheduled)

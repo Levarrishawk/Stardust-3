@@ -144,6 +144,26 @@ function P:rest(cell)
 	end
 end
 
+function P:speak(voice,text)
+	if voice ~= "congregation" then
+		local speaker = self:actor(voice)
+		if not speaker then error("missing speaker " .. voice) end
+		spatialChatInCell(speaker,text,"say")
+		return
+	end
+
+	-- Resolve everyone before sending the first reply. Only the pews join in.
+	local speakers = {}
+	for i = 4,#roles do
+		local speaker = self:actor(roles[i])
+		if not speaker then error("missing speaker " .. roles[i]) end
+		table.insert(speakers,speaker)
+	end
+	for _,speaker in ipairs(speakers) do
+		spatialChatInCell(speaker,text,"say")
+	end
+end
+
 function P:ready()
 	for _,key in ipairs(roles) do
 		if not self:actor(key) then return false end
@@ -240,7 +260,7 @@ function P:arrive(cell,token)
 	if dest == "rest" then posture(p,"sit",key) end
 end
 
-function P:stage(cell,cue,previous)
+function P:stage(cell,cue,previous,following)
 	local part,mode,recipient = cue[2],cue[5],cue[6]
 	if mode and mode ~= "approach in turn" then
 		if mode == "stand" or mode == "kneel" then
@@ -296,8 +316,13 @@ function P:stage(cell,cue,previous)
 		elseif recipient == "return" then
 			local key = roles[get("recipient")]
 			if not key then error("no communicant") end
-			walk(cell,key,"return",get("travel"))
+			local travel = get("travel")
+			walk(cell,key,"return",travel)
 			set("recipient",0)
+			-- Earlier returns overlap the next approach. Let the last person reach the pew before the collect.
+			if following and following[2] == "spiritual_communion" then
+				return math.max(cue[1],travel+500)
+			end
 		else
 			local p = self:actor(recipient)
 			if not p then error("missing communicant " .. recipient) end

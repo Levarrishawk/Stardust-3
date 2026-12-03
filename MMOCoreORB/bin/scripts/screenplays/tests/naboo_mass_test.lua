@@ -130,6 +130,14 @@ function spawnMobile(zone,key,respawn,x,z,y,heading,id)
 end
 function spatialChatInCell(p,text,verb)
 	assert(p:isAiAgent() and p.parent==P.cell and verb=="say" and #text>0 and #text<=180)
+	local cue = NabooAdventII.cues[readData("NabooMass:index")]
+	if cue and cue[2]=="spiritual_communion" then
+		assert(p==P:actor("priest"))
+		for i=1,12 do
+			local npc = P:actor(string.format("parish%02d",i))
+			assert(npc.flag==AI_STATIONARY and npc.posture==CROUCHED,"Collect began during a return walk")
+		end
+	end
 	table.insert(lines,{now,p.template,text})
 end
 function LuaObjectMenuResponse(m) return m end
@@ -168,14 +176,51 @@ local function checkSeats()
 end
 local function checkLines()
 	checkSeats()
-	local n=0
-	for _,cue in ipairs(NabooAdventII.cues) do
+	local n,spoken,unison,atRail = 0,0,0,0
+	local collect = {}
+	local short = {amen=true,great_amen=true,spirit=true,thanks=true}
+	local solo = {}
+	local cues = NabooAdventII.cues
+	for index,cue in ipairs(cues) do
+		if cue[2]=="communion" and cue[6] and cue[6]:match("^parish") then
+			atRail=atRail+1
+			assert(cue[6]==string.format("parish%02d",atRail))
+			local bread,cup = cues[index+1],cues[index+2]
+			assert(bread[2]=="bread_words" and bread[3]=="priest" and bread[4]=="The Body of Christ.")
+			assert(cup[2]=="cup_words" and cup[3]=="priest" and cup[4]=="The Blood of Christ, The Cup of Salvation.")
+			assert(cues[index+3][6]=="return")
+		end
+		if cue[2]=="spiritual_communion" then
+			assert(atRail==12 and cue[3]=="priest")
+			if #collect==0 then assert(cues[index-1][6]=="return" and cue[5]=="kneel") end
+			table.insert(collect,cue[4])
+			if cues[index+1][2]~="spiritual_communion" then
+				assert(cues[index+1][2]=="amen" and cues[index+2][2]=="silence")
+				assert(cues[index+3][2]=="pray" and cues[index+4][2]=="postcommunion")
+			end
+		end
 		if cue[3] then
-			n=n+1
-			assert(lines[n] and lines[n][2]=="naboo_parish_"..cue[3] and lines[n][3]==cue[4],n)
+			spoken=spoken+1
+			if short[cue[2]] then
+				assert(cue[3]=="congregation")
+				unison=unison+1
+				local at = lines[n+1][1]
+				for i=1,12 do
+					n=n+1
+					local line = assert(lines[n])
+					assert(line[1]==at and line[2]==string.format("naboo_parish_parish%02d",i) and line[3]==cue[4],n)
+				end
+			else
+				n=n+1
+				assert(lines[n] and lines[n][2]=="naboo_parish_"..cue[3] and lines[n][3]==cue[4],n)
+				solo[cue[3]]=true
+			end
 		end
 	end
-	assert(n==308 and #lines==n and count==15 and not M:active())
+	for i=1,12 do assert(solo[string.format("parish%02d",i)]) end
+	local prayer = table.concat(collect," ")
+	assert(prayer:find("bless all here present") and prayer:find("spiritual communion with thee"))
+	assert(atRail==12 and spoken==288 and unison==13 and n==431 and #lines==n and count==15 and not M:active())
 end
 world[seat.id]=nil
 boot()
@@ -184,6 +229,12 @@ world[seat.id]=seat
 boot()
 local priest=P:actor("priest")
 assert(count==15 and priest.menu=="NabooMassMenu")
+-- Losing the last member must interrupt unison before anyone speaks.
+local last = P:actor("parish12")
+last.parent=0
+local ok,err = pcall(P.speak,P,"congregation","Amen.")
+assert(not ok and tostring(err):find("parish12") and #lines==0)
+last.parent=P.cell
 checkSeats()
 assert(readData("NabooParish:seat:parish01")~=seat.id)
 local ids={}
@@ -266,4 +317,4 @@ lector.parent=0
 untilTime(now+180000)
 assert(not M:active() and count==15)
 lector.parent=P.cell
-print("PASS: 15 permanent residents, 352 cues, 308 lines, schedule, replay, stop, restart, actor loss, blocked walks and permissions")
+print("PASS: 15 permanent residents, 332 cues, 288 spoken cues, 13 unison replies, 12 brief Communions, spiritual communion, 431 chat lines, schedule, replay, stop, restart, actor loss, blocked walks and permissions")
