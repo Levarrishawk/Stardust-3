@@ -231,6 +231,9 @@ local stations = {
 	assist = {2.6,-15.35,-25}, lectern = {-3.495,-17.42,0}, pulpit = {3.495,-17.48,0},
 	altar = {0,-19.65,0}, side = {2.9,-19.5,-65}, rail = {0,-14.75,180},
 	leave = {0,8,0}, lead = {0,9.65,0},
+	door = {0,2.6,180}, doorLead = {0,.9,180},
+	aisle = {0,-6.2,180}, aisleLead = {0,-7.9,180},
+	basin = {0,-14.65,180},
 }
 
 local function walk(cell,key,dest,ms)
@@ -285,16 +288,34 @@ function P:stage(cell,cue,previous,following)
 	elseif part == "entrance" then
 		walk(cell,"acolyte","assist",24500)
 		walk(cell,"priest","chancel",27000)
+	elseif part == "candle_door" or part == "candle_aisle" then
+		local dest = part:sub(8)
+		walk(cell,"acolyte",dest .. "Lead",8700)
+		walk(cell,"priest",dest,9200)
+	elseif part == "candle_chancel" then
+		walk(cell,"acolyte","assist",8900)
+		walk(cell,"priest","chancel",9600)
+	elseif part == "friday_silence" or part == "ash_silence" or part == "mandatum" or part == "miserere" then
+		posture(self:actor("priest"),"kneel","priest")
+	elseif part == "friday_opening" or part == "ash_prayer" or part == "pardon" then
+		posture(self:actor("priest"),"stand","priest")
+	elseif part == "basin" then
+		walk(cell,"acolyte","basin",6500)
+	elseif part == "towel" then
+		posture(self:actor("priest"),"stand","priest")
+		walk(cell,"acolyte","assist",6500)
+	elseif part == "dust" then
+		CreatureObject(self:actor("priest")):doAnimation("manipulate_medium")
 	elseif part == "lessons" then
 		walk(cell,"lector","lectern",8200)
 	elseif part == "gospel" then
 		walk(cell,"lector","home",8300)
 		walk(cell,"priest","pulpit",9300)
-	elseif part == "creed" then
+	elseif part == "creed" or part == "chancel" then
 		walk(cell,"priest","chancel",7500)
-	elseif part == "intercessions" then
+	elseif part == "intercessions" or part == "solemn" then
 		walk(cell,"lector","lectern",6000)
-	elseif part == "confession_invitation" then
+	elseif part == "confession_invitation" or part == "cross" then
 		walk(cell,"lector","home",7500)
 	elseif part == "confession" then
 		posture(self:actor("priest"),"kneel","priest")
@@ -310,7 +331,7 @@ function P:stage(cell,cue,previous,following)
 		walk(cell,"acolyte","side",15000)
 	elseif part == "bread" or part == "cup" then
 		CreatureObject(self:actor("priest")):doAnimation("manipulate_medium")
-	elseif part == "communion" then
+	elseif part == "communion" or part == "ashes" then
 		if not recipient then
 			walk(cell,"priest","chancel",11000)
 		elseif recipient == "return" then
@@ -320,7 +341,7 @@ function P:stage(cell,cue,previous,following)
 			walk(cell,key,"return",travel)
 			set("recipient",0)
 			-- Earlier returns overlap the next approach. Let the last person reach the pew before the collect.
-			if following and following[2] == "spiritual_communion" then
+			if following and (following[2] == "spiritual_communion" or following[2] == "miserere") then
 				return math.max(cue[1],travel+500)
 			end
 		else

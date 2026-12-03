@@ -1,4 +1,4 @@
--- The sanctuary cell serializes runs. Shared data pins each run to its original Sunday.
+-- The sanctuary cell serializes runs. Shared data pins each run to its original service.
 NabooMass = ScreenPlay:new {screenplayName = "NabooMass", numberOfActs = 1}
 registerScreenPlay("NabooMass", false)
 NabooMassMenu = {}
@@ -30,9 +30,40 @@ local function upcoming(now)
 	return i
 end
 
-local function slot(i) return "NabooMass:" .. weeks[i][3] .. ":1000" end
+-- Retain the Sunday indices for replay. Reserve #weeks+1 for the end-of-calendar
+-- sentinel. Both sorts of appointment can be pinned by ID across Director workers.
+local specials = calendar.specials
+local offset = #weeks+1
+local dates = {}
+for i,row in ipairs(weeks) do dates[i]=row end
+for j,row in ipairs(specials) do dates[offset+j]=row end
+
+-- December 25 has two openings at the same local date boundary.
+-- Search by opening time so a 23:55 gathering can cross into the next day.
+local function specialAt(now)
+	local lo,hi = 0,#specials+1
+	while hi-lo>1 do
+		local mid=math.floor((lo+hi)/2)
+		if specials[mid][2]*1000<=now then lo=mid else hi=mid end
+	end
+	return lo
+end
+
+local function nextEvent(now)
+	local sunday,j = upcoming(now),specialAt(now-1)+1
+	if specials[j] and (not weeks[sunday] or specials[j][2]<weeks[sunday][2]) then
+		return offset+j
+	end
+	return sunday
+end
+
+local function slot(i)
+	local row = dates[i]
+	return "NabooMass:" .. row[3] .. ":" .. (row[5] or "1000")
+end
+
 local function title(i)
-	local row = weeks[i]
+	local row = dates[i]
 	if not row then return "Outside the parish calendar" end
 	local info = calendar.services[row[4]]
 	return row[3] .. " " .. (info and info.name or row[4])
@@ -55,7 +86,7 @@ local function complete(script,info)
 end
 
 function M:scriptFor(i)
-	local key = weeks[i] and weeks[i][4]
+	local key = dates[i] and dates[i][4]
 	local info = calendar.services[key]
 	if not info then return end
 	if cached and cached.key==key then return cached end
@@ -85,7 +116,7 @@ end
 local function advance(cell,index)
 	local i = get("week")
 	local cues = assert(M:scriptFor(i),"service unavailable").cues
-	local opening = weeks[i][2]*1000
+	local opening = dates[i][2]*1000
 	if index > #cues then finish(cell,"completed") return end
 	local cue = cues[index]
 	if index == 2 and get("scheduled") == 1 then
@@ -115,20 +146,20 @@ end
 
 local function begin(cell,i,scheduled)
 	if M:active() then return "Mass is already in progress." end
-	if not weeks[i] or not calendar.services[weeks[i][4]] then return title(i) .. " is not available yet." end
+	if not dates[i] or not calendar.services[dates[i][4]] then return title(i) .. " is not available yet." end
 	if not scheduled then
 		local now = getTimestampMilli()
-		local current = M:weekAt(now)
-		local row = weeks[current]
-		local reserve = calendar.services[weeks[i][4]].reserve
+		local current = nextEvent(now-30000)
+		local row = dates[current]
+		local reserve = calendar.services[dates[i][4]].reserve
 		if row and calendar.services[row[4]] and not getQuestStatus(slot(current))
 			and now >= row[2]*1000-300000-reserve and now <= row[2]*1000+30000 then
-			return "The scheduled Sunday service is about to begin."
+			return "The scheduled service is about to begin."
 		end
 	end
 	if not P:ready() then return "The parish roster is incomplete. Check the server log." end
 	local script = M:scriptFor(i)
-	if not script or not complete(script,calendar.services[weeks[i][4]]) then
+	if not script or not complete(script,calendar.services[dates[i][4]]) then
 		return title(i) .. " is incomplete. Mass has not started."
 	end
 	if scheduled then setQuestStatus(slot(i),"gathering") end
@@ -146,34 +177,40 @@ end
 local function schedule(cell,i)
 	local serial = get("alarm")+1
 	set("alarm",serial)
-	if not weeks[i] then log("End of Sunday calendar.") return end
-	local delay = weeks[i][2]*1000-300000-getTimestampMilli()
+	if not dates[i] then log("End of parish calendar.") return end
+	local delay = dates[i][2]*1000-300000-getTimestampMilli()
 	-- Limit check-ins to one week even if the clock predates the exported calendar.
 	later(cell,"gather",math.min(delay,604800000),serial .. "/" .. i)
 end
 
 function M:arm(cell)
 	local now = getTimestampMilli()
-	local i = self:weekAt(now)
-	if weeks[i] then
+	local function recover(i)
+		if not dates[i] then return end
 		local state = getQuestStatus(slot(i))
 		if state=="opened" then
 			setQuestStatus(slot(i),"interrupted")
-		elseif now>weeks[i][2]*1000 and (not state or state=="gathering") then
+		elseif now>dates[i][2]*1000 and (not state or state=="gathering") then
 			setQuestStatus(slot(i),"missed")
 		end
 	end
-	schedule(cell,upcoming(now))
+	recover(self:weekAt(now))
+	local j = specialAt(now)
+	if j>0 then
+		recover(offset+j)
+		if j>1 and specials[j-1][3]==specials[j][3] then recover(offset+j-1) end
+	end
+	schedule(cell,nextEvent(now))
 end
 
 function M:gather(cell,token)
 	local serial,i = token:match("^(%d+)/(%d+)$")
 	i=tonumber(i)
-	if not cell or cell~=P:room() or tonumber(serial)~=get("alarm") or not weeks[i] then return end
-	local now,opening = getTimestampMilli(),weeks[i][2]*1000
+	if not cell or cell~=P:room() or tonumber(serial)~=get("alarm") or not dates[i] then return end
+	local now,opening = getTimestampMilli(),dates[i][2]*1000
 	if now < opening-300000 then schedule(cell,i) return end
-	-- Arm the next Sunday even when this one is unavailable, stopped or interrupted.
-	schedule(cell,math.max(i+1,upcoming(now)))
+	-- The next opening can be another evening or Easter morning.
+	schedule(cell,nextEvent(math.max(opening+1,now)))
 	local state = getQuestStatus(slot(i))
 	if state and state~="gathering" then return end
 	if now>opening+30000 or self:active() then setQuestStatus(slot(i),"missed") return end
@@ -195,11 +232,16 @@ end
 local options = {
 	[131] = "Mass status", [132] = "Start this week's Mass", [133] = "Stop Mass",
 	[134] = "Preview next Sunday",
+	[135] = "Start Ash Wednesday", [136] = "Start Maundy Thursday",
+	[137] = "Start Good Friday", [138] = "Start Easter Vigil",
+	[139] = "Start Midnight Mass", [140] = "Start Christmas Day Mass",
 }
+
+local annual = {[135]="ash", [136]="maundy", [137]="good_friday", [138]="easter_vigil"}
 
 function NabooMassMenu:fillObjectMenuResponse(priest,menu,player)
 	if not authorized(player,priest) then return end
-	for i = 131,134 do LuaObjectMenuResponse(menu):addRadialMenuItem(i,3,options[i]) end
+	for i = 131,140 do LuaObjectMenuResponse(menu):addRadialMenuItem(i,3,options[i]) end
 end
 
 function NabooMassMenu:handleObjectMenuSelect(priest,player,action)
@@ -223,6 +265,18 @@ function M:admin(cell,token)
 	local now = getTimestampMilli()
 	if action == 132 or action == 134 then
 		message = begin(cell,action==132 and self:weekAt(now) or upcoming(now),false)
+	elseif annual[action] or action==139 or action==140 then
+		-- Both Christmas rehearsals select the same year's cycle. The following
+		-- 10 AM slot may be in the Sunday table or in the annual table.
+		local best
+		for j,row in ipairs(specials) do
+			local matches = row[4]==annual[action] or (action>=139 and row[5]=="0000")
+			if matches and (not best or math.abs(row[2]*1000-now)<math.abs(dates[best][2]*1000-now)) then
+				best = offset+j
+			end
+		end
+		if action==140 and best then best=nextEvent(dates[best][2]*1000+1) end
+		message = begin(cell,best,false)
 	elseif action == 133 then
 		message = self:active() and "Mass stopped. Residents remain in church." or "No Mass is running."
 		finish(cell,"stopped")
@@ -232,12 +286,14 @@ function M:admin(cell,token)
 		local cue = script and script.cues[index]
 		message = title(i) .. " - " .. (cue and (cue[2] .. " (" .. index .. "/" .. #script.cues .. ")") or "starting")
 	else
-		local i,nextWeek = self:weekAt(now),upcoming(now)
+		local i,nextWeek = self:weekAt(now),nextEvent(now)
 		local function status(j)
-			if not weeks[j] or not calendar.services[weeks[j][4]] then return "unavailable" end
+			if not dates[j] or not calendar.services[dates[j][4]] then return "unavailable" end
 			return getQuestStatus(slot(j)) or "scheduled"
 		end
-		message = "Mass at rest. " .. title(i) .. " (" .. status(i) .. "). Next 10 AM Eastern: " .. title(nextWeek) .. " (" .. status(nextWeek) .. ")."
+		local row = dates[nextWeek]
+		local time = row and ({["0000"]="midnight",["1900"]="7 PM",["2000"]="8 PM"})[row[5]] or "10 AM"
+		message = "Mass at rest. " .. title(i) .. " (" .. status(i) .. "). Next " .. time .. " Eastern: " .. title(nextWeek) .. " (" .. status(nextWeek) .. ")."
 	end
 	CreatureObject(player):sendSystemMessage(message)
 end

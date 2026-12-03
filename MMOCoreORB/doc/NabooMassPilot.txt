@@ -1,4 +1,4 @@
-THEED, NABOO    /    SUNDAY MASS
+THEED, NABOO    /    SUNDAY MASS AND SPECIAL SERVICES
 
 Find Father Elias Vale in the church near -5942, 4275 on Naboo. He normally
 stands behind the altar. The lector, acolyte and twelve parishioners live
@@ -7,7 +7,18 @@ continues as background ambience.
 
 Schedule
 
-Gathering starts at 9:55 a.m. Eastern. Mass begins at 10 a.m. Eastern.
+Sunday gathering starts at 9:55 a.m. Eastern. Mass begins at 10 a.m.
+On Ash Wednesday, Maundy Thursday and Good Friday the service begins at
+7 p.m. Eastern. The Great Vigil of Easter begins at 8 p.m. Eastern on
+Holy Saturday. Gathering always starts five minutes before the service.
+The Vigil and Easter Sunday morning have independent alarms and records.
+
+Christmas Eve gathering starts at 11:55 p.m. Eastern on December 24.
+Midnight Mass opens at 12 a.m. on December 25. Christmas Day Mass gathers
+at 9:55 a.m. and opens at 10 a.m. Eastern. When December 25 is a Sunday,
+its 10 a.m. Mass fills the normal Sunday slot. Advent IV on a Sunday
+December 24 still begins at 10 a.m. as usual.
+
 A manual start gathers for 30 seconds. Most Sundays have a 28-second
 entrance before the first line. On Palm Sunday, the opening words precede
 the procession. Allow about 40 to 45 minutes most weeks and around an
@@ -20,6 +31,11 @@ In God Mode, use Father Elias's radial menu inside the sanctuary.
   week, even if the server was offline during the appointed service.
 * Preview next Sunday selects the next 10 a.m. opening. On Sunday before
   10 a.m. this previews today's service.
+* Start Ash Wednesday, Start Maundy Thursday, Start Good Friday and
+  Start Easter Vigil run the corresponding fixed service on demand.
+  The date shown is the nearest occurrence. They leave Sunday replay alone.
+* Start Midnight Mass and Start Christmas Day Mass select the Christmas
+  pair nearest the current date, using the matching A, B or C cycle.
 * Stop Mass ends the run and restores the same residents to their places.
 
 Manual runs do not consume a scheduled slot. The hour before gathering
@@ -34,8 +50,11 @@ The original 1979 Prayer Book Sunday table supplies the appointments for
 Years A, B and C. The three cycles each cover 63 occasions, with an original
 homily for each set of lessons. All 5,218 Sunday dates from 2026 through
 2125 map to complete services. Feasts that take precedence on Sunday use
-their appointed service. The calendar does not schedule additional weekday
-or vigil openings.
+their appointed service. Christmas has 100 midnight and 100 morning Masses.
+Fourteen of those mornings are Sundays. There are 400 other evening openings,
+for a total of 5,804 scheduled openings from 2026 through 2125. The four
+proper liturgies each have their own readings and original homily, shared
+across the three cycles. See Prayer Book pages 264-269, 274-282 and 284-295.
 
 The service follows the Advent, Christmas, Epiphany, Lent, Holy Week,
 Easter and post-Pentecost seasons. Listen for the penitential opening in
@@ -43,13 +62,35 @@ Lent, the Liturgy of the Palms and Passion on Palm Sunday, the resurrection
 acclamation in Eastertide and the proper prefaces. The procession uses
 existing animations, without new client props.
 
+Special services
+
+* Midnight Mass uses Christmas I with Luke's Nativity and the traditional
+  night collect. Christmas Day uses Christmas III with John's prologue and
+  the collect for adoption and renewal. Both use the Incarnation preface,
+  Gloria, Creed, Prayer I, Communion and the parish prayer for visitors.
+  Each reading cycle has separate night and morning homilies.
+* Ash Wednesday begins with the salutation and collect. After the invitation
+  to Lent, watch each resident approach Father Elias for ashes. Psalm 51
+  and the Litany of Penitence lead to the Peace and Eucharist.
+* Maundy Thursday includes the washing of feet after the homily. The
+  acolyte approaches and Father Elias kneels during the anthems. The
+  Eucharist concludes with a silent watch and quiet departure.
+* Good Friday begins in silence. Listen for the Passion according to John,
+  the five Solemn Collects, the anthem at the cross, the Lord's Prayer
+  and the final prayer. There is no Communion, blessing or dismissal.
+* The Vigil includes three stops for the light of Christ, the spoken
+  Exsultet, the creation, Red Sea, Isaiah and dry bones lessons, renewal
+  of baptismal vows, the Easter acclamation and the first Eucharist of
+  Easter. Allow roughly 70 minutes plus walking time.
+* The rites use chat, gestures and movement. They leave room lighting,
+  props, audio and player state alone.
+
 Test-server setup
 
-Deploy the controller, screenplay loader and complete cities/naboo_mass/
-directory together. The old single Sunday file has moved into that directory.
-For an existing working pilot, run the harness from MMOCoreORB and restart
-the test instance between services to install the recurring alarm. The
-weekly calendar adds no native build or client asset requirement.
+Deploy cities/naboo_mass.lua, cities/naboo_parish.lua and the complete
+cities/naboo_mass/ directory together with the existing screenplay loader.
+Run the harness from MMOCoreORB. Restart the test instance between services
+to pick up all files together. No native build or client changes are needed.
 
    lua bin/scripts/screenplays/tests/naboo_mass_test.lua
 
@@ -101,14 +142,16 @@ NabooParish binds the existing room population by template at world startup
 and creates only missing residents there. World restarts may assign new
 object IDs. Starting, stopping or completing Mass never creates or destroys
 a resident. The controller uses cell-locked events, shared run and movement
-numbers, and one global quest status record per scheduled Sunday.
+numbers, and one global quest status record per scheduled opening.
 An opening interrupted by restart is not replayed automatically. A restart
 before opening reconstructs preparation. The script uses normal same-cell
 speech. The native SitServerCommand guard covers this room and preserves
 the original opera-house behavior.
 
 The shared calendar gives each Sunday its own opening, replay boundary,
-appointment key and dated status. Timestamps are generated from the
+appointment key and dated status. Local slot keys use 0000 for Midnight
+Mass, 1000 for morning Masses, and 1900 or 2000 for evening services.
+Timestamps are generated from the
 America/New_York time zone. Regenerate the calendar if US time rules change. Core3
 loads only the selected service into each participating Lua state. The
 server runs from MMOCoreORB/bin and needs no Python or network lookup.

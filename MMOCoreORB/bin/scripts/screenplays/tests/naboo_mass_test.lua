@@ -36,6 +36,15 @@ local open = 1796569200000
 local calendar = NabooMassCalendar
 calendar.root = "bin/scripts/screenplays/cities/naboo_mass/"
 local weeks = calendar.weeks
+local annualByDate = {}
+for j,row in ipairs(calendar.specials) do
+	assert(j==1 or calendar.specials[j-1][2]<row[2])
+	annualByDate[row[3]..row[5]]=row
+end
+local holyDays = {}
+for _,date in ipairs({"2027-02-10","2027-03-25","2027-03-26","2027-03-27"}) do
+	table.insert(holyDays,assert(annualByDate[date.."1900"] or annualByDate[date.."2000"]))
+end
 local pilot = M:weekAt(open)
 assert(weeks[pilot][2]*1000==open and weeks[pilot][4]=="B.advent2")
 for i,row in ipairs(weeks) do
@@ -142,8 +151,8 @@ end
 function spatialChatInCell(p,text,verb)
 	assert(p:isAiAgent() and p.parent==P.cell and verb=="say" and #text>0 and #text<=180)
 	local cue = selected().cues[readData("NabooMass:index")]
-	if cue and cue[2]=="spiritual_communion" then
-		assert(p==P:actor("priest"))
+	if cue and (cue[2]=="spiritual_communion" or cue[2]=="miserere") then
+		if cue[2]=="spiritual_communion" then assert(p==P:actor("priest")) end
 		for i=1,12 do
 			local npc = P:actor(string.format("parish%02d",i))
 			assert(npc.flag==AI_STATIONARY and npc.posture==CROUCHED,"Collect began during a return walk")
@@ -213,7 +222,7 @@ local function checkLines()
 		end
 		if cue[3] then
 			spoken=spoken+1
-			if short[cue[2]] then
+			if short[cue[2]] or cue[3]=="congregation" then
 				assert(cue[3]=="congregation")
 				unison=unison+1
 				local at = lines[n+1][1]
@@ -231,9 +240,13 @@ local function checkLines()
 	end
 	for i=1,12 do assert(solo[string.format("parish%02d",i)]) end
 	local prayer = table.concat(collect," ")
-	assert(prayer:find("bless all here present") and prayer:find("spiritual communion with thee"))
+	if script.key=="good_friday" then
+		assert(atRail==0 and prayer=="")
+	else
+		assert(atRail==12 and prayer:find("bless all here present") and prayer:find("spiritual communion with thee"))
+	end
 	local info = calendar.services[script.key]
-	assert(atRail==12 and spoken==info.spoken and n==spoken+11*unison and #lines==n and count==15 and not M:active())
+	assert(spoken==info.spoken and n==spoken+11*unison and #lines==n and count==15 and not M:active())
 	if script.key=="B.advent2" then assert(spoken==288 and unison==13 and n==431) end
 end
 world[seat.id]=nil
@@ -261,7 +274,7 @@ request(132)
 assert(not M:active())
 staff.god=true
 menu:fillObjectMenuResponse(priest,items,staff)
-assert(items[131] and items[132] and items[133] and items[134])
+for i=131,140 do assert(items[i]) end
 request(131)
 assert(staff.message and staff.message:find("at rest"),"Mass status did not reach the controller")
 menu:handleObjectMenuSelect(priest,staff,132.0)
@@ -347,6 +360,8 @@ for offset,key in ipairs(order) do
 	local id="NabooMass:"..row[3]..":1000"
 	lines={}
 	untilTime(when-300001)
+	-- Christmas Eve and Day can intervene between these Sundays.
+	lines={}
 	assert(not M:active() and not status[id])
 	untilTime(when-300000)
 	assert(status[id]=="gathering" and selected().key==key and M:active())
@@ -355,6 +370,11 @@ for offset,key in ipairs(order) do
 	checkLines()
 	for i,p in pairs(ids) do assert(world[i]==p and p.parent==P.cell) end
 end
+-- Ash Wednesday falls between the last Epiphany Sunday and Lent I.
+lines={}
+untilTime(holyDays[1][2]*1000+3600000)
+assert(status["NabooMass:2027-02-10:1900"]=="completed")
+checkLines()
 -- Absent content must never replay the previous Sunday. Keep the alarm running.
 local missing=weeks[pilot+#order+1]
 local held=calendar.services[missing[4]]
@@ -411,6 +431,121 @@ for i,row in ipairs(weeks) do
 		completed=completed+1
 	end
 end
+assert(completed==189 and #calendar.specials==586)
+-- Manual rehearsals use the same choreography and never consume a dated slot.
+for j,row in ipairs(holyDays) do
+	local id="NabooMass:"..row[3]..":"..row[5]
+	local when=row[2]*1000
+	events,data,status,lines={},{},{},{}
+	now=when+60000
+	boot()
+	assert(status[id]=="missed" and not M:active())
+	request(134+j)
+	assert(M:active() and selected().key==row[4])
+	untilTime(now+calendar.services[row[4]].reserve)
+	checkLines()
+	assert(status[id]=="missed")
+	events,data,status,lines={},{},{},{}
+	now=when-360000
+	boot()
+	request(138)
+	assert(not M:active() and staff.message:find("about to begin"))
+	request(131)
+	assert(staff.message:find(row[3],1,true) and staff.message:find(j==4 and "8 PM" or "7 PM"))
+	untilTime(when-300000)
+	assert(M:active() and status[id]=="gathering")
+	events,data={},{}
+	boot()
+	untilTime(when)
+	assert(M:active() and selected().key==row[4] and status[id]=="opened")
+	untilTime(when+calendar.services[row[4]].reserve)
+	assert(status[id]=="completed")
+	checkLines()
+	seen[row[4]]=true
+	completed=completed+1
+end
+-- Run through the Triduum and Easter Sunday on a single uninterrupted clock.
+events,data,status,lines={},{},{},{}
+now=holyDays[2][2]*1000-360000
+boot()
+local easter=weeks[M:weekAt(holyDays[4][2]*1000)+1]
+assert(easter[3]=="2027-03-28" and easter[4]=="B.easter1")
+for _,row in ipairs({holyDays[2],holyDays[3],holyDays[4],easter}) do
+	local when=row[2]*1000
+	local id="NabooMass:"..row[3]..":"..(row[5] or "1000")
+	lines={}
+	untilTime(when-300001)
+	assert(not status[id] and not M:active())
+	untilTime(when)
+	assert(status[id]=="opened" and selected().key==row[4])
+	untilTime(when+calendar.services[row[4]].reserve)
+	assert(status[id]=="completed")
+	checkLines()
+	for i,p in pairs(ids) do assert(world[i]==p and p.parent==P.cell) end
+end
+-- Christmas can share a date across both tables, but never a slot.
+for _,year in ipairs({"2026","2027","2028","2033"}) do
+	local day=year.."-12-25"
+	local night=assert(annualByDate[day.."0000"])
+	local midnight=night[2]*1000
+	local morning=annualByDate[day.."1000"]
+	if year=="2033" then
+		assert(not morning)
+		morning=weeks[M:weekAt(midnight)]
+	end
+	assert(morning[3]==day and morning[2]*1000==midnight+36000000)
+	assert(morning[4]==night[4]:sub(1,2).."nativity")
+	local nightId,dayId="NabooMass:"..day..":0000","NabooMass:"..day..":1000"
+	events,data,status,lines={},{},{},{}
+	now=midnight-420000
+	boot()
+	request(131)
+	assert(staff.message:find("midnight") and staff.message:find(day,1,true))
+	request(140)
+	assert(not M:active() and staff.message:find("about to begin"))
+	untilTime(midnight-300001)
+	assert(not M:active())
+	untilTime(midnight-300000)
+	assert(status[nightId]=="gathering" and selected().key==night[4])
+	events,data={},{}
+	boot()
+	untilTime(midnight)
+	assert(status[nightId]=="opened" and not status[dayId])
+	untilTime(midnight+3600000)
+	assert(status[nightId]=="completed" and lines[1][1]==midnight+28000)
+	checkLines()
+	if not seen[night[4]] then seen[night[4]]=true completed=completed+1 end
+	lines={}
+	request(131)
+	assert(staff.message:find("10 AM") and staff.message:find("Christmas Day Mass"))
+	untilTime(midnight+36000000)
+	assert(status[dayId]=="opened" and selected().key==morning[4])
+	untilTime(midnight+39600000)
+	assert(status[dayId]=="completed" and status[nightId]=="completed")
+	checkLines()
+	-- An offline midnight must leave Christmas morning available. Neither
+	-- manual button should consume a slot, even on a Christmas Sunday.
+	events,data,status,lines={},{},{},{}
+	now=midnight+3600000
+	boot()
+	assert(status[nightId]=="missed" and not status[dayId] and not M:active())
+	for action=139,140 do
+		request(action)
+		assert(M:active() and selected().key==(action==139 and night[4] or morning[4]))
+		untilTime(now+3600000)
+		checkLines()
+		lines={}
+	end
+	assert(status[nightId]=="missed" and not status[dayId])
+	untilTime(midnight+39600000)
+	assert(status[dayId]=="completed" and status[nightId]=="missed")
+	checkLines()
+	if year=="2033" then
+		request(132)
+		assert(M:active() and selected().key==morning[4])
+		request(133)
+	end
+end
 for key in pairs(calendar.services) do assert(seen[key],key) end
-assert(completed==189)
-print("PASS: "..completed.." complete services, "..#weeks.." Sundays, weekly alarms, previews, downtime, parish and Communion")
+assert(completed==196)
+print("PASS: "..completed.." complete services, "..#weeks.." Sundays, 400 evenings, 200 Christmas openings, Triduum, previews, downtime, parish and Communion")
