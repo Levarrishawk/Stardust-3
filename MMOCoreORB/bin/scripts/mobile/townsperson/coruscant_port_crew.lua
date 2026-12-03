@@ -22,3 +22,7 @@ role("dispatch_officer", commoner, {"object/mobile/dressed_imperial_officer_m_5.
 role("dispatch_pilot", commoner, {"object/mobile/dressed_stranded_imperial_pilot.iff"})
 role("berth_trooper", commoner, {"object/mobile/dressed_stormtrooper_m.iff"})
 role("baggage_droid", le_repair_droid, le_repair_droid.templates)
+role("interpreter", protocol_droid_3po, {"object/mobile/3po_protocol_droid.iff"})
+role("inspector", commoner, {"object/mobile/dressed_imperial_officer_f.iff"})
+role("factor", commoner, {"object/mobile/dressed_merchant_trainer_02.iff"})
+role("skipper", commoner, {"object/mobile/dressed_hiddendagger_pilot_f_01.iff"})

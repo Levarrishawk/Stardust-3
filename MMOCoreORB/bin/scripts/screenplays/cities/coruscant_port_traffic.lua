@@ -7,6 +7,30 @@ local chair = SITTINGONCHAIR or 0x80000
 local casePath = "object/static/item/item_briefcase.iff"
 -- Interior coordinates use cell-local X / height / Y. Exterior posts use world coordinates.
 local posts = {
+	-- Western Trade Hall, customs and exchange counters, then the orbital display.
+	declarations = {0,-171.13,40,3280.02,180,"inspector","Customs Officer"},
+	manifest = {0,-171.1,40,3277.24,0,"skipper","Freighter Captain"},
+	appraiser = {0,-166.87,40,3280.02,180,"rating","Customs Appraiser"},
+	importer = {0,-166.86,40,3277.3,0,"arrival","Textile Importer"},
+	customsQueue = {0,-171.84,40,3275.28,14,"courier","Bonded Messenger"},
+	smallholder = {0,-166.45,40,3275.14,-12,"traveler","Independent Shipper"},
+	cargoClerk = {0,-164.47,40,3273.53,159,"dockhand","Inspection Clerk"},
+	scanDroid = {0,-163.88,40,3271.76,-18,"astromech","Customs Astromech"},
+	brokerWest = {0,-206.09,40,3242.87,90,"agent","Freight Broker"},
+	haulier = {0,-203.36,40,3242.82,-90,"traveler","Bulk Hauler"},
+	factor = {0,-206.13,40,3247.13,90,"factor","Exchange Agent"},
+	supplier = {0,-203.35,40,3247.17,-90,"relative","Produce Merchant"},
+	linguist = {0,-202.09,40,3248.65,-138,"interpreter","Exchange Protocol Droid"},
+	buyer = {0,-199.22,40,3242.65,155,"arrival","Bacta Buyer"},
+	seller = {0,-198.42,40,3240.97,-25,"factor","Medical Supplier"},
+	loadAgent = {0,-205.83,40,3237.76,176,"dockhand","Bonded Goods Clerk"},
+	lanePilot = {0,-191.81,40,3260.8,72,"skipper","Short-Haul Pilot"},
+	routePlanner = {0,-191.0,40,3258.97,32,"courier","Route Surveyor"},
+	laneRep = {0,-184.17,40,3263.65,-113,"agent","Shipping Representative"},
+	connect = {0,-183.8,40,3261.61,-80,"traveler","Connecting Passenger"},
+	itinerary = {0,-189.64,40,3266.03,146,"relative","Charter Operator"},
+	packetEngineer = {0,-186.62,40,3257.9,-18,"dockhand","Packet Boat Engineer"},
+
 	attendant = {4, -5.2,.64,52.5,78, "agent", "Port Attendant"},
 	visitor = {4, -3.7,.64,52.8,-101, "traveler", "First-Time Traveler"},
 	arrival = {7, 47,-.52,34,23, "arrival", "Rodian Passenger"},
@@ -213,6 +237,28 @@ end
 
 -- One short exchange per location. Delays are reading time before the next speaker.
 local scenes = {
+	clearance = {
+		{"manifest","I've been waiting six hours for clearance.","check_wrist_device",3760},
+		{"declarations","Then you'll have had ample time to correct your manifest.",nil,4585},
+		{"manifest","I did. Twice.",nil,3200},
+		{"declarations","Good. I'll need both copies."},
+	},
+	rates = {
+		{"buyer","That price was lower when we started talking.","point_right",3925},
+		{"seller","You wanted time to think.",nil,3200},
+		{"buyer","And now?",nil,3200},
+		{"seller","Now I recommend thinking faster."},
+	},
+	connection = {
+		{"lanePilot","See that gap in the traffic? We could still make the connection.","point_right",4970},
+		{"routePlanner","That's the night side of the planet.",nil,3430},
+		{"lanePilot","Ah. Tell them we'll be late."},
+	},
+	translation = {
+		{"supplier","Ask her what she means by a reasonable delay.",nil,3925},
+		{"linguist","She means the fruit will arrive as juice, sir.",nil,3980},
+		{"factor","I said it might be a little ripe."},
+	},
 	spares = {
 		{"partsBuyer","You've brought me two of them.",nil,2900},
 		{"partsClerk","Look at the threads. Which one came off your ship?","point_right",3900},
@@ -441,7 +487,10 @@ end
 local quietScenes = {"luggage","chart","papers","freight","shift"}
 quietScenes[#quietScenes+1] = "spares"
 quietScenes[#quietScenes+1] = "caf"
+local plazaScenes = {clearance = true, rates = true, connection = true, translation = true}
+for _, name in ipairs({"clearance", "rates", "connection", "translation"}) do quietScenes[#quietScenes+1] = name end
 local idleActions = {
+	{"cargoClerk","check_wrist_device"}, {"appraiser","manipulate_medium"}, {"itinerary","point_right"},
 	{"mechanic","manipulate_medium"}, {"southSpotter","beckon"}, {"rating","yawn"},
 	{"rigger","manipulate_medium"}, {"seals","check_wrist_device"},
 }
@@ -463,7 +512,8 @@ function CoruscantPortTraffic:turnaround(_, args)
 					writeData(dueKey,now+13+i*17)
 				elseif now >= due then
 					local first = actor(scenes[name][1][1])
-					if first and nearbyListener(first) then
+					if first and nearbyListener(first) and (not plazaScenes[name] or now >= readData(prefix.."plazaNext")) then
+						if plazaScenes[name] then writeData(prefix.."plazaNext",now+65) end
 						speak(self,name,1,args)
 						writeData(dueKey,now+math.random(240,420))
 					end
