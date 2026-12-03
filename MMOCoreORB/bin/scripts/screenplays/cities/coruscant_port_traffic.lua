@@ -68,6 +68,24 @@ local posts = {
 	berthGuardOne = {0,-15.1,40,3101.68,2,"berth_trooper","Courier Berth Guard"},
 	berthGuardTwo = {0,-15.0,40,3105.58,-5,"berth_trooper","Courier Berth Guard"},
 
+	-- Eastern forecourt. The terminals and the four stair approaches stay open.
+	bankClerk = {0,-72.2,40,3269.84,-97,"agent","Accounts Clerk"},
+	bankPilot = {0,-74.02,40,3269.58,82,"skipper","Shuttle Pilot"},
+	bankPetitioner = {0,-76.68,40,3256.28,95,"relative","Naboo Exporter"},
+	bankInterpreter = {0,-74.94,40,3256.14,-84,"interpreter","Bank Protocol Droid"},
+	bankAssociate = {0,-75.93,40,3254.96,12,"factor","Trade Representative"},
+	bankGreeter = {0,-62.87,40,3266.85,-119,"courier","Customer Liaison"},
+	bankClient = {0,-64.49,40,3265.95,61,"arrival","Account Holder"},
+	bankInspector = {0,-51.55,40,3278.35,-77,"inspector","Revenue Officer"},
+	bankCaptain = {0,-53.26,40,3278.74,103,"rating","Fleet Paymaster"},
+	bankMessenger = {0,-28.36,40,3266.44,105,"courier","Bonded Courier"},
+	bankBroker = {0,-26.55,40,3265.95,-75,"factor","Exchange Broker"},
+	bankMerchant = {0,-40.87,40,3247.68,103,"agent","Market Vendor"},
+	bankMechanic = {0,-39.22,40,3247.29,-77,"dockhand","Hangar Mechanic"},
+	bankVisitor = {0,-83.7,40,3268.91,131,"traveler","Visiting Artisan"},
+	bankRunner = {0,-88.5,40,3260.6,90,"traveler","Clearing House Runner"},
+	bankUnit = {0,-57.4,40,3286.24,90,"astromech","Bank Records Droid"},
+
 	-- Western cargo yard. The long containers run east-west, leaving a north-south lane at X -208.
 	southLift = {0,-208,40,3076,0,"lifter","CLL-8 Load Lifter"},
 	midLift = {0,-208,40,3129,180,"lifter","CLL-8 Load Lifter"},
@@ -258,6 +276,25 @@ local scenes = {
 		{"supplier","Ask her what she means by a reasonable delay.",nil,3925},
 		{"linguist","She means the fruit will arrive as juice, sir.",nil,3980},
 		{"factor","I said it might be a little ripe."},
+	},
+	bankFare = {
+		{"bankPilot","My pay came through. Where did the rest go?","check_wrist_device",4315},
+		{"bankClerk","Landing fees. Berth rental. One broken guide light.",nil,4755},
+		{"bankPilot","That light was out when I got there."},
+	},
+	bankChange = {
+		{"bankPetitioner","Tell him I want my credits back.",nil,3710},
+		{"bankInterpreter","He understands Basic, sir.",nil,3380},
+		{"bankAssociate","I understood the first time."},
+	},
+	bankWages = {
+		{"bankMerchant","You paid off the ship already?",nil,3600},
+		{"bankMechanic","Just the engines. The rest belongs to the bank.","point_right"},
+	},
+	bankPayroll = {
+		{"bankCaptain","The whole crew got paid twice.","check_wrist_device",3600},
+		{"bankInspector","And how many reported it?",nil,3325},
+		{"bankCaptain","One. The droid."},
 	},
 	spares = {
 		{"partsBuyer","You've brought me two of them.",nil,2900},
@@ -489,8 +526,41 @@ quietScenes[#quietScenes+1] = "spares"
 quietScenes[#quietScenes+1] = "caf"
 local plazaScenes = {clearance = true, rates = true, connection = true, translation = true}
 for _, name in ipairs({"clearance", "rates", "connection", "translation"}) do quietScenes[#quietScenes+1] = name end
+local bankScenes = {}
+for _, name in ipairs({"bankFare", "bankChange", "bankWages", "bankPayroll"}) do
+	bankScenes[name] = true
+	quietScenes[#quietScenes+1] = name
+end
+
+-- A runner crosses the approach while the records droid visits the north arcade.
+local bankWalks = {
+	bankRunner={-63.45,3260.6,19}, bankUnit={-33.4,3286.24,27},
+}
+local function bankTraffic(now)
+	for key,route in pairs(bankWalks) do
+		local p = actor(key)
+		local due = prefix..key..":due"
+		if p and now >= readData(due) then
+			local leg = prefix..key..":out"
+			local outbound = readData(leg) == 1
+			local post = posts[key]
+			local x,y = outbound and route[1] or post[2], outbound and route[2] or post[4]
+			if within(p,x,y,.85) then
+				turn(key,outbound and -90 or 90)
+				if key == "bankRunner" then gesture(key,"check_wrist_device") end
+				writeData(leg,outbound and 0 or 1)
+				writeData(due,now+route[3])
+			else
+				walkTo(key,x,y)
+				writeData(due,now+18)
+			end
+		end
+	end
+end
+
 local idleActions = {
 	{"cargoClerk","check_wrist_device"}, {"appraiser","manipulate_medium"}, {"itinerary","point_right"},
+	{"bankGreeter","point_right"}, {"bankMessenger","check_wrist_device"}, {"bankBroker","nod_head_once"},
 	{"mechanic","manipulate_medium"}, {"southSpotter","beckon"}, {"rating","yawn"},
 	{"rigger","manipulate_medium"}, {"seals","check_wrist_device"},
 }
@@ -512,9 +582,11 @@ function CoruscantPortTraffic:turnaround(_, args)
 					writeData(dueKey,now+13+i*17)
 				elseif now >= due then
 					local first = actor(scenes[name][1][1])
+					if bankScenes[name] and now < readData(prefix.."bankNext") then first = nil end
 					if first and nearbyListener(first) and (not plazaScenes[name] or now >= readData(prefix.."plazaNext")) then
 						if plazaScenes[name] then writeData(prefix.."plazaNext",now+65) end
 						speak(self,name,1,args)
+						if bankScenes[name] then writeData(prefix.."bankNext",now+65) end
 						writeData(dueKey,now+math.random(240,420))
 					end
 				end
@@ -527,6 +599,7 @@ function CoruscantPortTraffic:turnaround(_, args)
 		cargoTraffic(now)
 		courierBerth(now)
 		arrivalsCourt(now)
+		bankTraffic(now)
 		local phase = observedPhase(building,now)
 		local previous = readStringData(prefix.."phase")
 		if (phase or "") ~= previous then
