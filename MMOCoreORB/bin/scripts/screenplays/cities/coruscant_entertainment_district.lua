@@ -1051,43 +1051,26 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
 
  --          :::: Starport District ::::
   
-  -- Starport District Cantina
-  
-  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", -11.7, 0.5, -3.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", -11.7, 0.5, -11.9, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", 11.7, 0.5, -3.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", 11.7, 0.5, -11.9, 37000316, math.rad(0) )
-  
-  spawnSceneObject("coruscant", "object/static/structure/general/streetlamp_small_green_style_01_on.iff", -11.7, 0.5, -3.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/structure/general/streetlamp_small_green_style_01_on.iff", -11.7, 0.5, -11.9, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/structure/general/streetlamp_small_green_style_01_on.iff", 11.7, 0.5, -3.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/static/structure/general/streetlamp_small_green_style_01_on.iff", 11.7, 0.5, -11.9, 37000316, math.rad(0) )
-  
-  
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -11.8, 0.5, -1.2, 37000316, math.rad(180) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -11.8, 0.5, -5.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -13.0, 0.5, -4.7, 37000316, math.rad(51) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -13.0, 0.5, -2.0, 37000316, math.rad(128) )
-  
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -11.8, 0.5, -9.9, 37000316, math.rad(180) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -11.8, 0.5, -14.0, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -13.0, 0.5, -13.3, 37000316, math.rad(51) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -13.0, 0.5, -10.6, 37000316, math.rad(128) )
-  
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 11.8, 0.5, -1.2, 37000316, math.rad(180) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 11.8, 0.5, -5.2, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 13.0, 0.5, -4.7, 37000316, math.rad(51) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 13.0, 0.5, -2.0, 37000316, math.rad(128) )
-  
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 11.8, 0.5, -9.9, 37000316, math.rad(180) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 11.8, 0.5, -14.0, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 13.0, 0.5, -13.3, 37000316, math.rad(51) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 13.0, 0.5, -10.6, 37000316, math.rad(128) )
-  
-  spawnSceneObject("coruscant", "object/tangible/gambling/wheel/roulette.iff", 0.0, -0.7, -6.0, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/gambling/wheel/roulette.iff", 4.8, -0.7, -8.6, 37000316, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/gambling/wheel/roulette.iff", -4.8, -0.7, -8.6, 37000316, math.rad(0) )
+  -- Jubilee Room. Native seats stay usable, with the open end of each booth facing the floor.
+  local function furnish(asset, x, height, y, heading)
+    spawnSceneObject("coruscant", "object/tangible/furniture/" .. asset .. ".iff", x, height, y, 37000316, math.rad(heading))
+  end
 
+  for _, side in ipairs({-1, 1}) do
+    for _, center in ipairs({-3.205, -11.92}) do
+      furnish("all/frn_all_couch_lg_s1", side * 12.74, 0.5, center, -90 * side)
+      furnish("all/frn_all_table_s02", side * 11.86, 0.5, center, 0)
+      furnish("all/frn_all_lamp_tbl_s02_lit", side * 11.86, 1.25, center, 0)
+      for _, x in ipairs({11.39, 12.25}) do
+        furnish("tatooine/frn_tatt_chair_cantina_seat", side * x, 0.5, center - 1.38, 0)
+        furnish("tatooine/frn_tatt_chair_cantina_seat", side * x, 0.5, center + 1.38, 180)
+      end
+    end
+
+    furnish("decorative/bottle_pear", side * 2.16, 1.396, 3.98, 0)
+    furnish("decorative/bottle_fat", side * 2.50, 1.396, 4.24, 0)
+    spawnSceneObject("coruscant", "object/tangible/gambling/wheel/roulette.iff", side * 4.8, -0.7, -8.6, 37000316, 0)
+  end
 
 -- Collective Commerce district Objects
   --Dex's Diner
@@ -1416,14 +1399,14 @@ function CoruscantEntertainmentScreenPlay:spawnMobiles()
   spawnMobile("coruscant", "bartender", 60, 0.95, 0.25, -7.13, 20, 37000714)
   spawnMobile("coruscant", "bartender", 60, 0.3, 0.3, 4.4, 176, 37000316)
 
-  -- Starport District gambling den patrons
+  -- Jubilee Room. Two players at each wheel, two patrons at the bar.
   local jubileeGamblers = {
-    {"gambler", -1.7, -0.7, -6.0, 90},
-    {"gambler", 1.7, -0.7, -6.0, -90},
-    {"gambler", 3.5, -0.7, -7.3, -135},
+    {"gambler", -2.35, 0.25, 2.60, 33},
+    {"gambler", 2.35, 0.25, 2.60, -33},
+    {"gambler", 3.5, -0.7, -7.3, 135},
     {"gambler", 6.2, -0.7, -7.2, -135},
-    {"gambler", -3.5, -0.7, -7.3, 135},
-    {"gambler", -6.2, -0.7, -9.7, -45}
+    {"gambler", -3.5, -0.7, -7.3, -135},
+    {"gambler", -6.2, -0.7, -9.7, 52}
   }
 
   for i = 1, #jubileeGamblers do
@@ -1435,8 +1418,21 @@ function CoruscantEntertainmentScreenPlay:spawnMobiles()
       self:setMoodString(pGambler, "neutral")
     end
   end
- 
-  
+
+  -- Keep the front of the stage available for player entertainers.
+  local jubileeBand = {
+    {"figrin_dan", -1.65, -14.20, 12, "themepark_music_3", "Daro Vess (Kloo Horn)"},
+    {"nalan_cheel", 1.65, -14.65, -15, "themepark_music_1", "Tenn Ril (Bandfill)"}
+  }
+  for _, player in ipairs(jubileeBand) do
+    local pMusician = spawnMobile("coruscant", player[1], 60, player[2], 0.004, player[3], player[4], 37000316)
+    if pMusician ~= nil then
+      AiAgent(pMusician):addObjectFlag(AI_STATIC)
+      CreatureObject(pMusician):setCustomObjectName(player[6])
+      self:setMoodString(pMusician, player[5])
+    end
+  end
+
 	--  :: Starport District NPCs :: --
 	
 	
