@@ -55,6 +55,17 @@ local posts = {
 	claimant = {0,-133.02,40,3244.83,-168,"courier","Baggage Claim Passenger"},
 	companion = {0,-131.56,40,3244.65,-129,"relative","Traveling Companion"},
 
+	-- Baggage claim 01 and 02, facing the outside of each turn.
+	claimDaro = {0,-155.84,40,3223.79,168,"relative","Daro Venn"},
+	claimNima = {0,-154.38,40,3223.5,-133,"arrival","Nima Venn"},
+	westSpacer = {0,-160.87,40,3223.45,153,"traveler","Returning Spacer"},
+	westAviator = {0,-164.49,40,3219.53,117,"skipper","Shuttle Pilot"},
+
+	eastMessenger = {0,-69.29,40,3204.86,-100,"courier","Parcel Courier"},
+	eastCompanion = {0,-68.91,40,3203.45,-98,"astromech","Courier's Astromech"},
+	eastMerchant = {0,-72.32,40,3209.23,-150,"factor","Traveling Merchant"},
+	eastPassenger = {0,-77.49,40,3210.57,178,"agent","Arriving Passenger"},
+
 	-- South shuttleport storefronts are all world-space, including the front room of the Pilots' House.
 	cafPilot = {0,-11.85,40.095,3171.90,155,"traveler","Off-Duty Freighter Pilot"},
 	cafMate = {0,-11.85,40.095,3169.90,25,"courier","Off-Duty Copilot"},
@@ -317,6 +328,11 @@ local scenes = {
 		{"guard","It says agricultural equipment.", "check_wrist_device", 4800},
 		{"fitter","On farms, yes.", nil, 2800}, {"guard","Move along."},
 	},
+	claimMixup = {
+		{"claimDaro","There's ours. The blue case.","point_right",3100},
+		{"claimNima","Ours is brown, love.",nil,2600},
+		{"claimDaro","Then whose blue case did I carry all the way from Theed?"},
+	},
 	luggage = {
 		{"relative","There you are! Where's the blue case?", "beckon", 3500},
 		{"arrival","You said you had it.", nil, 2400},
@@ -531,6 +547,7 @@ for _, name in ipairs({"bankFare", "bankChange", "bankWages", "bankPayroll"}) do
 	bankScenes[name] = true
 	quietScenes[#quietScenes+1] = name
 end
+quietScenes[#quietScenes+1] = "claimMixup"
 
 -- A runner crosses the approach while the records droid visits the north arcade.
 local bankWalks = {
@@ -562,6 +579,7 @@ local idleActions = {
 	{"cargoClerk","check_wrist_device"}, {"appraiser","manipulate_medium"}, {"itinerary","point_right"},
 	{"bankGreeter","point_right"}, {"bankMessenger","check_wrist_device"}, {"bankBroker","nod_head_once"},
 	{"mechanic","manipulate_medium"}, {"southSpotter","beckon"}, {"rating","yawn"},
+	{"westAviator","yawn"}, {"eastMessenger","check_wrist_device"},
 	{"rigger","manipulate_medium"}, {"seals","check_wrist_device"},
 }
 function CoruscantPortTraffic:turnaround(_, args)
