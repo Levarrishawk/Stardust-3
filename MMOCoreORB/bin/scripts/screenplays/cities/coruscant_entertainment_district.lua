@@ -1072,6 +1072,33 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
     spawnSceneObject("coruscant", "object/tangible/gambling/wheel/roulette.iff", side * 4.8, -0.7, -8.6, 37000316, 0)
   end
 
+  -- Stock both curved shelves. Heights are the top faces, in cantina cell space.
+  -- Each row lists the distance from the center, front-to-back offset and the left and right bottle styles.
+  local shelves = {
+    {1.829, {
+      {0.72, 7.38, "pear", "fat"}, {1.02, 7.30, "05", "04"}, {1.26, 7.37, "02", "02"},
+      {1.56, 7.27, "04", "fat"}, {1.83, 7.32, "fat", "05"}, {2.09, 7.20, "03", "04"},
+      {2.48, 7.24, "05", "04"}, {2.66, 7.16, "05", "05"}, {2.95, 7.13, "pear", "fat"}
+    }},
+    {2.650, {
+      {0.64, 7.42, "04", "05"}, {0.88, 7.33, "04", "02"}, {1.16, 7.32, "fat", "pear"},
+      {1.62, 7.31, "pear", "04"}, {1.89, 7.24, "05", "04"}, {2.11, 7.26, "02", "02"},
+      {2.51, 7.17, "fat", "pear"}, {2.80, 7.13, "04", "05"}, {3.02, 7.08, "05", "04"}
+    }}
+  }
+  for _, shelf in ipairs(shelves) do
+    for index, side in ipairs({-1, 1}) do
+      for _, bottle in ipairs(shelf[2]) do
+        local x, height, y, style = side * bottle[1], shelf[1], bottle[2], bottle[2 + index]
+        if style == "pear" or style == "fat" then
+          furnish("decorative/bottle_" .. style, x, height, y, 0)
+        else
+          spawnSceneObject("coruscant", "object/static/item/item_con_winebottle_" .. style .. ".iff", x, height, y, 37000316, math.rad(180))
+        end
+      end
+    end
+  end
+
 -- Collective Commerce district Objects
   --Dex's Diner
   spawnSceneObject("coruscant", "object/tangible/furniture/modern/bar_piece_curve_s1.iff", 3.8, 0.1, -2.2, 37000549, math.rad(0) )
