@@ -1,33 +1,59 @@
-THEED, NABOO    /    ADVENT II TEST SERVICE
-
-Attend the pilot
+THEED, NABOO    /    SUNDAY MASS
 
 Find Father Elias Vale in the church near -5942, 4275 on Naboo. He normally
-stands behind the altar. The lector, acolyte and twelve parishioners also
-live inside the church. There is no login, attendance or reward requirement.
+stands behind the altar. The lector, acolyte and twelve parishioners live
+inside the church. Players may come and go freely. The Gregorian chant
+continues as background ambience.
 
-In God Mode, open Father Elias Vale's radial menu inside the sanctuary.
-Choose Start Advent II Mass, Mass status or Stop Mass. The service is visible
-to everyone inside. A manual start gathers the parish for 30 seconds, then
-the entrance takes 28 seconds. Expect the first chat line about a minute
-after selecting Start. Allow roughly 42 minutes for the complete rehearsal.
-You can leave God Mode to observe. Re-enable it for the staff controls.
+Schedule
 
-The pilot has one scheduled opening, Sunday, December 6, 2026 at 10 a.m.
-Eastern (15:00 UTC). Gathering starts at 9:55 a.m. Eastern. To keep the
-scheduled slot clear, manual starts pause for the hour before gathering
-and through opening. The manual rehearsal is available before and after
-that window and never consumes the scheduled slot. No other Sunday has
-been enabled. The existing Gregorian chant remains ambient throughout.
+Gathering starts at 9:55 a.m. Eastern. Mass begins at 10 a.m. Eastern.
+A manual start gathers for 30 seconds. Most Sundays have a 28-second
+entrance before the first line. On Palm Sunday, the opening words precede
+the procession. Allow about 40 to 45 minutes most weeks and around an
+hour for the longer Passion readings.
+
+In God Mode, use Father Elias's radial menu inside the sanctuary.
+
+* Mass status identifies the current date and next opening or the active cue.
+* Start this week's Mass selects the Sunday that began the current Eastern
+  week, even if the server was offline during the appointed service.
+* Preview next Sunday selects the next 10 a.m. opening. On Sunday before
+  10 a.m. this previews today's service.
+* Stop Mass ends the run and restores the same residents to their places.
+
+Manual runs do not consume a scheduled slot. The hour before gathering
+and the gathering itself are reserved for the scheduled service. A longer
+rehearsal reserves extra time to finish, including the walks to the rail.
+A restart during gathering can resume preparation. A missed or interrupted opening
+does not trigger a catch-up service or a duplicate.
+
+Sunday coverage
+
+The original 1979 Prayer Book Sunday table supplies the appointments for
+Years A, B and C. The three cycles each cover 63 occasions, with an original
+homily for each set of lessons. All 5,218 Sunday dates from 2026 through
+2125 map to complete services. Feasts that take precedence on Sunday use
+their appointed service. The calendar does not schedule additional weekday
+or vigil openings.
+
+The service follows the Advent, Christmas, Epiphany, Lent, Holy Week,
+Easter and post-Pentecost seasons. Listen for the penitential opening in
+Lent, the Liturgy of the Palms and Passion on Palm Sunday, the resurrection
+acclamation in Eastertide and the proper prefaces. The procession uses
+existing animations, without new client props.
 
 Test-server setup
 
-The local Stardust-3 tree already contains the edits. For a separate clean
-checkout of the same revision, apply the supplied source patch once from
-the repository root. Check it first with git apply --check. No commit,
-push or change to the server configuration is included.
+Deploy the controller, screenplay loader and complete cities/naboo_mass/
+directory together. The old single Sunday file has moved into that directory.
+For an existing working pilot, run the harness from MMOCoreORB and restart
+the test instance between services to install the recurring alarm. The
+weekly calendar adds no native build or client asset requirement.
 
-1. Confirm that Core3 and the test client can see the same church resources.
+   lua bin/scripts/screenplays/tests/naboo_mass_test.lua
+
+Confirm that Core3 and the test client can see the same church resources.
    The original building template is in the 3_04 content. The 3_05 overlay
    supplies the refined sanctuary, portal, floor and Naboo snapshot. The
    new snapshot must take priority. Check the deployed TreFiles and actual
@@ -35,15 +61,7 @@ push or change to the server configuration is included.
    Expected snapshot/naboo.ws SHA-256
    8b8fd4932aa8dc2e6ee1c0679fb53fd13c175365b204a07256adc9cb9a3a6f6c
 
-2. From MMOCoreORB on the Debian test host, run the Lua harness if a Lua
-   interpreter is installed, rebuild the server and restart the test instance
-   through its normal process. A Lua reload alone does not install the chair
-   check or guarantee that the new creature templates have been loaded.
-
-   lua bin/scripts/screenplays/tests/naboo_mass_test.lua
-   make -j$(nproc)
-
-3. Check startup for the following line.
+Check startup for the following line.
 
    [NabooParish] Father Elias Vale and 14 other permanent residents ready.
 
@@ -74,7 +92,7 @@ Things to observe
   follows before the usual postcommunion prayer.
 * During a second rehearsal try Start twice, then Stop and Start again. The
   old callbacks must not affect the new run. Normal players should see no
-  staff controls. The pilot writes no player progress or rewards.
+  staff controls. The service writes no player progress or rewards.
 
 Implementation
 
@@ -83,16 +101,17 @@ NabooParish binds the existing room population by template at world startup
 and creates only missing residents there. World restarts may assign new
 object IDs. Starting, stopping or completing Mass never creates or destroys
 a resident. The controller uses cell-locked events, shared run and movement
-numbers, and one global quest status record for the scheduled slot.
+numbers, and one global quest status record per scheduled Sunday.
 An opening interrupted by restart is not replayed automatically. A restart
 before opening reconstructs preparation. The script uses normal same-cell
 speech. The native SitServerCommand guard covers this room and preserves
 the original opera-house behavior.
 
-The 332-cue data file is the exported December 6 Rite I rehearsal with
-Eucharistic Prayer I, Isaiah 40, Psalm 85, 2 Peter 3 and Mark 1. The pilot
-uses the original 1979 Prayer Book table and ASV. The exporter normalizes
-typographic punctuation and the ae ligature for Core3 chat. The server
-requires no Python interpreter, network lookup or runtime text generation.
-The first deployment still needs a live check of route clearance, clothing,
-seat alignment, menu behavior, chat audibility range and restart recovery.
+The shared calendar gives each Sunday its own opening, replay boundary,
+appointment key and dated status. Timestamps are generated from the
+America/New_York time zone. Regenerate the calendar if US time rules change. Core3
+loads only the selected service into each participating Lua state. The
+server runs from MMOCoreORB/bin and needs no Python or network lookup.
+The source generator verifies the reading references before export. The
+December 6 service retains all 332 approved cues. Validate the radial
+actions, attendance from rear seats and weekly rollover on the live host.

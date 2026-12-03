@@ -23,7 +23,7 @@ function CreatureTemplates:addCreatureTemplate(t,key)
 end
 function registerScreenPlay(name,auto) assert(auto == (name == "NabooParish")) end
 dofile("bin/scripts/mobile/townsperson/naboo_parish.lua")
-for _,name in ipairs({"naboo_advent_ii","naboo_parish","naboo_mass"}) do
+for _,name in ipairs({"naboo_mass/calendar","naboo_parish","naboo_mass"}) do
 	dofile("bin/scripts/screenplays/cities/" .. name .. ".lua")
 end
 assert(templates.naboo_parish_priest.customName == "Father Elias Vale")
@@ -33,7 +33,18 @@ assert(templates.naboo_parish_lector.templates[1]=="object/mobile/dressed_diplom
 assert(templates.naboo_parish_acolyte.templates[1]=="object/mobile/dressed_diplomat_human_male_01.iff")
 local P,M,menu = NabooParish,NabooMass,NabooMassMenu
 local open = 1796569200000
-assert(NabooAdventII.opening*1000 == open)
+local calendar = NabooMassCalendar
+calendar.root = "bin/scripts/screenplays/cities/naboo_mass/"
+local weeks = calendar.weeks
+local pilot = M:weekAt(open)
+assert(weeks[pilot][2]*1000==open and weeks[pilot][4]=="B.advent2")
+for i,row in ipairs(weeks) do
+	assert(M:weekAt(row[1]*1000)==i and M:weekAt(row[1]*1000-1)==i-1)
+	assert(M:weekAt(row[2]*1000)==i)
+end
+local function selected()
+	return assert(M:scriptFor(readData("NabooMass:week")))
+end
 local now = open-86400000
 local data,status,world,events,lines = {},{},{},{},{}
 local count,walks = 0,0
@@ -130,7 +141,7 @@ function spawnMobile(zone,key,respawn,x,z,y,heading,id)
 end
 function spatialChatInCell(p,text,verb)
 	assert(p:isAiAgent() and p.parent==P.cell and verb=="say" and #text>0 and #text<=180)
-	local cue = NabooAdventII.cues[readData("NabooMass:index")]
+	local cue = selected().cues[readData("NabooMass:index")]
 	if cue and cue[2]=="spiritual_communion" then
 		assert(p==P:actor("priest"))
 		for i=1,12 do
@@ -178,9 +189,10 @@ local function checkLines()
 	checkSeats()
 	local n,spoken,unison,atRail = 0,0,0,0
 	local collect = {}
-	local short = {amen=true,great_amen=true,spirit=true,thanks=true}
+	local short = {amen=true,great_amen=true,spirit=true,thanks=true,palms_salutation=true,hosanna=true}
 	local solo = {}
-	local cues = NabooAdventII.cues
+	local script = selected()
+	local cues = script.cues
 	for index,cue in ipairs(cues) do
 		if cue[2]=="communion" and cue[6] and cue[6]:match("^parish") then
 			atRail=atRail+1
@@ -220,7 +232,9 @@ local function checkLines()
 	for i=1,12 do assert(solo[string.format("parish%02d",i)]) end
 	local prayer = table.concat(collect," ")
 	assert(prayer:find("bless all here present") and prayer:find("spiritual communion with thee"))
-	assert(atRail==12 and spoken==288 and unison==13 and n==431 and #lines==n and count==15 and not M:active())
+	local info = calendar.services[script.key]
+	assert(atRail==12 and spoken==info.spoken and n==spoken+11*unison and #lines==n and count==15 and not M:active())
+	if script.key=="B.advent2" then assert(spoken==288 and unison==13 and n==431) end
 end
 world[seat.id]=nil
 boot()
@@ -247,7 +261,7 @@ request(132)
 assert(not M:active())
 staff.god=true
 menu:fillObjectMenuResponse(priest,items,staff)
-assert(items[131] and items[132] and items[133])
+assert(items[131] and items[132] and items[133] and items[134])
 request(131)
 assert(staff.message and staff.message:find("at rest"),"Mass status did not reach the controller")
 menu:handleObjectMenuSelect(priest,staff,132.0)
@@ -255,22 +269,29 @@ staff.god=false
 untilTime(now+3)
 assert(not M:active())
 staff.god=true
-local saved = NabooAdventII.cues[3][4]
-NabooAdventII.cues[3][4] = nil
+-- On Saturday, replay the previous Sunday and preview the next without consuming either slot.
 request(132)
+assert(M:active() and selected().key=="B.advent1")
+untilTime(now+3600000)
+checkLines()
+lines={}
+local preview = assert(M:scriptFor(pilot))
+local saved = preview.cues[3][4]
+preview.cues[3][4] = nil
+request(134)
 assert(not M:active() and staff.message:find("incomplete"))
-NabooAdventII.cues[3][4] = saved
-request(132)
+preview.cues[3][4] = saved
+request(134)
 assert(M:active())
 local oldRun = data["NabooMass:run"]
-request(132)
+request(134)
 assert(data["NabooMass:run"]==oldRun and staff.message:find("already"))
 request(131)
 assert(staff.message:find("preparation"))
 request(133)
 assert(not M:active() and not status[slot])
 checkSeats()
-request(132)
+request(134)
 M:tick(cell,oldRun.."/2")
 assert(data["NabooMass:index"]==2)
 untilTime(now+3600000)
@@ -295,7 +316,7 @@ assert(lines[1][1]==open+28000 and status[slot]=="completed")
 for i,p in pairs(ids) do assert(world[i]==p and p.parent==P.cell and p.flag==AI_STATIONARY) end
 assert(priest==P:actor("priest") and staff.state==0x80000)
 boot()
-assert(not M:active() and #events==0 and count==15)
+assert(not M:active() and #events>0 and count==15)
 status[slot]="opened"
 boot()
 assert(status[slot]=="interrupted" and not M:active())
@@ -317,4 +338,79 @@ lector.parent=0
 untilTime(now+180000)
 assert(not M:active() and count==15)
 lector.parent=P.cell
-print("PASS: 15 permanent residents, 332 cues, 288 spoken cues, 13 unison replies, 12 brief Communions, spiritual communion, 431 chat lines, schedule, replay, stop, restart, actor loss, blocked walks and permissions")
+-- The failed manual run must not prevent future openings. Exercise the actual weekly alarms.
+local order={"B.advent3","B.advent4","B.christmas1","B.christmas2","B.epiphany1",
+	"B.epiphany2","B.epiphany3","B.epiphany4","B.epiphany_last"}
+for offset,key in ipairs(order) do
+	local row=weeks[pilot+offset]
+	local when=row[2]*1000
+	local id="NabooMass:"..row[3]..":1000"
+	lines={}
+	untilTime(when-300001)
+	assert(not M:active() and not status[id])
+	untilTime(when-300000)
+	assert(status[id]=="gathering" and selected().key==key and M:active())
+	untilTime(when+3600000)
+	assert(status[id]=="completed" and lines[1][1]==when+28000)
+	checkLines()
+	for i,p in pairs(ids) do assert(world[i]==p and p.parent==P.cell) end
+end
+-- Absent content must never replay the previous Sunday. Keep the alarm running.
+local missing=weeks[pilot+#order+1]
+local held=calendar.services[missing[4]]
+calendar.services[missing[4]]=nil
+lines={}
+untilTime(missing[2]*1000+1000)
+assert(status["NabooMass:"..missing[3]..":1000"]=="unavailable" and #lines==0 and #events>0)
+request(132)
+assert(not M:active() and staff.message:find("not available"))
+calendar.services[missing[4]]=held
+-- A delayed alarm cannot consume a later opening or start last week's Mass.
+local oldAlarm=data["NabooMass:alarm"]
+M:gather(cell,(oldAlarm-1).."/"..pilot)
+assert(data["NabooMass:alarm"]==oldAlarm and not M:active())
+-- A cold boot after a missed Sunday leaves replay available without automatic catch-up.
+events,data,status,lines={},{},{},{}
+now=open+3600000
+boot()
+assert(status[slot]=="missed" and not M:active() and #lines==0)
+request(132)
+assert(M:active() and selected().key=="B.advent2")
+untilTime(now+3600000)
+checkLines()
+assert(status[slot]=="missed")
+-- Execute every distinct dated assignment against the real movement and speech adapters.
+local seen,completed = {},0
+for i,row in ipairs(weeks) do
+	local key,when = row[4],row[2]*1000
+	assert(calendar.services[key],"Unfilled Sunday "..row[3].." "..key)
+	if not seen[key] then
+		events,data,status,lines={},{},{},{}
+		now=when-4200000
+		boot()
+		local info = calendar.services[key]
+		local isPalm = key:match("%.palm$")~=nil
+		if isPalm then
+			assert(info.reserve>=3600000)
+			local cutoff=when-300000-info.reserve
+			untilTime(cutoff-10)
+			request(132)
+			assert(M:active())
+			request(133)
+			untilTime(cutoff)
+			request(132)
+			assert(not M:active() and staff.message:find("about to begin"))
+		end
+		untilTime(when-300000)
+		assert(M:active() and selected().key==key)
+		untilTime(when+info.reserve-30000)
+		assert(status["NabooMass:"..row[3]..":1000"]=="completed",key)
+		assert(lines[1][1]==when+(isPalm and 0 or 28000),key)
+		checkLines()
+		seen[key]=true
+		completed=completed+1
+	end
+end
+for key in pairs(calendar.services) do assert(seen[key],key) end
+assert(completed==189)
+print("PASS: "..completed.." complete services, "..#weeks.." Sundays, weekly alarms, previews, downtime, parish and Communion")
