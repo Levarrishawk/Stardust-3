@@ -7,6 +7,10 @@ registerScreenPlay("NabooParish", true)
 
 local P = NabooParish
 local chairState = SITTINGONCHAIR or 0x80000
+-- frn_all_eleg_chair_s02's "foot" hardpoint is +0.723486 along its local forward axis.
+-- All sanctuary chairs face -Y. A late arrival gets only the NPC transform, without
+-- the client's live sit alignment. Keep this in sync with SitServerCommand.
+local chairFoot = .723486
 local roles = {"priest", "lector", "acolyte"}
 local seats = {50, 46, 32, 28, 8, 16, 52, 38, 34, 20, 10, 4}
 local homes = {priest = {0,-19.65,0}, lector = {-4.75,-15.25,20}, acolyte = {4.75,-15.25,-20}}
@@ -78,7 +82,7 @@ local function chooseSeat(cell,key)
 	set("seat:" .. key,seat and oid(seat) or 0)
 	if seat then
 		local obj = SceneObject(seat)
-		return {obj:getPositionX(),obj:getPositionY(),180}
+		return {obj:getPositionX(),obj:getPositionY()-chairFoot,180,obj:getPositionZ()}
 	end
 	-- Full room. Yield to visitors and use a distinct place along the side aisle.
 	local n = tonumber(key:sub(7))
@@ -104,16 +108,18 @@ end
 
 local function park(cell,p,point)
 	local x,y,dir = point[1],point[2],point[3]
+	local z = point[4] or height(y)
 	local ai = AiAgent(p)
 	ai:clearPatrolPoints()
 	ai:clearCurrentPath()
 	ai:setMovementState(AI_OBLIVIOUS)
 	ai:addObjectFlag(AI_STATIONARY)
-	ai:setHomeLocation(x,height(y),y,cell)
+	ai:setHomeLocation(x,z,y,cell)
 	local obj = SceneObject(p)
 	local dx,dy = obj:getPositionX()-x,obj:getPositionY()-y
-	if dx*dx+dy*dy > .0025 or math.abs(obj:getPositionZ()-height(y)) > .1 then
-		obj:teleport(x,height(y),y,P.cell)
+	local tolerance = point[4] and .005 or .05
+	if dx*dx+dy*dy > tolerance*tolerance or math.abs(obj:getPositionZ()-z) > tolerance then
+		obj:teleport(x,z,y,P.cell)
 	end
 	obj:updateDirection(math.rad(dir))
 end
@@ -168,7 +174,7 @@ local function populate(cell)
 		local p = found[key]
 		if not p then
 			local point = home(cell,key)
-			p = spawnMobile("naboo","naboo_parish_" .. key,0,point[1],height(point[2]),point[2],point[3],P.cell)
+			p = spawnMobile("naboo","naboo_parish_" .. key,0,point[1],point[4] or height(point[2]),point[2],point[3],P.cell)
 		end
 		if not matches(p,key) then return false,"cannot bind " .. key end
 		set("id:" .. key,oid(p))
@@ -215,7 +221,7 @@ local function walk(cell,key,dest,ms)
 	ai:clearPatrolPoints()
 	ai:clearCurrentPath()
 	ai:setMovementState(AI_PATROLLING)
-	ai:setNextPosition(point[1],height(point[2]),point[2],P.cell)
+	ai:setNextPosition(point[1],point[4] or height(point[2]),point[2],P.cell)
 	ai:executeBehavior()
 	local token = key .. "/" .. cancel(key) .. "/" .. dest
 	createEvent(ms,P.screenplayName,"arrive",cell,token)

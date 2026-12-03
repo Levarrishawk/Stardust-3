@@ -27,6 +27,10 @@ for _,name in ipairs({"naboo_advent_ii","naboo_parish","naboo_mass"}) do
 	dofile("bin/scripts/screenplays/cities/" .. name .. ".lua")
 end
 assert(templates.naboo_parish_priest.customName == "Father Elias Vale")
+-- These CDFs have a bare head for the priest and full robes for his assistants.
+assert(templates.naboo_parish_priest.templates[1]=="object/mobile/dressed_tatooine_dim_u_preacher.iff")
+assert(templates.naboo_parish_lector.templates[1]=="object/mobile/dressed_diplomat_human_female_01.iff")
+assert(templates.naboo_parish_acolyte.templates[1]=="object/mobile/dressed_diplomat_human_male_01.iff")
 local P,M,menu = NabooParish,NabooMass,NabooMassMenu
 local open = 1796569200000
 assert(NabooAdventII.opening*1000 == open)
@@ -146,7 +150,23 @@ local function request(action)
 	menu:handleObjectMenuSelect(P:actor("priest"),staff,action)
 	untilTime(now+2)
 end
+local function checkSeats()
+	local assigned = {}
+	for i=1,12 do
+		local key = string.format("parish%02d",i)
+		local npc = assert(P:actor(key))
+		local chair = assert(world[readData("NabooParish:seat:"..key)])
+		assert(chair.kind=="chair" and not assigned[chair])
+		assigned[chair]=true
+		assert(npc.state==0x80000 and math.abs(npc.dir-math.pi)<.001)
+		assert(math.abs(npc.x-chair.x)<.005 and math.abs(npc.z-chair.z)<.005)
+		assert(math.abs(npc.y-(chair.y-.723486))<.005, key.." is off the chair foot hardpoint")
+		assert(npc.home[1]==npc.x and npc.home[2]==npc.z and npc.home[3]==npc.y)
+		if staff.parent==P.cell and staff.state==0x80000 then assert(chair~=seat) end
+	end
+end
 local function checkLines()
+	checkSeats()
 	local n=0
 	for _,cue in ipairs(NabooAdventII.cues) do
 		if cue[3] then
@@ -162,7 +182,9 @@ assert(count==0)
 world[seat.id]=seat
 boot()
 local priest=P:actor("priest")
-assert(count==15 and priest.menu=="NabooMassMenu" and P:actor("parish01"):getDistanceTo3d(seat)>.55)
+assert(count==15 and priest.menu=="NabooMassMenu")
+checkSeats()
+assert(readData("NabooParish:seat:parish01")~=seat.id)
 local ids={}
 for i=101,115 do ids[i]=world[i] end
 boot()
@@ -193,6 +215,7 @@ request(131)
 assert(staff.message:find("preparation"))
 request(133)
 assert(not M:active() and not status[slot])
+checkSeats()
 request(132)
 M:tick(cell,oldRun.."/2")
 assert(data["NabooMass:index"]==2)

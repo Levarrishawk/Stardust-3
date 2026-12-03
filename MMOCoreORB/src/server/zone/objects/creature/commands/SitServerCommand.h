@@ -118,6 +118,12 @@ private:
 		if (building->getClientObjectCRC() != expected)
 			return false;
 
+		// The client requests the chair origin. Parish NPCs stand at the chair's
+		// foot hardpoint so late observers see the same pose as those present at sit.
+		Vector3 occupantPosition(position);
+		if (sanctuary)
+			occupantPosition.setY(position.getY() - 0.723486f);
+
 		VectorMap<uint64, ManagedReference<SceneObject*> > contents;
 		cell->getContainerObjects(contents);
 		for (int i = 0; i < contents.size(); ++i) {
@@ -126,8 +132,8 @@ private:
 				continue;
 
 			auto patron = object->asCreatureObject();
-			// Both the sit request and the seated patron use the chair origin in cell space.
-			if (patron != nullptr && (sanctuary || patron->hasState(CreatureState::SITTINGONCHAIR)) && patron->getPosition().squaredDistanceTo(position) < 0.55f * 0.55f)
+			if (patron != nullptr && (sanctuary || patron->hasState(CreatureState::SITTINGONCHAIR))
+					&& patron->getPosition().squaredDistanceTo(occupantPosition) < 0.55f * 0.55f)
 				return true;
 		}
 		return false;
