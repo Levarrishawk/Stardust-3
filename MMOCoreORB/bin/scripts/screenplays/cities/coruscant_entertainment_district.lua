@@ -1463,11 +1463,11 @@ function CoruscantEntertainmentScreenPlay:spawnMobiles()
   
   spawnMobile("coruscant", "commoner", 60, -129, 40, 3231, 143, 0)
   
-  --Imp Bunker
-  spawnMobile("coruscant", "fbase_specialist_noncom", 60, 7.0, -6.7, -8.0, -94, 37000432)
-  spawnMobile("coruscant", "fbase_specialist_noncom", 60, 2.0, -6.7, -8.0, 94, 37000432) 
-  spawnMobile("coruscant", "fbase_stormtrooper_medic", 60, 6.9, -13.8, 13.9, 174, 37000435) 
-  spawnMobile("coruscant", "fbase_dark_trooper_hard", 60, 15.7, -13.8, -15.0, 0, 37000437)
+  -- Western Trade Hall plaza
+  spawnMobile("coruscant", "fbase_specialist_noncom", 60, -196.2, 40, 3283.2, 120, 0)
+  spawnMobile("coruscant", "fbase_specialist_noncom", 60, -194.15, 40, 3282.05, -60, 0)
+  spawnMobile("coruscant", "fbase_stormtrooper_medic", 60, -185.42, 40, 3294.65, 0, 0)
+  spawnMobile("coruscant", "fbase_dark_trooper_hard", 60, -212.4, 40, 3280.3, 145, 0)
   
   spawnMobile("coruscant", "stormtrooper", 60, -176.1, 40, 3272.3, 90, 0)
   spawnMobile("coruscant", "stormtrooper", 60, -176.1, 40, 3261.9, 90, 0) 
