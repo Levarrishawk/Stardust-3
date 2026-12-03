@@ -1,0 +1,232 @@
+-- From MMOCoreORB: lua bin/scripts/screenplays/tests/naboo_mass_test.lua
+-- Use Core3's real shared Lua handles, a simulated cell and a deterministic clock.
+local function handle()
+	local h = {_setObject = function(self,p) self.obj = p end}
+	return setmetatable(h,{__index=function(self,name)
+		return function(_,...) return self.obj[name](self.obj,...) end
+	end})
+end
+local old = getmetatable(_G)
+setmetatable(_G,{__index=function(_,name) if name:match("^Lua%u") then return handle end end})
+dofile("bin/scripts/managers/object/object_manager.lua")
+setmetatable(_G,old)
+ScreenPlay,commoner = Object,Object
+NAME_TAG,MOB_NPC,NONE,INVULNERABLE,AIENABLED = 1,2,0,4,8
+AI_STATIONARY,AI_OBLIVIOUS,AI_PATROLLING,UPRIGHT,CROUCHED = 1,2,3,0,1
+local templates = {}
+CreatureTemplates = {}
+function CreatureTemplates:addCreatureTemplate(t,key)
+	assert(not templates[key] and t.optionsBitmask == INVULNERABLE+AIENABLED and t.customAiMap == "cityPatrol" and t.baseXp == 0)
+	local f = assert(io.open("bin/scripts/" .. t.templates[1]:gsub("%.iff$",".lua"),"r"))
+	f:close()
+	templates[key] = t
+end
+function registerScreenPlay(name,auto) assert(auto == (name == "NabooParish")) end
+dofile("bin/scripts/mobile/townsperson/naboo_parish.lua")
+for _,name in ipairs({"naboo_advent_ii","naboo_parish","naboo_mass"}) do
+	dofile("bin/scripts/screenplays/cities/" .. name .. ".lua")
+end
+assert(templates.naboo_parish_priest.customName == "Father Elias Vale")
+local P,M,menu = NabooParish,NabooMass,NabooMassMenu
+local open = 1796569200000
+assert(NabooAdventII.opening*1000 == open)
+local now = open-86400000
+local data,status,world,events,lines = {},{},{},{},{}
+local count,walks = 0,0
+function isZoneEnabled(z) return z=="naboo" end
+function readData(k) return data[k] or 0 end
+function writeData(k,v) data[k] = v end
+function getQuestStatus(k) return status[k] end
+function setQuestStatus(k,v) status[k] = v end
+function getTimestampMilli() return now end
+function getSceneObject(id) return world[id] end
+function createEvent(ms,name,method,p,arg)
+	assert(ms>=1 and ms<4294967296 and p==world[P.cell])
+	table.insert(events,{at=now+ms,name=name,method=method,p=p,arg=arg})
+end
+local function step()
+	local index = 1
+	for i,e in ipairs(events) do if e.at<events[index].at then index=i end end
+	local e = assert(table.remove(events,index),"no event")
+	now = e.at
+	_G[e.name][e.method](_G[e.name],e.p,e.arg)
+	return e
+end
+local function untilTime(limit)
+	for _=1,3000 do
+		local nextAt = math.huge
+		for _,e in ipairs(events) do nextAt=math.min(nextAt,e.at) end
+		if nextAt>limit then now=limit return end
+		step()
+	end
+	error("too many callbacks")
+end
+
+local obj = {}
+local function add(id,kind,x,z,y,parent)
+	local p = setmetatable({id=id,kind=kind,x=x,z=z,y=y,parent=parent,children={},posture=UPRIGHT},{__index=obj})
+	world[id] = p
+	if parent then table.insert(world[parent].children,p) end
+	return p
+end
+local building = add(P.building,"building")
+building.path = "object/building/naboo/stardust_naboo_church.iff"
+local cell = add(P.cell,"cell",0,0,0,P.building)
+function obj:getObjectID() return self.id end
+function obj:getParentID() return self.parent end
+function obj:isBuildingObject() return self==building end
+function obj:isCellObject() return self==cell end
+function obj:getZoneName() return "naboo" end
+function obj:getNamedCell(name) assert(self==building and name=="sanctuary") return cell end
+function obj:getContainerObjectsSize() return #self.children end
+function obj:getContainerObject(i) return assert(self.children[i+1]) end
+function obj:getTemplateObjectPath() return self.path end
+function obj:getCreatureTemplateName() return self.template end
+function obj:getPositionX() return self.x end
+function obj:getPositionY() return self.y end
+function obj:getPositionZ() return self.z end
+function obj:getDistanceTo3d(b) return math.sqrt((self.x-b.x)^2+(self.y-b.y)^2+(self.z-b.z)^2) end
+function obj:isAiAgent() return self.kind=="npc" end
+function obj:isPlayerCreature() return self.kind=="player" end
+function obj:hasState(s) return self.state==s and 1 or 0 end
+function obj:clearState(s) assert(s==self.state) self.state=nil end
+function obj:setState(s) self.state=s self.posture=8 end
+function obj:getPosture() return self.posture end
+function obj:setPosture(p) self.posture=p end
+function obj:setObjectMenuComponent(name) self.menu=name end
+function obj:clearPatrolPoints() end
+function obj:clearCurrentPath() end
+function obj:setMovementState(mode) self.mode=mode end
+function obj:addObjectFlag(flag) self.flag=flag end
+function obj:removeObjectFlag(flag) self.flag=nil end
+function obj:setHomeLocation(x,z,y,c) assert(c==cell) self.home={x,z,y} end
+function obj:updateDirection(a) self.dir=a end
+function obj:setNextPosition(x,z,y,id)
+	assert(id==P.cell and self.mode==AI_PATROLLING and not self.flag and not self.state)
+	walks=walks+1
+	-- Simulate a blocked movement every third leg, including in an unobserved room.
+	if walks%3~=0 then self.x,self.z,self.y=x,z,y end
+end
+function obj:executeBehavior() end
+function obj:teleport(x,z,y,id)
+	assert(self:isAiAgent() and id==P.cell and not self.state)
+	self.x,self.z,self.y=x,z,y
+end
+function obj:doAnimation(anim) assert(type(anim)=="string") end
+function obj:getPlayerObject() return self end
+function obj:hasGodMode() return self.god end
+function obj:isInRangeWithObject3d(p,r) return self:getDistanceTo3d(p)<=r end
+function obj:sendSystemMessage(s) self.message=s end
+function spawnMobile(zone,key,respawn,x,z,y,heading,id)
+	assert(not M:active() and zone=="naboo" and templates[key] and respawn==0 and id==P.cell)
+	count=count+1
+	local p = add(100+count,"npc",x,z,y,id)
+	p.template=key
+	return p
+end
+function spatialChatInCell(p,text,verb)
+	assert(p:isAiAgent() and p.parent==P.cell and verb=="say" and #text>0 and #text<=180)
+	table.insert(lines,{now,p.template,text})
+end
+function LuaObjectMenuResponse(m) return m end
+local items = {}
+function items:addRadialMenuItem(id,kind,label) self[id]=label end
+
+local positions = {-4.03,-3.06,-2.09,2.09,3.06,4.03}
+for i=0,59 do
+	local p = add(P.firstChair+i,"chair",positions[i%6+1]-.021,.855225,7.29-math.floor(i/6)*1.95,P.cell)
+	p.path="object/tangible/furniture/rustic/chair_rustic_s01.iff"
+end
+local seat = world[P.firstChair+50]
+local staff = add(900,"player",seat.x,seat.z,seat.y,P.cell)
+staff.state=0x80000
+local function boot() P:start() assert(step().method=="initialize") end
+local slot = "NabooMass:2026-12-06:1000"
+local function request(action)
+	menu:handleObjectMenuSelect(P:actor("priest"),staff,action)
+	untilTime(now+2)
+end
+local function checkLines()
+	local n=0
+	for _,cue in ipairs(NabooAdventII.cues) do
+		if cue[3] then
+			n=n+1
+			assert(lines[n] and lines[n][2]=="naboo_parish_"..cue[3] and lines[n][3]==cue[4],n)
+		end
+	end
+	assert(n==308 and #lines==n and count==15 and not M:active())
+end
+world[seat.id]=nil
+boot()
+assert(count==0)
+world[seat.id]=seat
+boot()
+local priest=P:actor("priest")
+assert(count==15 and priest.menu=="NabooMassMenu" and P:actor("parish01"):getDistanceTo3d(seat)>.55)
+local ids={}
+for i=101,115 do ids[i]=world[i] end
+boot()
+assert(count==15 and P:actor("priest")==priest)
+menu:fillObjectMenuResponse(priest,items,staff)
+assert(not items[132])
+request(132)
+assert(not M:active())
+staff.god=true
+menu:fillObjectMenuResponse(priest,items,staff)
+assert(items[131] and items[132] and items[133])
+menu:handleObjectMenuSelect(priest,staff,132)
+staff.god=false
+untilTime(now+3)
+assert(not M:active())
+staff.god=true
+local saved = NabooAdventII.cues[3][4]
+NabooAdventII.cues[3][4] = nil
+request(132)
+assert(not M:active() and staff.message:find("incomplete"))
+NabooAdventII.cues[3][4] = saved
+request(132)
+assert(M:active())
+local oldRun = data["NabooMass:run"]
+request(132)
+assert(data["NabooMass:run"]==oldRun and staff.message:find("already"))
+request(131)
+assert(staff.message:find("preparation"))
+request(133)
+assert(not M:active() and not status[slot])
+request(132)
+M:tick(cell,oldRun.."/2")
+assert(data["NabooMass:index"]==2)
+untilTime(now+3600000)
+checkLines()
+assert(not status[slot])
+print("Manual replay passed, first to last line: " .. (lines[#lines][1]-lines[1][1]) .. " ms")
+lines={}
+untilTime(open-600000)
+request(132)
+assert(not M:active())
+untilTime(open-300000)
+assert(status[slot]=="gathering" and M:active())
+-- A fresh Director before opening adopts the same actors and reconstructs preparation.
+events,data={},{}
+boot()
+untilTime(open)
+assert(status[slot]=="opened" and M:active() and #lines==0)
+staff.parent=nil
+untilTime(open+3600000)
+checkLines()
+assert(lines[1][1]==open+28000 and status[slot]=="completed")
+for i,p in pairs(ids) do assert(world[i]==p and p.parent==P.cell and p.flag==AI_STATIONARY) end
+assert(priest==P:actor("priest") and staff.state==0x80000)
+boot()
+assert(not M:active() and #events==0 and count==15)
+status[slot]="opened"
+boot()
+assert(status[slot]=="interrupted" and not M:active())
+staff.parent=P.cell
+request(132)
+local lector=P:actor("lector")
+lector.parent=0
+untilTime(now+180000)
+assert(not M:active() and count==15)
+lector.parent=P.cell
+print("PASS: 15 permanent residents, 352 cues, 308 lines, schedule, replay, stop, restart, actor loss, blocked walks and permissions")

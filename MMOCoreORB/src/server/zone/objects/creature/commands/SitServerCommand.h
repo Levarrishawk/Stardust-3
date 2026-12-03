@@ -69,7 +69,7 @@ public:
 				}
 			}
 
-			if (cellParent != nullptr && creature->isPlayerCreature() && isOccupiedOperaSeat(cellParent, position.getPoint())) {
+			if (cellParent != nullptr && creature->isPlayerCreature() && isOccupiedAudienceSeat(cellParent, position.getPoint())) {
 				creature->sendSystemMessage("That seat is occupied.");
 				return GENERALERROR;
 			}
@@ -104,12 +104,18 @@ public:
 		return SUCCESS;
 	}
 private:
-	static bool isOccupiedOperaSeat(CellObject* cell, const Vector3& position) {
-		if (cell->getCellNumber() != 2)
+	static bool isOccupiedAudienceSeat(CellObject* cell, const Vector3& position) {
+		const bool sanctuary = cell->getObjectID() == 9895362 && cell->getCellNumber() == 1;
+		if (!sanctuary && cell->getCellNumber() != 2)
 			return false;
 
 		auto building = cell->getParent().get();
-		if (building == nullptr || building->getClientObjectCRC() != STRING_HASHCODE("object/building/coruscant/shared_galaxies_opera_house.iff"))
+		if (building == nullptr)
+			return false;
+
+		const auto expected = sanctuary ? STRING_HASHCODE("object/building/naboo/shared_stardust_naboo_church.iff")
+		                                : STRING_HASHCODE("object/building/coruscant/shared_galaxies_opera_house.iff");
+		if (building->getClientObjectCRC() != expected)
 			return false;
 
 		VectorMap<uint64, ManagedReference<SceneObject*> > contents;
@@ -121,7 +127,7 @@ private:
 
 			auto patron = object->asCreatureObject();
 			// Both the sit request and the seated patron use the chair origin in cell space.
-			if (patron != nullptr && patron->hasState(CreatureState::SITTINGONCHAIR) && patron->getPosition().squaredDistanceTo(position) < 0.55f * 0.55f)
+			if (patron != nullptr && (sanctuary || patron->hasState(CreatureState::SITTINGONCHAIR)) && patron->getPosition().squaredDistanceTo(position) < 0.55f * 0.55f)
 				return true;
 		}
 		return false;
