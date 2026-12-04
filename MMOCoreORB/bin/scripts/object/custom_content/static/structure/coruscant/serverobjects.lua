@@ -144,3 +144,5 @@ includeFile("custom_content/static/structure/coruscant/starport_baggage_claim.lu
 includeFile("custom_content/static/structure/coruscant/starport_bank_ginkgo.lua")
 includeFile("custom_content/static/structure/coruscant/starport_baggage_claim_02.lua")
 includeFile("custom_content/static/structure/coruscant/works_limerge.lua")
+includeFile("custom_content/static/structure/coruscant/works_industry.lua")
+includeFile("custom_content/static/structure/coruscant/works_foundry_services.lua")

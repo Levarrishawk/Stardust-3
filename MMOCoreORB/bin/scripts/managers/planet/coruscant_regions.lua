@@ -25,6 +25,7 @@ coruscant_regions = {
 	{"@coruscant_region_names:palace_district", -120, 5460, {CIRCLE, 400}, CITY + NOSPAWNAREA + NAVAREA},
 	{"@coruscant_region_names:imperial_senate_district", 1701, 4435, {CIRCLE, 640}, CITY + NOSPAWNAREA + NAVAREA, spawnDistantShips = false},
 	{"@coruscant_region_names:lower_city_1312", -5766, -4889, {CIRCLE, 300}, CITY + NOSPAWNAREA + NAVAREA, spawnDistantShips = false},
+	{"@coruscant_region_names:the_works", 3541, 2840, {CIRCLE, 720}, CITY + NAVAREA, spawnDistantShips = false},
 
 	
 
