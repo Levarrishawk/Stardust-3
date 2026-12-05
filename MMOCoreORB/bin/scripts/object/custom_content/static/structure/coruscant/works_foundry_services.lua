@@ -9,6 +9,12 @@ local buildings = {
     "works_haul_west",
     "works_haul_north",
     "works_service_lanes",
+    "works_quench_yard",
+    "works_transfer_lifts",
+    "works_switchyard",
+    "works_shift_exchange",
+    "works_sorting_link",
+    "works_east_mains",
 }
 for _, name in ipairs(buildings) do
     local shared = SharedStaticObjectTemplate:new {
