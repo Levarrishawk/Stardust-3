@@ -86,46 +86,57 @@ local interval = 125
 local turnTicks = 32
 local heading = math.atan2 or math.atan
 
-local function vehicleAtPost(p)
-    return p and SceneObject(p):isVehicleObject() and SceneObject(p):getZoneName() == "coruscant"
-        and SceneObject(p):getParentID() == 0 and SceneObject(p):getTemplateObjectPath() == transport
+-- Theed / Coronet use an event on the vehicle. Core3 locks that object for
+-- the callback. The mounted driver is contained, not an outdoor pedestrian.
+local function schedule(p, index, run)
+    local id = SceneObject(p):getObjectID()
+    if readData(id .. ":foundryRun") == tonumber(run) then return end
+    writeData(id .. ":foundryRun", tonumber(run))
+    writeData(id .. ":foundryRoad", index)
+    createEvent(interval + (index-1)*20, "CoruscantFoundryTraffic", "moveTransport", p, run)
 end
 
-local function assign(index, road)
+local function assign(index, road, run)
     local key = prefix .. "road" .. index
     local p = getSceneObject(readData(key))
-    local rider = getSceneObject(readData(key .. ":driver"))
-    if vehicleAtPost(p) then
-        if onDuty(rider, driver, SceneObject(p):getObjectID()) then return end
-        if SceneObject(p):getSlottedObject("rider") then return end
+    if p and SceneObject(p):isVehicleObject() and SceneObject(p):getZoneName() == "coruscant" then
+        local seated = SceneObject(p):getSlottedObject("rider")
+        if seated then
+            if SceneObject(seated):getObjectID() == readData(key .. ":driver") then
+                schedule(p, index, run)
+            end
+            return
+        end
         SceneObject(p):destroyObjectFromWorld()
     end
+    local rider = getSceneObject(readData(key .. ":driver"))
     if onDuty(rider, driver, 0) then SceneObject(rider):destroyObjectFromWorld() end
     local dx, dy = road[2][1]-road[1][1], road[2][2]-road[1][2]
     local x, y = road[1][1]+dx*road.start, road[1][2]+dy*road.start
     local angle = heading(dx,dy)
     p = spawnSceneObject("coruscant", transport, x, 0, y, 0, angle)
     if not p then return end
-    rider = spawnMobile("coruscant", driver, 0, x, 0, y, math.deg(angle), 0)
+    rider = spawnMobile("coruscant", driver, 0, x+2, 0, y, math.deg(angle), 0)
+    if rider then
+        CreatureObject(rider):clearOptionBit(AIENABLED)
+        CreatureObject(rider):setCustomObjectName("Works Patrol Driver")
+        AiAgent(rider):addObjectFlag(AI_STATIONARY)
+        AiAgent(rider):clearPatrolPoints()
+        AiAgent(rider):clearCurrentPath()
+    end
     if not rider or not mountNpc(rider,p) then
         if rider then SceneObject(rider):destroyObjectFromWorld() end
         SceneObject(p):destroyObjectFromWorld()
         return
     end
-    CreatureObject(rider):clearOptionBit(AIENABLED)
-    CreatureObject(rider):setCustomObjectName("Works Patrol Driver")
     writeData(key, SceneObject(p):getObjectID())
     writeData(key .. ":driver", SceneObject(rider):getObjectID())
     writeData(key .. ":target", 2)
     writeData(key .. ":turn", 0)
+    schedule(p, index, run)
 end
 
-local function drive(index, road)
-    local key = prefix .. "road" .. index
-    local p = getSceneObject(readData(key))
-    if not vehicleAtPost(p) then return end
-    local vehicle = SceneObject(p)
-    if not onDuty(getSceneObject(readData(key .. ":driver")),driver,vehicle:getObjectID()) then return end
+local function drive(p, vehicle, key, road)
     local target = readData(key .. ":target")
     local goal, start = road[target], road[3-target]
     if not goal then return end
@@ -147,17 +158,18 @@ local function drive(index, road)
     local speed = math.min(road.speed, math.max(1.6,distance*.95))
     local fraction = math.min(1,speed*interval/1000/distance)
     local nx,ny = x+dx*fraction,y+dy*fraction
-    local ok,sx,sz,sy = canMoveVehiclePatrol(p,nx,0,ny,speed,interval)
+    local nz = getTerrainHeight(p,nx,ny)
+    local ok,sx,sz,sy = canMoveVehiclePatrol(p,nx,nz,ny,speed,interval)
     if not ok then
         -- Wait for temporary obstructions. Only accept native detours inside this lane.
-        if not sx or math.abs(sz) > .25 then return end
+        if not sx or math.abs(sz-nz) > .25 then return end
         local vx,vy = goal[1]-start[1],goal[2]-start[2]
         local cross = (sx-start[1])*vy-(sy-start[2])*vx
         if cross*cross > 1.44*(vx*vx+vy*vy) then return end
-        nx,ny = sx,sy
+        nx,nz,ny = sx,sz,sy
     end
-    vehicle:setDirectionalHeading(heading(goal[1]-start[1],goal[2]-start[2]))
-    vehicle:teleport(nx,0,ny,0)
+    vehicle:setDirectionalHeading(heading(nx-x,ny-y))
+    vehicle:teleport(nx,nz,ny,0)
 end
 
 local function active(run)
@@ -167,14 +179,20 @@ end
 function CoruscantFoundryTraffic:roster(_,run)
     if not active(run) then return end
     for _,spec in ipairs(walkers) do walk(spec) end
-    for i,road in ipairs(roads) do assign(i,road) end
+    for i,road in ipairs(roads) do assign(i,road,run) end
     createEvent(10000,self.screenplayName,"roster",nil,run)
 end
 
-function CoruscantFoundryTraffic:move(_,run)
-    if not active(run) then return end
-    for i,road in ipairs(roads) do drive(i,road) end
-    createEvent(interval,self.screenplayName,"move",nil,run)
+function CoruscantFoundryTraffic:moveTransport(p,run)
+    if not p or not active(run) then return end
+    local vehicle = SceneObject(p)
+    if vehicle:getZoneName() ~= "coruscant" then return end
+    local id = vehicle:getObjectID()
+    local index = readData(id .. ":foundryRoad")
+    local key = prefix .. "road" .. index
+    if not roads[index] or readData(key) ~= id then return end
+    drive(p,vehicle,key,roads[index])
+    createEvent(interval,self.screenplayName,"moveTransport",p,run)
 end
 
 function CoruscantFoundryTraffic:start()
@@ -182,5 +200,4 @@ function CoruscantFoundryTraffic:start()
     local run = readData(prefix .. "run")+1
     writeData(prefix .. "run",run)
     self:roster(nil,tostring(run))
-    self:move(nil,tostring(run))
 end
