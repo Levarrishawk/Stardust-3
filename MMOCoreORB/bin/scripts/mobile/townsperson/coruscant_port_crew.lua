@@ -26,3 +26,13 @@ role("interpreter", protocol_droid_3po, {"object/mobile/3po_protocol_droid.iff"}
 role("inspector", commoner, {"object/mobile/dressed_imperial_officer_f.iff"})
 role("factor", commoner, {"object/mobile/dressed_merchant_trainer_02.iff"})
 role("skipper", commoner, {"object/mobile/dressed_hiddendagger_pilot_f_01.iff"})
+
+role("shift_hand", commoner, {
+	"object/mobile/dressed_brigade_technician_human_female_01.iff",
+	"object/mobile/dressed_brigade_technician_human_male_01.iff",
+	"object/mobile/dressed_commoner_artisan_bith_male_01.iff",
+	"object/mobile/dressed_commoner_artisan_sullustan_male_01.iff",
+	"object/mobile/dressed_commoner_artisan_trandoshan_male_01.iff",
+	"object/mobile/dressed_kobola_miner_human_female_01.iff",
+	"object/mobile/dressed_kobola_miner_human_male_01.iff",
+}, true)
