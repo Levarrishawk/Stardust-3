@@ -146,4 +146,5 @@ includeFile("custom_content/static/structure/coruscant/starport_baggage_claim_02
 includeFile("custom_content/static/structure/coruscant/works_limerge.lua")
 includeFile("custom_content/static/structure/coruscant/works_industry.lua")
 includeFile("custom_content/static/structure/coruscant/works_foundry_services.lua")
+includeFile("custom_content/static/structure/coruscant/works_south_mesas.lua")
 includeFile("custom_content/static/structure/coruscant/works_breakers_yard.lua")
