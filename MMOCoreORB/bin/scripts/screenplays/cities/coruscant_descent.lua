@@ -1,4 +1,4 @@
--- The Descent. A single numbered run owns all seven buildings and their shared roster.
+-- The Descent. A single numbered run owns the seven main buildings, optional promenade and their shared roster.
 -- Only QA instance 01 is installed. Add matching city, Undercroft, Warrens, Ossuary, Refuge and Great Nest roots with future distribution copies.
 CoruscantDescent = ScreenPlay:new {
     screenplayName = "CoruscantDescent",
@@ -9,6 +9,7 @@ CoruscantDescent = ScreenPlay:new {
     ossuaries = { [1493990500] = 1494030500 },
     refuges = { [1493990500] = 1494040500 },
     nests = { [1493990500] = 1494050500 },
+    skies = { [1493990500] = 1494060500 },
     hoist = 1493973222,
     capacity = 8,
     idleSeconds = 15 * 60,
@@ -137,12 +138,12 @@ local guards = {
     {"south_pier", "crsc_sump_cthon", 3, -89, -36, "Cthon Echo Hunter"},
     {"south_pier", "crsc_sump_cthon", -2, -97, 38, "Cthon Echo Hunter"},
     {"south_pier", "crsc_sump_brute", -2.42, -104, 11, "Cthon Pier Warden"},
-    -- Passive occupants share the run cleanup list. No hostile checks in the Refuge.
+    -- Passive occupants share the run cleanup list. The coach stays sheltered from the outer walks.
     {"coach_home", "crsc_refuge_keeper", -3.13, -1.03, 4, "Veya, keeper of the last coach"},
     {"coach_home", "crsc_refuge_fitter", -6.57, -3.34, 88, "Noll, air fitter"},
     {"coach_home", "crsc_refuge_child", -3.14, -3.55, -89, "Iri"},
     {"coach_home", "crsc_refuge_unit", -5.98, -1.16, 23, "Pell, a patched astromech"},
-    -- The brood on the terraces stays protected in both endings.
+    -- The brood on the terraces stays protected during the fight.
     {"call_throat", "crsc_sump_cthon", -3, 36, 15, "Cthon Caller Guard"},
     {"call_throat", "crsc_sump_cthon", 4, 31, -27, "Cthon Caller Guard"},
     {"call_throat", "crsc_sump_cthon", -4, 21, 18, "Cthon Caller Guard"},
@@ -168,6 +169,154 @@ local guards = {
     {"great_cistern", "crsc_descent_traveler", 2.48, -56, 279, "a resting Cthon", 2.765, CROUCHED},
     {"great_cistern", "crsc_descent_traveler", 13.48, -60, 306, "a resting Cthon", 2.765, CROUCHED},
     {"great_cistern", "crsc_descent_straggler", 14.72, -59.54, -109, "a sleeping Cthon pup", 2.765, PRONE},
+    -- 3286. Scouts among the pumps, then separate packs at both intakes and the relay flanks.
+    {"pump_hall", "crsc_sump_cthon", -3, 21, 0, "Cthon Forager"},
+    {"pump_hall", "crsc_sump_cthon", 7.75, 18, 23, "Cthon Forager"},
+    {"pump_hall", "crsc_sump_cthon", -14, 6, -18, "Cthon Forager"},
+    {"pump_hall", "crsc_sump_cthon", 11.5, 4.25, 8, "Cthon Forager"},
+    {"pump_hall", "crsc_sump_cthon", -3, -15, -27, "Cthon Forager"},
+    {"pump_hall", "crsc_sump_brute", 2, -18, 14, "Cthon Pump Brute"},
+    {"pump_hall", "crsc_sump_cthon", 7.75, -16, 0, "Cthon Forager"},
+    {"west_intake", "crsc_sump_cthon", -30, 8, 50, "Cthon Nest Guard"},
+    {"west_intake", "crsc_sump_cthon", -39, 7.25, 73, "Cthon Nest Guard"},
+    {"west_intake", "crsc_sump_cthon", -34, -19, 32, "Cthon Nest Guard"},
+    {"west_intake", "crsc_sump_brute", -38.5, -23, 58, "Cthon Intake Brute"},
+    {"relay", "crsc_sump_cthon", -27.25, -38, 55, "Cthon Relay Guard"},
+    {"relay", "crsc_sump_cthon", -32, -44, 78, "Cthon Relay Guard"},
+    {"relay", "crsc_sump_cthon", -19, -43, 37, "Cthon Relay Guard"},
+    {"east_intake", "crsc_sump_cthon", 30, 8, -50, "Cthon Nest Guard"},
+    {"east_intake", "crsc_sump_cthon", 38.75, 7, -27, "Cthon Nest Guard"},
+    {"east_intake", "crsc_sump_cthon", 34, -19, -68, "Cthon Nest Guard"},
+    {"east_intake", "crsc_sump_brute", 38.5, -23, -42, "Cthon Intake Brute"},
+    {"relay", "crsc_sump_cthon", 27.25, -38, -55, "Cthon Relay Guard"},
+    {"relay", "crsc_sump_cthon", 32, -44, -32, "Cthon Relay Guard"},
+    {"relay", "crsc_sump_cthon", 19, -43, -73, "Cthon Relay Guard"},
+    -- 2117. Broken tramway, archive entrance and both ends of the platform.
+    {"viaduct", "crsc_sump_cthon", -2, 37, 0, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", 4, 34, 23, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", 7, 39, -18, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", -3, 13, 8, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_brute", 3, 9, -27, "Cthon Line Brute"},
+    {"viaduct", "crsc_sump_cthon", 6, 14, 14, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", -4, -9, 0, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", 6, -24, 23, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", -2, -37, -18, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", 4, -46, 8, "Cthon Track Hunter"},
+    {"viaduct", "crsc_sump_cthon", 6.5, -43.75, -27, "Cthon Track Hunter"},
+    {"exchange", "crsc_sump_cthon", -16, -62, 0, "Cthon Prowler"},
+    {"exchange", "crsc_sump_cthon", -15, -72, 23, "Cthon Prowler"},
+    {"exchange", "crsc_sump_cthon", -9, -74, -18, "Cthon Prowler"},
+    {"exchange", "crsc_sump_cthon", 7, -73, 8, "Cthon Prowler"},
+    {"exchange", "crsc_sump_brute", 14, -70, -27, "Cthon Line Brute"},
+    {"exchange", "crsc_sump_cthon", 13, -61, 14, "Cthon Prowler"},
+    {"lower_platform", "crsc_sump_cthon", -16, -88, 0, "Cthon Nest Guard"},
+    {"lower_platform", "crsc_sump_cthon", -8, -89, 23, "Cthon Nest Guard"},
+    {"lower_platform", "crsc_sump_cthon", 6, -87, -18, "Cthon Nest Guard"},
+    {"lower_platform", "crsc_sump_cthon", 14, -87, 8, "Cthon Nest Guard"},
+    {"lower_platform", "crsc_sump_cthon", -10, -99, -27, "Cthon Nest Guard"},
+    {"lower_platform", "crsc_sump_cthon", 11, -98, 14, "Cthon Nest Guard"},
+    -- 684. Stay on the survey ledge, clear of the migrating column on the sloped roof.
+    {"overlook", "crsc_sump_cthon", -18, 35, 90, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_cthon", -22, 41, 113, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_cthon", -26, 36, 72, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_brute", -37, 35, 98, "Cthon Ledge Brute"},
+    {"overlook", "crsc_sump_cthon", -40, 41, 63, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_cthon", 18.25, 36, -90, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_cthon", 22, 41, -67, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_cthon", 26, 36, -108, "Cthon Ledge Hunter"},
+    {"overlook", "crsc_sump_brute", 37, 35, -82, "Cthon Ledge Brute"},
+    {"overlook", "crsc_sump_cthon", 40, 41, -117, "Cthon Ledge Hunter"},
+    {"tuning_hall", "crsc_sump_fault", -53, 36, 45, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -60, 38, 68, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -64.5, 29, 27, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -69, 20.5, 53, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -56, 21, 18, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -67, 7, 59, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -56, -5, 45, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_sump_fault", -66, -9, 68, "Shorted Relay Tender"},
+    {"drain_lock", "crsc_sump_cthon", -58, -21, 0, "Cthon Drain Hunter"},
+    {"drain_lock", "crsc_sump_cthon", -68, -20, 23, "Cthon Drain Hunter"},
+    {"drain_lock", "crsc_sump_brute", -63, -24, -18, "Cthon Drain Brute"},
+    {"drain_lock", "crsc_sump_cthon", -56.75, -25, 8, "Cthon Drain Hunter"},
+    -- 117. Two collector packs and a den in the settling chamber. Leave the dry shelf alone.
+    {"collector", "crsc_sump_cthon", -3, 47, 0, "Cthon Wader"},
+    {"collector", "crsc_sump_cthon", 2.75, 45, 23, "Cthon Wader"},
+    {"collector", "crsc_sump_cthon", 0, 41, -18, "Cthon Wader"},
+    {"collector", "crsc_sump_cthon", -4, 21.5, 8, "Cthon Wader"},
+    {"collector", "crsc_sump_brute", 1.75, 18, -27, "Cthon Sluice Brute"},
+    {"collector", "crsc_sump_cthon", -1, 14, 14, "Cthon Wader"},
+    {"east_siphon", "crsc_sump_cthon", 17, 23, -90, "Agitated Cthon"},
+    {"east_siphon", "crsc_sump_cthon", 20, 27.75, -67, "Agitated Cthon"},
+    {"east_siphon", "crsc_sump_cthon", 32, 24.25, -108, "Agitated Cthon"},
+    {"east_siphon", "crsc_sump_brute", 39, 29, -82, "Cthon Siphon Brute"},
+    {"settling_chamber", "crsc_sump_cthon", -1.5, 1.5, -60, "Cthon Wader"},
+    {"settling_chamber", "crsc_sump_cthon", 2, -4, -37, "Cthon Wader"},
+    {"settling_chamber", "crsc_sump_brute", 9, 2, -78, "Cthon Sluice Brute"},
+    {"settling_chamber", "crsc_sump_cthon", 15, -5.25, -52, "Cthon Wader"},
+    {"settling_chamber", "crsc_sump_cthon", 20.25, 0, -87, "Cthon Wader"},
+    {"settling_chamber", "crsc_sump_cthon", 24, -5, -46, "Cthon Wader"},
+    {"spillway", "crsc_sump_cthon", 17, -18, 0, "Cthon Tunnel Guard"},
+    {"spillway", "crsc_sump_cthon", 23, -19, 23, "Cthon Tunnel Guard"},
+    {"spillway", "crsc_sump_cthon", 16, -28, -18, "Cthon Tunnel Guard"},
+    {"spillway", "crsc_sump_cthon", 23, -36, 8, "Cthon Tunnel Guard"},
+    {"spillway", "crsc_sump_cthon", 17.25, -43, -27, "Cthon Tunnel Guard"},
+    -- 27. Separated hunting parties along the curved spine, with a brute on the wide crown.
+    {"aqueduct", "crsc_sump_cthon", 2.68, 48, 0, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 4.21, 43, 23, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 5.87, 38, -18, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 10.34, 24, 8, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 11.64, 19, -27, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 12.69, 14, 14, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 13.89, 4, 0, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_brute", 14, 0, 23, "Cthon Arch Brute"},
+    {"aqueduct", "crsc_sump_cthon", 13.83, -5, -18, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 10.89, -22, 8, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 9.46, -27, -27, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 7.88, -32, 14, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 2.97, -47, 0, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 1.62, -52, 23, "Cthon Echo Hunter"},
+    {"aqueduct", "crsc_sump_cthon", 0.6, -57, -18, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_cthon", -8, -77.25, 0, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_cthon", 6, -78, 23, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_cthon", -10, -87.25, -18, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_brute", 9, -87.5, 8, "Cthon Pier Brute"},
+    {"south_pier", "crsc_sump_cthon", -8, -97.25, -27, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_cthon", 5.25, -94, 14, "Cthon Echo Hunter"},
+    {"south_pier", "crsc_sump_cthon", 7.25, -100.75, 0, "Cthon Echo Hunter"},
+    -- 5. Only the remote catwalks and fan machinery. Keep the coach, intercom and arrival clear.
+    {"air_trunk", "crsc_sump_cthon", -22, 5.5, 90, "Cthon Vent Creeper"},
+    {"air_trunk", "crsc_sump_cthon", -26, 6.2, 113, "Cthon Vent Creeper"},
+    {"air_trunk", "crsc_sump_cthon", -31, 4.8, 72, "Cthon Vent Creeper"},
+    {"air_trunk", "crsc_sump_cthon", 22, 5.5, -90, "Cthon Vent Creeper"},
+    {"air_trunk", "crsc_sump_cthon", 26, 6.2, -67, "Cthon Vent Creeper"},
+    {"air_trunk", "crsc_sump_cthon", 31, 4.8, -108, "Cthon Vent Creeper"},
+    {"return_fans", "crsc_sump_cthon", 41, 8, -90, "Cthon Vent Creeper"},
+    {"return_fans", "crsc_sump_brute", 45, 4, -67, "Cthon Fan Brute"},
+    {"return_fans", "crsc_sump_cthon", 49.25, 8.75, -108, "Cthon Vent Creeper"},
+    {"return_fans", "crsc_sump_cthon", 42, 2.75, -82, "Cthon Vent Creeper"},
+    -- 4. Relay sentries and two flanking groups below the terraces. Leave the sleeping brood untouched.
+    {"call_throat", "crsc_sump_cthon", -8, 34, 0, "Cthon Caller Guard"},
+    {"call_throat", "crsc_sump_cthon", 9, 36, 23, "Cthon Caller Guard"},
+    {"call_throat", "crsc_sump_cthon", -9, 26, -18, "Cthon Caller Guard"},
+    {"call_throat", "crsc_sump_cthon", 7, 25, 8, "Cthon Caller Guard"},
+    {"call_throat", "crsc_sump_brute", 9.25, 16.5, -27, "Cthon Throat Brute"},
+    {"call_throat", "crsc_sump_cthon", -7, 13, 14, "Cthon Caller Guard"},
+    {"great_cistern", "crsc_sump_cthon", -9, -3, 48, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", -15, -5, 71, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_brute", -12, -9, 30, "Cthon Nest Brute"},
+    {"great_cistern", "crsc_sump_cthon", -24, -13, 56, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", -21, -18, 21, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", -16, -18, 62, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", -9, -21, 48, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", -5, -17, 71, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 9, -3, -48, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 15, -5, -25, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_brute", 12, -9, -66, "Cthon Nest Brute"},
+    {"great_cistern", "crsc_sump_cthon", 24, -13, -40, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 21, -18, -75, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 16, -18, -34, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 9, -21, -48, "Cthon Brood Sentinel"},
+    {"great_cistern", "crsc_sump_cthon", 5, -17, -25, "Cthon Brood Sentinel"},
 }
 
 local function key(id, field) return "CoruscantDescent:" .. id .. ":" .. field end
@@ -178,9 +327,91 @@ local function ref(k)
     if id ~= 0 then return getSceneObject(id) end
 end
 
+-- The Forgotten Sky is optional. Only the first tram ride populates this copy.
+local skyRooms = {"sky_tram", "sky_arcade", "promenade", "west_orchard", "sky_turbines", "east_mooring", "sky_optics", "civic_rotunda"}
+local skyCells = {}
+for _, room in ipairs(skyRooms) do skyCells[room] = true end
+local skyControls = {
+    {"sky_tram", 0, 0.035, 129, 180, terminal, "Survey Tram", "Return to the Ossuary"},
+    {"sky_turbines", -119, 0.035, -62, 0, terminal, "West Turbine Governor", "Connect the west circuit"},
+    {"sky_optics", 119, 0.035, -62, 0, terminal, "East Lens Control", "Align the east circuit"},
+    {"promenade", 0, 0.035, -56, 0, terminal, "Canal Distribution Box", "Restore the canal circuit"},
+    {"promenade", 0, 0.035, 30, 0, terminal, "Celestial Promenade", "Run the sky projectors"},
+    {"civic_rotunda", 0, 0.035, -117, 0, terminal, "Municipal Archive", "Recover the Custodian records"},
+    {"sky_arcade", -5, 0.035, 85, 90, terminal, "Promenade Directory", "Read the maintenance diagram"},
+}
+local skyMobs = {
+    {"sky_arcade", "crsc_sump_cthon", -3, 95, 32, "Pale Cthon scavenger"},
+    {"sky_arcade", "crsc_sump_cthon", 4, 92, -22, "Pale Cthon scavenger"},
+    {"sky_arcade", "crsc_sump_cthon", -2, 79, 0, "Pale Cthon scavenger"},
+    {"sky_arcade", "crsc_sump_cthon", 3, 74, -30, "Pale Cthon scavenger"},
+    {"sky_arcade", "crsc_sky_attendant", -4, 69, 20, "Faulty promenade attendant"},
+    {"sky_arcade", "crsc_sky_attendant", 4, 68, -10, "Faulty promenade attendant"},
+    {"promenade", "crsc_sump_cthon", -14, 36, 0, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", -20, 38, 55, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", -25, 43, 20, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", -20, -11, 34, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", -26, -8, 0, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_crawler", -12, -38, 15, "Blind vault crawler"},
+    {"promenade", "crsc_sump_crawler", -18, -34, 20, "Blind vault crawler"},
+    {"promenade", "crsc_sump_crawler", -23, -44, 40, "Blind vault crawler"},
+    {"promenade", "crsc_sump_brute", -28, -16, 40, "Pale Cthon pack leader"},
+    {"promenade", "crsc_sump_cthon", 14, 36, 0, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", 20, 38, -55, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", 25, 43, -20, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", 20, -11, 34, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_cthon", 26, -8, 0, "Pale Cthon scavenger"},
+    {"promenade", "crsc_sump_crawler", 12, -38, -15, "Blind vault crawler"},
+    {"promenade", "crsc_sump_crawler", 18, -34, 20, "Blind vault crawler"},
+    {"promenade", "crsc_sump_crawler", 23, -44, -40, "Blind vault crawler"},
+    {"promenade", "crsc_sump_brute", 28, -16, -40, "Pale Cthon pack leader"},
+    {"promenade", "crsc_sky_attendant", -10, -52, 30, "Faulty promenade attendant"},
+    {"promenade", "crsc_sky_attendant", 9, -53, -30, "Faulty promenade attendant"},
+    {"promenade", "crsc_sky_attendant", 3, -59, 15, "Faulty promenade attendant"},
+    {"west_orchard", "crsc_sump_crawler", -68, 2, 70, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -73, -3, 110, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -80, -6, 75, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -87, 4, 116, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -96, -1, 100, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -103, -9, 0, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_crawler", -109, -14, 0, "Blind vault crawler"},
+    {"west_orchard", "crsc_sump_brute", -104, 3, 90, "Pale Cthon pack leader"},
+    {"sky_turbines", "crsc_sky_attendant", -113, -31, 11, "Faulty promenade attendant"},
+    {"sky_turbines", "crsc_sky_attendant", -111, -39, 20, "Faulty promenade attendant"},
+    {"sky_turbines", "crsc_sky_attendant", -125, -41, 68, "Faulty promenade attendant"},
+    {"sky_turbines", "crsc_sky_attendant", -126, -48, 11, "Faulty promenade attendant"},
+    {"sky_turbines", "crsc_sky_attendant", -112, -54, -18, "Faulty promenade attendant"},
+    {"sky_turbines", "crsc_sky_attendant", -116, -60, 0, "Faulty promenade attendant"},
+    {"east_mooring", "crsc_sump_cthon", 65, -3, -75, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 71, 2, -100, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 80, 1, -120, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 91, -4, -80, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 100, 4, -90, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 107, -6, -34, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_cthon", 104, -15, 0, "Pale Cthon scavenger"},
+    {"east_mooring", "crsc_sump_brute", 111, -11, 0, "Pale Cthon pack leader"},
+    {"sky_optics", "crsc_sky_attendant", 112, -34, -65, "Faulty promenade attendant"},
+    {"sky_optics", "crsc_sky_attendant", 116, -40, -15, "Faulty promenade attendant"},
+    {"sky_optics", "crsc_sky_attendant", 124, -35, -33, "Faulty promenade attendant"},
+    {"sky_optics", "crsc_sky_attendant", 126, -48, -40, "Faulty promenade attendant"},
+    {"sky_optics", "crsc_sky_attendant", 115, -52, 24, "Faulty promenade attendant"},
+    {"sky_optics", "crsc_sky_attendant", 122, -58, 0, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", -5, -78, 20, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", 6, -80, -20, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", -14, -88, 17, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", 14, -90, -20, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", 9, -104, -20, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_attendant", -8, -105, 15, "Faulty promenade attendant"},
+    {"civic_rotunda", "crsc_sky_custodian", 0, -99, 0, "The Custodian"},
+}
+
 local function named(id, name)
     local tag = id == D.hoist and "hoist" or "distribution"
-    if nestCells[name] then
+    if skyCells[name] then
+        id = D.skies[id]
+        if not id then return end
+        tag = "forgotten_sky"
+    elseif nestCells[name] then
         id = D.nests[id]
         if not id then return end
         tag = "great_nest"
@@ -224,7 +455,7 @@ end
 
 local function players(id)
     local result = {}
-    for _, room in ipairs(id == D.hoist and {"hoist"} or rooms) do
+    local function collect(room)
         local c = named(id, room)
         if c then
             local cell = SceneObject1(c) -- SceneObject is rebound for each occupant.
@@ -234,6 +465,8 @@ local function players(id)
             end
         end
     end
+    for _, room in ipairs(id == D.hoist and {"hoist"} or rooms) do collect(room) end
+    if D.skies[id] then for _, room in ipairs(skyRooms) do collect(room) end end
     return result
 end
 
@@ -243,6 +476,25 @@ local function permitted(id, p)
         if readData(key(id, "member" .. i)) == oid(p) then return true end
     end
     return false
+end
+
+local function godMode(p)
+    local ghost = CreatureObject(p):getPlayerObject()
+    return ghost ~= nil and PlayerObject(ghost):hasGodMode()
+end
+
+-- A QA ride is personal and lasts only for this run while god mode is active.
+-- Never set the party's objective flags just to let a tester ride a lift.
+local function qaActive(id, p)
+    local flag = key(id, "qaRide:" .. oid(p))
+    if readData(flag) ~= 1 then return false end
+    if godMode(p) then return true end
+    deleteData(flag)
+    return false
+end
+
+local function hasAccess(id, p, field)
+    return readData(key(id, field)) == 1 or qaActive(id, p)
 end
 
 local function roster(p)
@@ -331,7 +583,6 @@ local function climb(id, i, mob, cell, now)
 end
 
 local function migration(id, now)
-    if readData(key(id, "recovered")) ~= 1 then return end
     local started = readData(key(id, "crossing"))
     if started == 0 and (readData(key(id, "silenced")) == 1 or now < readData(key(id, "nextWave"))) then return end
     local room = named(id, "overlook")
@@ -339,7 +590,11 @@ local function migration(id, now)
     local cell, watching = SceneObject1(room), false
     for j = 0, cell:getContainerObjectsSize() - 1 do
         local p = cell:getContainerObject(j)
-        if p and SceneObject(p):isPlayerCreature() and permitted(id, p) then watching = true break end
+        if p and SceneObject(p):isPlayerCreature() and permitted(id, p)
+                and hasAccess(id, p, "recovered") then
+            watching = true
+            break
+        end
     end
     if not watching or (started > 0 and now - started >= 120) then
         if started > 0 then disperse(id) end
@@ -374,18 +629,63 @@ local function migration(id, now)
     end
 end
 
+local skyPath = "object/tangible/furniture/decorative/crsc_sky_"
+local function clearSky(id)
+    for i = 1, 3 do
+        remove(id, "screen" .. i)
+        deleteData(key(id, "circuit" .. i))
+    end
+    for i in ipairs(skyControls) do remove(id, "control" .. (#controls + i)) end
+    for i in ipairs(skyMobs) do remove(id, "skyMob" .. i) end
+    for _, field in ipairs({"skyOpen", "skyStart", "skyPhase", "custodianDown"}) do deleteData(key(id, field)) end
+end
+
+function D:skyFallen(mob)
+    if not mob then return 1 end
+    for _, id in ipairs(self.copies) do
+        if readData(key(id, "skyOpen")) == 1 and readData(key(id, "skyMob" .. #skyMobs)) == oid(mob) then
+            writeData(key(id, "custodianDown"), 1)
+            break
+        end
+    end
+    return 1
+end
+
+local function loadSky(id)
+    if readData(key(id, "skyOpen")) == 1 then return true end
+    for _, name in ipairs(skyRooms) do if not named(id, name) then return false end end
+    for i, spec in ipairs(skyControls) do
+        if not place(id, #controls + i, spec) then clearSky(id) return false end
+    end
+    for i, row in ipairs(skyMobs) do
+        local c = named(id, row[1])
+        if not c then clearSky(id) return false end
+        local mob = spawnMobile(zone, row[2], 0, row[3], .035, row[4], row[5], oid(c))
+        if not mob then clearSky(id) return false end
+        writeData(key(id, "skyMob" .. i), oid(mob))
+        if SceneObject(mob):getParentID() ~= oid(c) then clearSky(id) return false end
+        CreatureObject(mob):setCustomObjectName(row[6])
+        if row[2] == "crsc_sky_custodian" then createObserver(OBJECTDESTRUCTION, D.screenplayName, "skyFallen", mob) end
+    end
+    writeData(key(id, "skyOpen"), 1)
+    return true
+end
+
 local function reset(id)
     disperse(id)
     deleteData(key(id, "until"))
     for _, p in ipairs(players(id)) do surface(p) end
+    clearSky(id)
     for i in ipairs(controls) do remove(id, "control" .. i) end
     for i in ipairs(guards) do remove(id, "guard" .. i) end
     for i = 1, D.capacity do
+        local member = readData(key(id, "member" .. i))
+        if member ~= 0 then deleteData(key(id, "qaRide:" .. member)) end
         deleteData(key(id, "member" .. i))
         deleteData(key(id, "heard" .. i))
     end
     for _, field in ipairs({"last", "nest2", "nest3", "powered", "traced", "cleared", "recovered", "sample", "silenced", "decoded", "nextWave", "echo", "eastCut", "southCut", "outfall", "splice", "register", "knock", "airflow", "route4", "refuge",
-        "signal", "response", "battle", "fallen1", "fallen2", "complete"}) do deleteData(key(id, field)) end
+        "signal", "battle", "fallen1", "fallen2", "complete"}) do deleteData(key(id, field)) end
 end
 
 local function populate(id)
@@ -407,6 +707,16 @@ local function populate(id)
         end
         CreatureObject(mob):setCustomObjectName(row[6])
         writeData(key(id, "guard" .. i), oid(mob))
+        if row[2] == "crsc_nest_exile" or row[2] == "crsc_nest_protector" then
+            createObserver(OBJECTDESTRUCTION, D.screenplayName, "nestFallen", mob)
+        end
+        if row[2] == "crsc_nest_exile" then
+            -- Arm both callbacks before lifting spawn protection, including for a lethal opener.
+            createObserver(DEFENDERADDED, D.screenplayName, "nestEngaged", mob)
+            createObserver(DAMAGERECEIVED, D.screenplayName, "nestEngaged", mob)
+            CreatureObject(mob):setOptionsBitmask(AIENABLED)
+            CreatureObject(mob):setPvpStatusBitmask(ATTACKABLE)
+        end
     end
     return true
 end
@@ -421,7 +731,7 @@ end
 
 local function runFor(root)
     for _, id in ipairs(D.copies) do
-        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] then return id end
+        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] or root == D.skies[id] then return id end
     end
 end
 
@@ -435,6 +745,10 @@ local function identify(item)
     if not id then return end
     for i, spec in ipairs(controls) do
         if oid(item) == readData(key(id, "control" .. i)) then return id, i, spec end
+    end
+    for i, spec in ipairs(skyControls) do
+        local index = #controls + i
+        if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
     end
 end
 
@@ -575,7 +889,8 @@ local function lowerLine(id, p, down)
 end
 
 -- The South Drain is the last breathable stop. Match equipped templates, never inventory or item names.
-local function sealed(p)
+local function sealed(id, p)
+    if qaActive(id, p) then return true end
     local gear = SceneObject(p):getSlottedObject("eyes")
     if not gear then return false end
     local path = SceneObject(gear):getTemplateObjectPath()
@@ -584,7 +899,7 @@ local function sealed(p)
 end
 
 local function drainLift(id, p, down)
-    if down and not sealed(p) then
+    if down and not sealed(id, p) then
         return tell(p, "The lift will not open into that air. Equip a Death Watch rebreather or a sealed Mandalorian helmet.")
     end
     local c = named(id, down and "south_cage" or "drain_lock")
@@ -607,6 +922,119 @@ local function drainLift(id, p, down)
         tell(p, "The first caller is in the east siphon, off the main collector.")
     else
         tell(p, "Level 117. Keep your air seal on. Find the survey unit at the intersection of the flooded drains.")
+    end
+end
+
+local function skyGift(p, item)
+    local field = "skyGift_" .. item
+    if readScreenPlayData(p, D.screenplayName, field) == "1" then return true end
+    local bag = CreatureObject(p):getSlottedObject("inventory")
+    if not bag or SceneObject(bag):isContainerFullRecursive() then return false end
+    if not giveItem(bag, skyPath .. item .. ".iff", -1) then return false end
+    writeScreenPlayData(p, D.screenplayName, field, "1")
+    return true
+end
+
+local function skyAudience(id, message, award)
+    local c = named(id, "promenade")
+    if not c then return end
+    local cell = SceneObject1(c)
+    for i = 0, cell:getContainerObjectsSize() - 1 do
+        local p = cell:getContainerObject(i)
+        if p and SceneObject(p):isPlayerCreature() and permitted(id, p) then
+            tell(p, message)
+            if award and sealed(id, p) then
+                local ghost = CreatureObject(p):getPlayerObject()
+                if ghost and not PlayerObject(ghost):hasBadge(140) then PlayerObject(ghost):awardBadge(140) end
+                writeScreenPlayData(p, D.screenplayName, "sawSky", "1")
+                if not skyGift(p, "projector") then tell(p, "Make room and use the promenade console again to collect your miniature projector.") end
+            end
+        end
+    end
+end
+
+local function skyTick(id, now)
+    local start = readData(key(id, "skyStart"))
+    if start == 0 then return end
+    local elapsed = now - start
+    local phase = elapsed >= 30 and 5 or elapsed >= 27 and 4 or elapsed >= 24 and 3 or elapsed >= 14 and 2 or 1
+    if readData(key(id, "skyPhase")) == phase then return end
+    local c = named(id, "promenade")
+    local failed = not c
+    for i = 1, 3 do
+        local field = "screen" .. i
+        local path = skyPath .. (phase == 1 and "day" or "dusk") .. i .. ".iff"
+        local lit = phase <= 2 or (phase == 3 and i ~= 1) or (phase == 4 and i == 2)
+        local old = ref(key(id, field))
+        if old and (not lit or SceneObject(old):getTemplateObjectPath() ~= path) then
+            remove(id, field)
+            old = nil
+        end
+        if lit and not old and c then
+            local panel = spawnSceneObject(zone, path, 0, .035, 0, oid(c), 0)
+            if panel then writeData(key(id, field), oid(panel)) end
+            if not panel or SceneObject(panel):getParentID() ~= oid(c) then failed = true end
+        end
+    end
+    if failed or phase == 5 then
+        for i = 1, 3 do remove(id, "screen" .. i) end
+        deleteData(key(id, "skyStart"))
+        deleteData(key(id, "skyPhase"))
+        skyAudience(id, failed and "Projector fault. Try the console again." or "The last lens goes dark. The evening announcement plays to an empty avenue.", false)
+        return
+    end
+    writeData(key(id, "skyPhase"), phase)
+    if phase == 1 then skyAudience(id, "A hundred shutters open overhead. 'Good morning, citizens. Welcome to the Celestial Promenade.'", true)
+    elseif phase == 2 then skyAudience(id, "'End of second shift. Sunset will begin shortly.'", false)
+    elseif phase == 3 then skyAudience(id, "The western bank sputters out.", false)
+    else skyAudience(id, "A second bank fails. Only the central lens is still turning.", false) end
+end
+
+local function visitSky(id, index, p)
+    if not D.skies[id] or not permitted(id, p) or not hasAccess(id, p, "outfall") then return end
+    if not sealed(id, p) then return drainLift(id, p, false) end
+    if index == 0 then
+        if not loadSky(id) then return tell(p, "The survey tram is offline. The main aqueduct is still open.") end
+        local c = named(id, "sky_tram")
+        if not c then return end
+        travel(p, (oid(p) % 5 - 2) * .82, .035, 124, oid(c))
+        return tell(p, "The Forgotten Sky. Follow the arcade to the promenade. This tram returns to the Ossuary.")
+    end
+    if readData(key(id, "skyOpen")) ~= 1 then return end
+    if index == 1 then
+        local c = named(id, "old_sounding")
+        if not c then return surface(p) end
+        travel(p, -34.15, .035, -89 + (oid(p) % 5 - 2) * .68, oid(c))
+        return tell(p, "Level 27. The south pier leads to the last cage.")
+    elseif index == 7 then
+        return tell(p, "Municipal lighting. Cross the western orchard to the turbines and the eastern berths to the lenses. The third circuit is at the far end of the canal. Start the show on the first bridge.")
+    elseif index == 6 then
+        if readData(key(id, "custodianDown")) ~= 1 then return tell(p, "The Custodian still controls the archive.") end
+        if not skyGift(p, "record") or not skyGift(p, "column") then return tell(p, "Make room for the archive relics and use the archive again.") end
+        return tell(p, "Last council minutes. 'When the roof goes on, what do we tell the children?' A long silence. 'Tell them we kept the sky.'")
+    elseif index >= 2 and index <= 4 then
+        local flag = key(id, "circuit" .. (index - 1))
+        if readData(flag) == 1 then return tell(p, "This circuit is already online.") end
+        for i, row in ipairs(skyMobs) do
+            if row[1] == skyControls[index][1] and row[2] == "crsc_sky_attendant" then
+                local unit = ref(key(id, "skyMob" .. i))
+                if unit and not CreatureObject(unit):isDead() then return tell(p, "The local attendants keep tripping the breakers. Disable them first.") end
+            end
+        end
+        writeData(flag, 1)
+        local total = 0
+        for i = 1, 3 do total = total + readData(key(id, "circuit" .. i)) end
+        return broadcast(id, skyControls[index][7] .. " online. " .. total .. "/3 circuits restored." .. (total == 3 and " Gather on the promenade and activate the console on the first bridge." or ""))
+    elseif index == 5 then
+        if readScreenPlayData(p, D.screenplayName, "sawSky") == "1" and readScreenPlayData(p, D.screenplayName, "skyGift_projector") ~= "1" then
+            return tell(p, skyGift(p, "projector") and "You recover a miniature of the old projector." or "Make room for the miniature projector.")
+        end
+        if readData(key(id, "skyStart")) ~= 0 then return tell(p, "Projection in progress.") end
+        for i, title in ipairs({"west turbines beyond the orchard", "east optics beyond the landing platforms", "distribution box at the far end of the canal"}) do
+            if readData(key(id, "circuit" .. i)) == 0 then return tell(p, "Restore power at the " .. title .. ".") end
+        end
+        writeData(key(id, "skyStart"), os.time())
+        skyTick(id, os.time())
     end
 end
 
@@ -645,7 +1073,7 @@ local function refugeLift(id, p, down)
 end
 
 local function nestLift(id, p, down)
-    if not sealed(p) then return drainLift(id, p, false) end
+    if not sealed(id, p) then return drainLift(id, p, false) end
     local c = named(id, down and "nest_lock" or "deep_lock")
     if not c then
         if not down then return surface(p) end
@@ -660,20 +1088,60 @@ local function nestLift(id, p, down)
 end
 
 local defenders = {}
+local exileField
 for i, row in ipairs(guards) do
     if row[2] == "crsc_nest_exile" or row[2] == "crsc_nest_protector" then
         defenders[#defenders+1] = "guard" .. i
+        if row[2] == "crsc_nest_exile" then exileField = "guard" .. i end
     end
 end
 
-local function finishNest(id, answer)
+local function startNestBattle(id, p, engaged)
+    if readData(key(id, "battle")) ~= 0 or readData(key(id, "complete")) ~= 0 then return end
+    local pair = {}
+    for i, field in ipairs(defenders) do
+        local mob = ref(key(id, field))
+        if not mob or CreatureObject(mob):isDead() then return tell(p, "The link to the nest has failed.") end
+        pair[i] = mob
+    end
+    -- engageCombat can synchronously notify DEFENDERADDED on the terminal route.
+    writeData(key(id, "battle"), 1)
+    broadcast(id, "Sela rises. 'I left children behind once. I will never do that again.' The guardian moves to her side.")
+    for _, mob in ipairs(pair) do
+        AiAgent(mob):removeObjectFlag(AI_STATIONARY)
+        local actor = CreatureObject(mob)
+        actor:setPosture(UPRIGHT)
+        actor:setOptionsBitmask(AIENABLED)
+        actor:setPvpStatusBitmask(ATTACKABLE + AGGRESSIVE + ENEMY)
+        if mob ~= engaged then actor:engageCombat(p) end
+    end
+end
+
+function D:nestEngaged(mob, attacker)
+    if not mob or not attacker or not SceneObject(attacker):isCreatureObject() then return 0 end
+    local p = attacker
+    if not SceneObject(p):isPlayerCreature() then p = CreatureObject(p):getOwner() end
+    if not p or not SceneObject(p):isPlayerCreature() then return 0 end
+    for _, id in ipairs(self.copies) do
+        if readData(key(id, exileField)) == oid(mob) and permitted(id, p) and hasAccess(id, p, "refuge") then
+            startNestBattle(id, p, mob)
+            return 1
+        end
+    end
+    return 0
+end
+
+local function finishNest(id)
     if readData(key(id, "complete")) ~= 0 or readData(key(id, "until")) <= os.time() then return end
+    if readData(key(id, "fallen1")) ~= 1 or readData(key(id, "fallen2")) ~= 1 then return end
+    if readData(key(id, "signal")) ~= 1 then
+        return broadcast(id, "The defenders have fallen. Trace the transmission at the Freight Relay to find out how the Cthon reached the surface.")
+    end
     writeData(key(id, "complete"), 1)
-    local ending = answer and "Sela listens. A pup answers from the dry gallery. 'I thought there was nowhere left.' She disconnects the caller."
-        or "The last call dies with Sela and the guardian. The young huddle together. For the first time, nothing answers from above."
+    local ending = "The last call dies with Sela and the guardian. The young huddle together. For the first time, nothing answers from above."
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
-            writeScreenPlayData(member, D.screenplayName, "greatNest", answer and "answer" or "sever")
+            writeScreenPlayData(member, D.screenplayName, "greatNest", "sever")
             writeScreenPlayData(member, D.screenplayName, "complete", "1")
             tell(member, ending .. " The Descent complete. The migration has stopped. Keep exploring or take the Level 4 lift to the Sump.")
         end
@@ -688,7 +1156,7 @@ function D:nestFallen(mob)
             for i, field in ipairs(defenders) do
                 if readData(key(id, field)) == oid(mob) then
                     writeData(key(id, "fallen" .. i), 1)
-                    if readData(key(id, "fallen1")) == 1 and readData(key(id, "fallen2")) == 1 then finishNest(id, false) end
+                    finishNest(id)
                     return 1
                 end
             end
@@ -704,22 +1172,25 @@ local function listener(id, p)
     end
 end
 
-local function finale(id, index, p, answer)
-    if not permitted(id, p) or readData(key(id, "refuge")) ~= 1 then return surface(p) end
-    if not sealed(p) then return drainLift(id, p, false) end
+local function finale(id, index, p, returnToSump)
+    if not permitted(id, p) or not hasAccess(id, p, "refuge") then return surface(p) end
+    if not sealed(id, p) then return drainLift(id, p, false) end
     if index == 31 then
-        if answer and readData(key(id, "complete")) == 1 then return surface(p) end
+        if returnToSump and readData(key(id, "complete")) == 1 then return surface(p) end
         return nestLift(id, p, false)
     end
     if index == 33 then
-        writeData(key(id, "response"), 1)
         writeScreenPlayData(p, D.screenplayName, "dryGallery", "1")
-        return tell(p, "The new air from Veya's fans reaches a dry gallery below the coach. Three notes on the monitor. A pup answers. You patch the live feed through to the caller.")
+        return tell(p, "The new air from Veya's fans reaches a dry gallery below the coach. Three notes on the monitor. A pup answers. Its cries match the signal on the freight lines.")
     end
     if readData(key(id, "complete")) == 1 then return tell(p, "The line is quiet. The lift at the entrance can return you to the Sump.") end
     if index == 32 then
         if guarded(id, "call_throat") then return tell(p, "Clear the Cthon guarding the relay first.") end
         writeData(key(id, "signal"), 1)
+        if readData(key(id, "battle")) == 1 then
+            if readData(key(id, "fallen1")) == 1 and readData(key(id, "fallen2")) == 1 then return finishNest(id) end
+            return broadcast(id, "The signal led the Cthon up the freight lines. Defeat Sela and the guardian in the cistern.")
+        end
         return broadcast(id, "Three notes. A pause. The same three notes, played up every freight line to the Sump. Follow the wire across the cistern to the caller.")
     end
     if index ~= 34 then return end
@@ -738,30 +1209,11 @@ local function finale(id, index, p, answer)
         writeData(heard, 1)
         return tell(p, "Sela draws a pup close. 'I fled the Temple during Order 66. These creatures fed me. Now the water is rising. I played the pups' cries up the freight lines. The adults cleared a path to the surface. I knew what it would cost.'")
     end
-    if answer then
-        if readData(key(id, "response")) == 1 then return finishNest(id, true) end
-        return tell(p, "No return signal. Check the recording station off the passage.")
-    end
-    for _, field in ipairs(defenders) do
-        local mob = ref(key(id, field))
-        if not mob or CreatureObject(mob):isDead() then return tell(p, "The link to the nest has failed.") end
-    end
-    writeData(key(id, "battle"), 1)
-    broadcast(id, "Sela rises. 'I left children behind once. I will never do that again.' The guardian moves to her side.")
-    for _, field in ipairs(defenders) do
-        local mob = ref(key(id, field))
-        createObserver(OBJECTDESTRUCTION, D.screenplayName, "nestFallen", mob)
-        AiAgent(mob):removeObjectFlag(AI_STATIONARY)
-        local actor = CreatureObject(mob)
-        actor:setPosture(UPRIGHT)
-        actor:setOptionsBitmask(AIENABLED)
-        actor:setPvpStatusBitmask(ATTACKABLE + AGGRESSIVE + ENEMY)
-        actor:engageCombat(p)
-    end
+    startNestBattle(id, p)
 end
 
 local function shelter(id, index, p)
-    if readData(key(id, "register")) ~= 1 then return surface(p) end
+    if not hasAccess(id, p, "register") then return surface(p) end
     if index >= 31 then return finale(id, index, p, false) end
     if index == 26 then return refugeLift(id, p, false) end
     if index == 29 then
@@ -797,7 +1249,7 @@ local function shelter(id, index, p)
 end
 
 local function crossing(id, index, p)
-    if readData(key(id, "outfall")) ~= 1 then return surface(p) end
+    if not hasAccess(id, p, "outfall") then return surface(p) end
     if index >= 26 then return shelter(id, index, p) end
     if index == 22 then return stoneLift(id, p, false) end
     if index == 24 then
@@ -823,8 +1275,8 @@ local function crossing(id, index, p)
 end
 
 local function wade(id, index, p)
-    if readData(key(id, "decoded")) ~= 1 then return surface(p) end
-    if index == 16 or not sealed(p) then return drainLift(id, p, false) end
+    if not hasAccess(id, p, "decoded") then return surface(p) end
+    if index == 16 or not sealed(id, p) then return drainLift(id, p, false) end
     if index >= 22 then return crossing(id, index, p) end
     if index == 18 then
         writeScreenPlayData(p, D.screenplayName, "quietBend", "1")
@@ -861,7 +1313,7 @@ local function wade(id, index, p)
 end
 
 local function survey(id, index, p)
-    if readData(key(id, "recovered")) ~= 1 then return surface(p) end
+    if not hasAccess(id, p, "recovered") then return surface(p) end
     if index >= 16 then return wade(id, index, p) end
     if index == 11 then return lowerLine(id, p, false) end
     if index == 13 then
@@ -877,7 +1329,7 @@ local function survey(id, index, p)
     if readData(key(id, "sample")) ~= 1 then return tell(p, "Record a reference signal at the survey pickup first.") end
     if index == 14 then
         if readData(key(id, "silenced")) == 1 then return tell(p, "The incoming line runs to the South Drain.") end
-        if guarded(id, "tuning_hall") then return tell(p, "The relay tenders keep reconnecting the circuit. Disable all three.") end
+        if guarded(id, "tuning_hall") then return tell(p, "The relay tenders keep reconnecting the circuit. Disable the remaining tenders.") end
         writeData(key(id, "silenced"), 1)
         return broadcast(id, "The diaphragms fall silent. A weaker pulse keeps coming up through the drain. Trace it at the interlock beyond the hall.")
     end
@@ -893,7 +1345,7 @@ local function survey(id, index, p)
 end
 
 local function investigate(id, index, p)
-    if readData(key(id, "powered")) ~= 1 then return surface(p) end
+    if not hasAccess(id, p, "powered") then return surface(p) end
     if index >= 11 then return survey(id, index, p) end
     if index == 6 then return ride(id, p, false) end
     if index == 7 then
@@ -930,6 +1382,7 @@ end
 local function operate(id, index, spec, p)
     if index == 0 then return D:selectCopy(ref(key(id, "control0")), p) end
     if index == 1 or index == 5 or not permitted(id, p) then return surface(p) end
+    if index > #controls then return visitSky(id, index - #controls, p) end
     if index >= 6 then return investigate(id, index, p) end
     if index == 2 or index == 3 then
         if guarded(id, spec[1]) then return tell(p, "The Cthon are still guarding this nest.") end
@@ -958,11 +1411,24 @@ local function operate(id, index, spec, p)
 end
 
 CoruscantDescentMenu = {}
+-- Only the six registered down controls can issue a QA ride.
+local qaLifts = {
+    [4]  = {2117, ride},
+    [10] = {684, lowerLine},
+    [15] = {117, drainLift},
+    [21] = {27, stoneLift},
+    [25] = {5, refugeLift},
+    [30] = {4, nestLift},
+}
+
 function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
     if not canUse(item, p) then return end
     local id, index, spec = identify(item)
     if not spec then return end
     local label = spec[8]
+    if index == 24 and D.skies[id] and permitted(id, p) and hasAccess(id, p, "outfall") then
+        LuaObjectMenuResponse(menu):addRadialMenuItem(23, 3, "Take survey tram to the Forgotten Sky")
+    end
     if index == 4 and readData(key(id, "powered")) == 1 then label = "Descend to Level 2117" end
     if index == 10 and readData(key(id, "recovered")) == 1 then
         label = "Descend to Level 684"
@@ -987,19 +1453,28 @@ function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
         elseif readData(key(id, "battle")) == 1 then label = "Check the caller"
         elseif listener(id, p) and readData(listener(id, p)) == 1 then
             label = "Sever the call (combat)"
-            if readData(key(id, "response")) == 1 then
-                LuaObjectMenuResponse(menu):addRadialMenuItem(21, 3, "Play the live answer from the dry gallery")
-            end
         end
     end
     LuaObjectMenuResponse(menu):addRadialMenuItem(20, 3, label)
+    local lift = qaLifts[index]
+    if lift and permitted(id, p) and godMode(p) then
+        LuaObjectMenuResponse(menu):addRadialMenuItem(22, 3, "QA - Bypass to Level " .. lift[1])
+    end
 end
 
 function CoruscantDescentMenu:handleObjectMenuSelect(item, p, option)
-    if (option == 20 or option == 21) and canUse(item, p) then
+    if (option == 20 or option == 21 or option == 22 or option == 23) and canUse(item, p) then
         local id, index, spec = identify(item)
-        if option == 21 then
-            if (index == 31 or index == 34) and permitted(id, p) then finale(id, index, p, true) end
+        if option == 23 then
+            if index == 24 then visitSky(id, 0, p) end
+        elseif option == 22 then
+            local lift = qaLifts[index]
+            if lift and permitted(id, p) and godMode(p) then
+                writeData(key(id, "qaRide:" .. oid(p)), 1)
+                lift[2](id, p, true)
+            end
+        elseif option == 21 then
+            if index == 31 and permitted(id, p) then finale(id, index, p, true) end
             if index == 21 and permitted(id, p) and readData(key(id, "outfall")) == 1 then drainLift(id, p, false) end
             if index == 15 and permitted(id, p) and readData(key(id, "decoded")) == 1 then lowerLine(id, p, false) end
             if index == 10 and permitted(id, p) and readData(key(id, "recovered")) == 1 then ride(id, p, false) end
@@ -1010,8 +1485,8 @@ function CoruscantDescentMenu:handleObjectMenuSelect(item, p, option)
     return 0
 end
 
-local function unlocked(id, root)
-    if root == id then return true end
+local function unlocked(id, root, p)
+    if root == id or qaActive(id, p) then return true end
     if readData(key(id, "powered")) ~= 1 then return false end
     if root == D.cities[id] then return true end
     if readData(key(id, "recovered")) ~= 1 then return false end
@@ -1020,6 +1495,7 @@ local function unlocked(id, root)
     if root == D.warrens[id] then return true end
     if readData(key(id, "outfall")) ~= 1 then return false end
     if root == D.ossuaries[id] then return true end
+    if root == D.skies[id] then return readData(key(id, "skyOpen")) == 1 end
     if readData(key(id, "register")) ~= 1 then return false end
     return root == D.refuges[id] or (root == D.nests[id] and readData(key(id, "refuge")) == 1)
 end
@@ -1030,9 +1506,9 @@ function D:playerLoggedIn(p)
     if not root then return end
     local id = runFor(oid(root))
     if not id then return end
-    if not permitted(id, p) or not unlocked(id, oid(root)) then
+    if not permitted(id, p) or not unlocked(id, oid(root), p) then
         surface(p)
-    elseif (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id]) and not sealed(p) then
+    elseif (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id]) and not sealed(id, p) then
         drainLift(id, p, false)
     else
         writeData(key(id, "last"), os.time())
@@ -1050,8 +1526,8 @@ local function service(id, now)
     local present = false
     for _, p in ipairs(players(id)) do
         local root = SceneObject(p):getRootParent()
-        if permitted(id, p) and root and unlocked(id, oid(root)) then
-            if (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id]) and not sealed(p) then
+        if permitted(id, p) and root and unlocked(id, oid(root), p) then
+            if (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id]) and not sealed(id, p) then
                 drainLift(id, p, false)
                 tell(p, "Your air seal failed. Emergency lift to Level 684.")
             end
@@ -1077,7 +1553,10 @@ function D:pulse(_, run)
         for _, id in ipairs(self.copies) do service(id, now) end
         writeData(key(self.hoist, "service"), now + 10)
     end
-    for _, id in ipairs(self.copies) do migration(id, now) end
+    for _, id in ipairs(self.copies) do
+        migration(id, now)
+        if D.skies[id] then skyTick(id, now) end
+    end
     for _, p in ipairs(players(self.hoist)) do
         local request = key(oid(p), "request")
         local id = readData(request)
