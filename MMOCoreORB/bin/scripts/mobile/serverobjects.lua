@@ -54,6 +54,7 @@ includeFile("townsperson/imperial_palace_staff.lua")
 includeFile("townsperson/coruscant_port_crew.lua")
 includeFile("townsperson/coruscant_rows_residents.lua")
 includeFile("townsperson/coruscant_breaker_encounters.lua")
+includeFile("townsperson/coruscant_rows_gangs.lua")
 
 --Custom NPCs
 includeFile("custom_content/serverobjects.lua")
