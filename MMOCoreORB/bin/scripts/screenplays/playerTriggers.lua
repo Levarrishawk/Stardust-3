@@ -16,6 +16,9 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	if (MyyydrilCaverns ~= nil) then
 		MyyydrilCaverns:playerLoggedIn(pPlayer)
 	end
+	if (CoruscantDescent ~= nil) then
+		CoruscantDescent:playerLoggedIn(pPlayer)
+	end
 	for _, name in ipairs({"trandoBoshazZssik02ScreenPlay", "trandoSsiksikScreenPlay", "slaverGursanEntryQuestScreenPlay"}) do
 		if (_G[name] ~= nil) then _G[name]:playerLoggedIn(pPlayer) end
 	end

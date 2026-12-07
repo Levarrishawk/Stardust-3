@@ -56,6 +56,9 @@ includeFile("townsperson/coruscant_rows_residents.lua")
 includeFile("townsperson/coruscant_breaker_encounters.lua")
 includeFile("townsperson/coruscant_rows_gangs.lua")
 includeFile("townsperson/coruscant_sump.lua")
+includeFile("townsperson/coruscant_descent.lua")
+includeFile("townsperson/coruscant_refuge.lua")
+includeFile("townsperson/coruscant_nest.lua")
 
 --Custom NPCs
 includeFile("custom_content/serverobjects.lua")
