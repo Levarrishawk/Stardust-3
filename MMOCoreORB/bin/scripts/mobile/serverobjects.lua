@@ -52,6 +52,7 @@ includeFile("townsperson/naboo_parish.lua")
 includeFile("townsperson/compnor_arcology_staff.lua")
 includeFile("townsperson/imperial_palace_staff.lua")
 includeFile("townsperson/coruscant_port_crew.lua")
+includeFile("townsperson/coruscant_rows_residents.lua")
 includeFile("townsperson/coruscant_breaker_encounters.lua")
 
 --Custom NPCs
