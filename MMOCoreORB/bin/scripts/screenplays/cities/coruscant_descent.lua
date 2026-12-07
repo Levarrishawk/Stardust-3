@@ -227,7 +227,7 @@ local function players(id)
     for _, room in ipairs(id == D.hoist and {"hoist"} or rooms) do
         local c = named(id, room)
         if c then
-            local cell = SceneObject(c)
+            local cell = SceneObject1(c) -- SceneObject is rebound for each occupant.
             for j = 0, cell:getContainerObjectsSize() - 1 do
                 local p = cell:getContainerObject(j)
                 if p and SceneObject(p):isPlayerCreature() then result[#result+1] = p end
@@ -336,7 +336,7 @@ local function migration(id, now)
     if started == 0 and (readData(key(id, "silenced")) == 1 or now < readData(key(id, "nextWave"))) then return end
     local room = named(id, "overlook")
     if not room then return end
-    local cell, watching = SceneObject(room), false
+    local cell, watching = SceneObject1(room), false
     for j = 0, cell:getContainerObjectsSize() - 1 do
         local p = cell:getContainerObject(j)
         if p and SceneObject(p):isPlayerCreature() and permitted(id, p) then watching = true break end
@@ -413,7 +413,7 @@ end
 
 local function canUse(item, p)
     if not item or not p or not SceneObject(p):isPlayerCreature() then return false end
-    local player = SceneObject(p)
+    local player = SceneObject1(p) -- Keep the player bound while inspecting the item.
     return player:getZoneName() == zone and SceneObject(item):getZoneName() == zone
         and player:getParentID() == SceneObject(item):getParentID() and player:getDistanceTo(item) <= 6
         and not CreatureObject(p):isDead() and not CreatureObject(p):isIncapacitated()
