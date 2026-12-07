@@ -75,7 +75,15 @@ local posts = {
     { "walk4", "crsc_port_shift_hand", "Foundry Hand", 0, { { 3160.000, 2564.000 }, { 3160.000, 2636.000 } } },
     { "walk5", "crsc_port_arrival", "Resident", 90, { { 3250.000, 2763.000 }, { 3337.000, 2763.000 } } },
     { "walk6", "crsc_port_traveler", "Returning Worker", -180, { { 3464.000, 2690.000 }, { 3464.000, 2594.000 } } },
-    { "walk7", "crsc_port_astromech", "Parcel Droid", 45, { { 3183.000, 2480.000 }, { 3224.000, 2521.000 } } }
+    { "walk7", "crsc_port_astromech", "Parcel Droid", 45, { { 3183.000, 2480.000 }, { 3224.000, 2521.000 } } },
+    { "kitchenRun", "crsc_port_arrival", "Kitchen Volunteer", -180, { { 3147.000, 2750.000 }, { 3147.000, 2687.000 }, { 3147.000, 2670.000 }, { 3157.000, 2660.000 }, { 3157.000, 2641.000 }, { 3157.000, 2660.000 }, { 3147.000, 2670.000 }, { 3147.000, 2687.000 } } },
+    { "handcart", "crsc_port_astromech", "Clinic Supply Droid", -90, { { 3372.000, 2498.000 }, { 3325.000, 2498.000 }, { 3277.000, 2546.000 }, { 3325.000, 2498.000 } } },
+    { "lateBell", "crsc_port_shift_hand", "Late Shift Worker", -180, { { 3198.000, 2668.000 }, { 3198.000, 2624.000 }, { 3248.000, 2574.000 }, { 3198.000, 2624.000 } } },
+    { "exchangeRun", "crsc_port_traveler", "Market Porter", 90, { { 3380.000, 2583.000 }, { 3431.000, 2583.000 }, { 3463.000, 2583.000 }, { 3463.000, 2622.000 }, { 3463.000, 2583.000 }, { 3431.000, 2583.000 } } },
+    { "lanterns", "crsc_port_arrival", "Returning Resident", -135, { { 3317.000, 2612.000 }, { 3296.000, 2591.000 }, { 3281.000, 2572.000 }, { 3278.000, 2559.000 }, { 3257.000, 2544.000 }, { 3234.000, 2521.000 }, { 3257.000, 2544.000 }, { 3278.000, 2559.000 }, { 3281.000, 2572.000 }, { 3296.000, 2591.000 } } },
+    { "produceRun", "crsc_port_shift_hand", "Garden Hand", -90, { { 3309.000, 2453.000 }, { 3235.000, 2453.000 }, { 3217.000, 2488.000 }, { 3235.000, 2453.000 } } },
+    { "watch", "crsc_rows_retiree", "Former Millwright", -164, { { 3270.547, 2571.498 } } },
+    { "remember", "crsc_port_relative", "Visitor", -112, { { 3271.982, 2570.233 } } }
 }
 
 local function ensure(post)
@@ -123,14 +131,22 @@ end
 local exchanges = {
     { "buyer0", "Can you put two aside until payday?", "stall0", "Take them. I know where you live." },
     { "buyer4", "Will the patch show?", "stall4", "Only if you stand in good light." },
-    { "skip", "You missed a square!", "turn", "That one is the chasm. You have to jump it." },
+    { "skip", "That disc clipped the inner moon!", "turn", "It still landed in orbit. Count it." },
     { "retired", "Still wake up at first bell?", "mate", "Every morning. Then I roll over." },
     { "tenant", "Which lift goes to Thirty?", "keeper", "The middle one. Give the door a hand." },
     { "orderly", "How is the shoulder?", "patient", "It knows when the rain is coming." },
     { "late", "Anything left?", "cook", "I saved you the end of the loaf." },
     { "next", "Is it running clear yet?", "filling", "Give it another minute." },
     { "greens", "The lamps went out again.", "collect", "I can take the little ones for soup." },
-    { "apprentice", "How old is this one?", "teach", "I fitted its first set of wheels." }
+    { "apprentice", "How old is this one?", "teach", "I fitted its first set of wheels." },
+    { "buyer8", "Can you let the sleeves out again?", "stall8", "Last time. There is no more cloth in the seam." },
+    { "buyer2", "Did the seals hold this time?", "stall2", "All but one. That one was supper." },
+    { "buyer10", "Does it still pick up the upper levels?", "stall10", "Only when the lifts stop running." },
+    { "buyer12", "My little unit keeps coming back here.", "stall12", "I gave it a new wheel. It likes to show me." },
+    { "buyer6", "The needle sticks at zero.", "stall6", "So did mine. Then the air came back on." },
+    { "westt", "They moved another family into the rent office.", "weste", "Take them the spare kettle." },
+    { "eastt", "Does the kitchen still take ration chits?", "easte", "Bring a bowl. They stopped asking." },
+    { "watch", "That little lamp was his.", "remember", "I know. I change the cell every year." }
 }
 
 local function voices(now)
