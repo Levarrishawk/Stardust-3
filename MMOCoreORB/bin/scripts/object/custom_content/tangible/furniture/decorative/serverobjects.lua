@@ -133,3 +133,4 @@ includeFile("custom_content/tangible/furniture/decorative/umate_pocket_holo.lua"
 includeFile("custom_content/tangible/furniture/decorative/crsc_sky.lua")
 includeFile("custom_content/tangible/furniture/decorative/crsc_window_court.lua")
 includeFile("custom_content/tangible/furniture/decorative/crsc_line_six.lua")
+includeFile("custom_content/tangible/furniture/decorative/crsc_quay.lua")

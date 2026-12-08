@@ -1,4 +1,4 @@
--- The Descent. A single numbered run owns the seven main buildings, three optional branches and their shared roster.
+-- The Descent. A single numbered run owns the seven main buildings, four optional branches and their shared roster.
 -- Only QA instance 01 is installed. Add matching city, Undercroft, Warrens, Ossuary, Refuge and Great Nest roots with future distribution copies.
 CoruscantDescent = ScreenPlay:new {
     screenplayName = "CoruscantDescent",
@@ -12,6 +12,7 @@ CoruscantDescent = ScreenPlay:new {
     skies = { [1493990500] = 1494060500 },
     districts = { [1493990500] = 1494070500 },
     transits = { [1493990500] = 1494080500 },
+    markets = { [1493990500] = 1494090500 },
     hoist = 1493973222,
     capacity = 8,
     idleSeconds = 15 * 60,
@@ -551,9 +552,101 @@ local transitMobs = {
     {"dead_end", "crsc_sump_brute", 127, 0.035, -103, -90, "The Winder Matriarch"},
 }
 
+-- Optional Level 117 detour. Lantern Quay shares the roster and expiry of its parent run.
+local marketOffset = transitOffset + #transitControls
+local marketRooms = {"tow_landing", "lantern_quay", "net_ramp", "fish_hall", "rag_ramp", "cloth_hall", "kettle_row", "market_intake"}
+local marketCells = {}
+for _, room in ipairs(marketRooms) do marketCells[room] = true end
+local marketControls = {
+    {"tow_landing", 0, 2.435, 65, 180, terminal, "Market Towline", "Return to Quiet Bend"},
+    {"tow_landing", -4, 2.435, 47, 90, terminal, "Quay Ration Board", "Check the water allotment"},
+    {"fish_hall", -74, -0.265, -32, 0, terminal, "Refrigeration Manifold", "Recover a pressure regulator"},
+    {"fish_hall", -91, -0.265, 19, 90, terminal, "Cold Store Register", "Read the last sale"},
+    {"cloth_hall", 74, -0.265, -32, 0, terminal, "Sealed Stock Locker", "Recover a roll of filter cloth"},
+    {"market_intake", 0, 2.435, -111, 0, terminal, "Intake Drive", "Clear the intake and prime the line"},
+    {"cloth_hall", 91, -0.265, 18, -90, terminal, "Stallholder Recorder", "Listen to the saved message"},
+    {"kettle_row", 11, 2.435, -59, 0, terminal, "Communal Still", "Restart the still and collect a quay lantern"},
+    {"kettle_row", -18, 2.435, -47, 90, terminal, "Porters Towline", "Return to Quiet Bend"},
+}
+local marketMobs = {
+    {"tow_landing", "crsc_sump_scavenger", 2.6, 2.435, 63, -113, "Vek - Line Tender"},
+    {"lantern_quay", "crsc_sump_picker", -6, 2.435, 17, 177, "Quay Trader"},
+    {"lantern_quay", "crsc_sump_picker", 6, 2.435, -21, 7, "Quay Trader"},
+    {"lantern_quay", "crsc_sump_picker", 20, 2.435, 1, 181, "Quay Trader"},
+    {"lantern_quay", "crsc_sump_picker", -20, 2.435, -9, 157, "Quay Trader"},
+    {"lantern_quay", "crsc_sump_scavenger", -13, 2.435, 14, 92, "Water Carrier"},
+    {"lantern_quay", "crsc_sump_scavenger", 12, 2.435, -18, -86, "Water Carrier"},
+    {"lantern_quay", "crsc_sump_scavenger", -2, 2.435, -33, 179, "Water Carrier"},
+    {"lantern_quay", "crsc_sump_sanitation", 2, 2.435, 9, -21, "Quay Porter"},
+    {"net_ramp", "crsc_market_chuba", -48, 0.41, 13, 80, "Gutter Chuba"},
+    {"net_ramp", "crsc_market_chuba", -50, 0.0725, 17, 119, "Gutter Chuba"},
+    {"rag_ramp", "crsc_sump_crawler", 48, 0.41, 12, -80, "Silk Mite"},
+    {"rag_ramp", "crsc_sump_crawler", 50, 0.0725, 16, -109, "Silk Mite"},
+    {"fish_hall", "crsc_market_chuba", -57, -0.265, 16, 83, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -61, -0.265, 11, 65, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -68, -0.265, 15, 73, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -75, -0.265, 12, 71, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -79, -0.265, 16, 99, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -88, -0.265, 14, 86, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -73, -0.265, 7, 41, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -76, -0.265, 4, 10, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -72, -0.265, 0, 14, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -69, -0.265, -8, 2, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -76, -0.265, -11, 21, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -82, -0.265, -14, 47, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -88, -0.265, -11, 64, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -72, -0.265, -18, -16, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_chuba", -76, -0.265, -22, 22, "Gutter Chuba"},
+    {"fish_hall", "crsc_market_matron", -74, -0.265, -26, 0, "The Gutting Floor Matron"},
+    {"cloth_hall", "crsc_sump_cthon", 57, -0.265, 15, -71, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 61, -0.265, 11, -34, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 68, -0.265, 14, -72, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 75, -0.265, 18, -92, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 78, -0.265, 13, -84, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 88, -0.265, 12, -65, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 73, -0.265, 7, -13, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 72, -0.265, 2, -32, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 80, -0.265, 0, -44, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 82, -0.265, -5, -38, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 73, -0.265, -10, -2, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 76, -0.265, -13, -16, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 69, -0.265, -18, 17, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 78, -0.265, -21, -13, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_cthon", 73, -0.265, -24, 11, "Threadbare Cthon"},
+    {"cloth_hall", "crsc_sump_brute", 74, -0.265, -28, 0, "Rag Hall Broodkeeper"},
+    {"kettle_row", "crsc_sump_picker", 8, 2.435, -58, 80, "Nara - Still Keeper"},
+    {"kettle_row", "crsc_sump_scavenger", -10, 2.435, -54, -33, "Quay Resident"},
+    {"kettle_row", "crsc_sump_scavenger", -13, 2.435, -55, 47, "Quay Resident"},
+    {"kettle_row", "crsc_sump_scavenger", 13, 2.435, -54, -60, "Quay Resident"},
+    {"kettle_row", "crsc_sump_scavenger", 6, 2.435, -56, 140, "Quay Resident"},
+    {"kettle_row", "crsc_sump_scavenger", -6, 2.435, -61, 0, "Quay Resident"},
+    {"kettle_row", "crsc_sump_sanitation", -14, 2.435, -60, 27, "Ration Dispenser"},
+    {"market_intake", "crsc_sump_cthon", -4, 2.435, -78, 44, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 4, 2.435, -80, -24, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -7, 2.435, -83, 13, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 1, 2.435, -85, 11, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 8, 2.435, -90, -45, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -6, 2.435, -92, 22, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -1, 2.435, -95, 12, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 4, 2.435, -97, -17, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 21, 2.435, -94, -45, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -20, 2.435, -98, 30, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -9, 2.435, -102, 11, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 7, 2.435, -105, -33, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", 3, 2.435, -106, 5, "Intake Cthon"},
+    {"market_intake", "crsc_sump_cthon", -4, 2.435, -107, 0, "Intake Cthon"},
+    {"market_intake", "crsc_sump_brute", -7, 2.435, -99, 5, "Cthon Sluice Guard"},
+    {"market_intake", "crsc_sump_brute", 6, 2.435, -101, -20, "Cthon Sluice Guard"},
+    {"market_intake", "crsc_market_keeper", 0, 2.435, -106, 0, "The Throat of the Sluice"},
+}
+
 local function named(id, name)
     local tag = id == D.hoist and "hoist" or "distribution"
-    if transitCells[name] then
+    if marketCells[name] then
+        id = D.markets[id]
+        if not id then return end
+        tag = "drowned_market"
+    elseif transitCells[name] then
         id = D.transits[id]
         if not id then return end
         tag = "suspended_line"
@@ -622,6 +715,7 @@ local function players(id)
     for _, room in ipairs(id == D.hoist and {"hoist"} or rooms) do collect(room) end
     if D.districts[id] then for _, room in ipairs(districtRooms) do collect(room) end end
     if D.transits[id] then for _, room in ipairs(transitRooms) do collect(room) end end
+    if D.markets[id] then for _, room in ipairs(marketRooms) do collect(room) end end
     if D.skies[id] then for _, room in ipairs(skyRooms) do collect(room) end end
     return result
 end
@@ -880,6 +974,33 @@ local function loadTransit(id)
     return true
 end
 
+local function clearMarket(id)
+    for i in ipairs(marketControls) do remove(id, "control" .. (marketOffset + i)) end
+    for i in ipairs(marketMobs) do remove(id, "marketMob" .. i) end
+    remove(id, "marketBeacon")
+    for _, n in ipairs({3, 5, 6}) do deleteData(key(id, "marketStep" .. n)) end
+    deleteData(key(id, "marketOpen"))
+end
+
+local function loadMarket(id)
+    if readData(key(id, "marketOpen")) == 1 then return true end
+    for _, room in ipairs(marketRooms) do if not named(id, room) then return false end end
+    for i, spec in ipairs(marketControls) do
+        if not place(id, marketOffset + i, spec) then clearMarket(id) return false end
+    end
+    for i, row in ipairs(marketMobs) do
+        local c = named(id, row[1])
+        if not c then clearMarket(id) return false end
+        local mob = spawnMobile(zone, row[2], 0, row[3], row[4], row[5], row[6], oid(c))
+        if not mob then clearMarket(id) return false end
+        writeData(key(id, "marketMob" .. i), oid(mob))
+        if SceneObject(mob):getParentID() ~= oid(c) then clearMarket(id) return false end
+        CreatureObject(mob):setCustomObjectName(row[7])
+    end
+    writeData(key(id, "marketOpen"), 1)
+    return true
+end
+
 local function reset(id)
     disperse(id)
     deleteData(key(id, "until"))
@@ -887,6 +1008,7 @@ local function reset(id)
     clearSky(id)
     clearDistrict(id)
     clearTransit(id)
+    clearMarket(id)
     for i in ipairs(controls) do remove(id, "control" .. i) end
     for i in ipairs(guards) do remove(id, "guard" .. i) end
     for i = 1, D.capacity do
@@ -942,7 +1064,7 @@ end
 
 local function runFor(root)
     for _, id in ipairs(D.copies) do
-        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] or root == D.skies[id] or root == D.districts[id] or root == D.transits[id] then return id end
+        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] or root == D.skies[id] or root == D.districts[id] or root == D.transits[id] or root == D.markets[id] then return id end
     end
 end
 
@@ -967,6 +1089,10 @@ local function identify(item)
     end
     for i, spec in ipairs(transitControls) do
         local index = transitOffset + i
+        if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
+    end
+    for i, spec in ipairs(marketControls) do
+        local index = marketOffset + i
         if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
     end
 end
@@ -1763,9 +1889,102 @@ local function visitTransit(id, index, p)
     return tell(p, "Line Six secured. The return cradle is on the northwest corner of this platform.")
 end
 
+local marketSteps = {
+    [3] = {"crsc_market_matron", "A regulator from the fish hall. The needle still moves."},
+    [5] = {"crsc_sump_brute", "The inner wrap is dry. There is enough filter cloth here for months."},
+    [6] = {"crsc_market_keeper", "The intake wheel shudders. You hear water moving in the pipes back on Kettle Row."},
+}
+local function marketHint(id)
+    if ref(key(id, "marketBeacon")) then return "The still is running. Collect a lantern at the still on Kettle Row." end
+    local fish = readData(key(id, "marketStep3")) == 1
+    local cloth = readData(key(id, "marketStep5")) == 1
+    if not fish and not cloth then return "Take the west ramp for a regulator in the fish hall and the east ramp for filter cloth. Both stores are at the south ends of the halls." end
+    if not fish then return "Find the refrigeration manifold at the south end of the west fish hall." end
+    if not cloth then return "Find the sealed stock locker at the south end of the east cloth hall." end
+    if readData(key(id, "marketStep6")) == 0 then return "Go south through Kettle Row. Clear the intake beneath the great wheel and prime the line." end
+    return "Restart the communal still on the east side of Kettle Row."
+end
+
+local function marketTell(id, text)
+    for _, member in ipairs(players(id)) do
+        local root = SceneObject(member):getRootParent()
+        if root and oid(root) == D.markets[id] and permitted(id, member) then tell(member, text) end
+    end
+end
+
+local function visitMarket(id, index, p)
+    if not D.markets[id] or not permitted(id, p) or not hasAccess(id, p, "decoded") then return end
+    if not sealed(id, p) then return drainLift(id, p, false) end
+    if index == 0 then
+        if not loadMarket(id) then return tell(p, "The towline is slack. Try again from Quiet Bend.") end
+        local c = named(id, "tow_landing")
+        if not c then return end
+        travel(p, (oid(p) % 5 - 2) * .76, 2.435, 60, oid(c))
+        return tell(p, "Lantern Quay. Keep your mask on. The still supplies drinking water to forty families. " .. marketHint(id))
+    end
+    if readData(key(id, "marketOpen")) ~= 1 then return end
+    if index == 1 or index == 9 then
+        local c = named(id, "quiet_bend")
+        if not c then return surface(p) end
+        travel(p, -30, .035, 23.8 + (oid(p) % 5 - 2) * .68, oid(c))
+        return tell(p, "Quiet Bend. The field recorder is beside the towline.")
+    end
+    if index == 2 then
+        if ref(key(id, "marketBeacon")) then return tell(p, "Full measures today. Bring a clean vessel. " .. marketHint(id)) end
+        return tell(p, "One cup per household. The last line is scratched into the board. 'If you can fix a still, we can pay in light.' " .. marketHint(id))
+    end
+    if index == 4 then
+        return tell(p, "Last sale before the flood. Two silverfin, one string of lamp cells. Paid in full. A child's hand has added, 'We still owe them the fish.'")
+    end
+    if index == 7 then
+        return tell(p, "A woman's voice cuts through the static. 'We moved the whole row upstairs. Look for the blue light over the still. I'll leave a place for you.'")
+    end
+    if index == 6 or index == 8 then
+        if readData(key(id, "marketStep3")) == 0 or readData(key(id, "marketStep5")) == 0
+            or (index == 8 and readData(key(id, "marketStep6")) == 0) then return tell(p, marketHint(id)) end
+    end
+    local step = marketSteps[index]
+    if step then
+        if readData(key(id, "marketStep" .. index)) == 1 then return tell(p, marketHint(id)) end
+        for i, row in ipairs(marketMobs) do
+            if row[1] == marketControls[index][1] and row[2] == step[1] then
+                local mob = ref(key(id, "marketMob" .. i))
+                if mob and not CreatureObject(mob):isDead() then return tell(p, row[7] .. " is still guarding the equipment.") end
+            end
+        end
+        writeData(key(id, "marketStep" .. index), 1)
+        return marketTell(id, step[2] .. " " .. marketHint(id))
+    end
+    if index ~= 8 then return end
+    if not ref(key(id, "marketBeacon")) then
+        local c = named(id, "kettle_row")
+        if not c then return end
+        local beacon = spawnSceneObject(zone, "object/tangible/furniture/decorative/crsc_quay_beacon.iff", 11, 2.435, -64, oid(c), 0)
+        if not beacon or SceneObject(beacon):getParentID() ~= oid(c) then
+            if beacon then SceneObject(beacon):destroyObjectFromWorld() end
+            return tell(p, "The pilot light failed. Try the still again.")
+        end
+        writeData(key(id, "marketBeacon"), oid(beacon))
+        marketTell(id, "Blue light spills across Kettle Row. Nara pours out the first cup, rinses it and fills it again. 'That one is for the line tender.' Each of you can collect a lantern at the still.")
+    end
+    local ghost = CreatureObject(p):getPlayerObject()
+    if not ghost then return end
+    if not PlayerObject(ghost):hasBadge(143) then PlayerObject(ghost):awardBadge(143) end
+    if readScreenPlayData(p, D.screenplayName, "quayLantern") ~= "1" then
+        local bag = CreatureObject(p):getSlottedObject("inventory")
+        if not bag or SceneObject(bag):isContainerFullRecursive() or not giveItem(bag, "object/tangible/furniture/decorative/crsc_quay_lantern.iff", -1) then
+            return tell(p, "Make room in your inventory and use the winder again to collect the miniature market car.")
+        end
+        writeScreenPlayData(p, D.screenplayName, "quayLantern", "1")
+        tell(p, "Nara gives you a salvaged lantern from the old quay.")
+    end
+    return tell(p, "The still is running. The porters' towline in the northwest corner of Kettle Row leads to Quiet Bend.")
+end
+
 local function operate(id, index, spec, p)
     if index == 0 then return D:selectCopy(ref(key(id, "control0")), p) end
     if index == 1 or index == 5 or not permitted(id, p) then return surface(p) end
+    if index > marketOffset then return visitMarket(id, index - marketOffset, p) end
     if index > transitOffset then return visitTransit(id, index - transitOffset, p) end
     if index > districtOffset then return visitDistrict(id, index - districtOffset, p) end
     if index > #controls then return visitSky(id, index - #controls, p) end
@@ -1812,6 +2031,9 @@ function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
     local id, index, spec = identify(item)
     if not spec then return end
     local label = spec[8]
+    if index == 18 and D.markets[id] and permitted(id, p) and hasAccess(id, p, "decoded") then
+        LuaObjectMenuResponse(menu):addRadialMenuItem(26, 3, "Follow the towline to the Drowned Market")
+    end
     if index == 12 and D.transits[id] and permitted(id, p) and hasAccess(id, p, "recovered") then
         LuaObjectMenuResponse(menu):addRadialMenuItem(25, 3, "Take the cradle to the Suspended Transit Line")
     end
@@ -1855,9 +2077,11 @@ function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
 end
 
 function CoruscantDescentMenu:handleObjectMenuSelect(item, p, option)
-    if (option == 20 or option == 21 or option == 22 or option == 23 or option == 24 or option == 25) and canUse(item, p) then
+    if (option == 20 or option == 21 or option == 22 or option == 23 or option == 24 or option == 25 or option == 26) and canUse(item, p) then
         local id, index, spec = identify(item)
-        if option == 25 then
+        if option == 26 then
+            if index == 18 then visitMarket(id, 0, p) end
+        elseif option == 25 then
             if index == 12 then visitTransit(id, 0, p) end
         elseif option == 24 then
             if index == 7 then visitDistrict(id, 0, p) end
@@ -1891,6 +2115,7 @@ local function unlocked(id, root, p)
     if root == D.transits[id] then return readData(key(id, "transitOpen")) == 1 end
     if readData(key(id, "decoded")) ~= 1 then return false end
     if root == D.warrens[id] then return true end
+    if root == D.markets[id] then return readData(key(id, "marketOpen")) == 1 end
     if readData(key(id, "outfall")) ~= 1 then return false end
     if root == D.ossuaries[id] then return true end
     if root == D.skies[id] then return readData(key(id, "skyOpen")) == 1 end
@@ -1906,7 +2131,7 @@ function D:playerLoggedIn(p)
     if not id then return end
     if not permitted(id, p) or not unlocked(id, oid(root), p) then
         surface(p)
-    elseif (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id]) and not sealed(id, p) then
+    elseif (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id] or oid(root) == D.markets[id]) and not sealed(id, p) then
         drainLift(id, p, false)
     else
         writeData(key(id, "last"), os.time())
@@ -1925,7 +2150,7 @@ local function service(id, now)
     for _, p in ipairs(players(id)) do
         local root = SceneObject(p):getRootParent()
         if permitted(id, p) and root and unlocked(id, oid(root), p) then
-            if (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id]) and not sealed(id, p) then
+            if (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id] or oid(root) == D.markets[id]) and not sealed(id, p) then
                 drainLift(id, p, false)
                 tell(p, "Your air seal failed. Emergency lift to Level 684.")
             end
