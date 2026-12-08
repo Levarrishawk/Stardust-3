@@ -1,4 +1,4 @@
--- The Descent. A single numbered run owns the seven main buildings, optional promenade and their shared roster.
+-- The Descent. A single numbered run owns the seven main buildings, three optional branches and their shared roster.
 -- Only QA instance 01 is installed. Add matching city, Undercroft, Warrens, Ossuary, Refuge and Great Nest roots with future distribution copies.
 CoruscantDescent = ScreenPlay:new {
     screenplayName = "CoruscantDescent",
@@ -10,6 +10,8 @@ CoruscantDescent = ScreenPlay:new {
     refuges = { [1493990500] = 1494040500 },
     nests = { [1493990500] = 1494050500 },
     skies = { [1493990500] = 1494060500 },
+    districts = { [1493990500] = 1494070500 },
+    transits = { [1493990500] = 1494080500 },
     hoist = 1493973222,
     capacity = 8,
     idleSeconds = 15 * 60,
@@ -405,9 +407,161 @@ local skyMobs = {
     {"civic_rotunda", "crsc_sky_custodian", 0, -99, 0, "The Custodian"},
 }
 
+-- The gallery is part of the same run. Keep the city recorder usable even if this branch is offline.
+local districtOffset = #controls + #skyControls
+local districtRooms = {"rear_gallery", "window_court", "ration_shop", "parcel_lane", "east_block", "flat_12", "creche", "evac_station", "last_car"}
+local districtCells = {}
+for _, room in ipairs(districtRooms) do districtCells[room] = true end
+local districtControls = {
+    {"rear_gallery", 0, 0.035, 80, 180, terminal, "Gallery to Apartment 07", "Return to the Buried City"},
+    {"window_court", -7, 0.035, 48, 0, terminal, "Window Court Directory", "Locate evacuation records"},
+    {"ration_shop", -57, 0.035, 39, 180, terminal, "Supper Shop Till", "Read the last order"},
+    {"parcel_lane", -73, 0.035, -12, 90, terminal, "Unclaimed Parcels", "Scan the left luggage"},
+    {"flat_12", 84, 0.035, 28, -90, terminal, "Apartment 12 - Answering Unit", "Listen to the neighbor"},
+    {"creche", 51, 0.035, -26, 0, terminal, "Creche Attendance Pad", "Read the evacuation roll"},
+    {"evac_station", 0, 0.035, -84, 0, terminal, "Line Nine Dispatch", "Reconstruct the evacuation manifest"},
+    {"last_car", 16.7, 0.035, -95, -90, terminal, "Last Car - Conductor Log", "Play the recovered recording"},
+    {"last_car", -16.7, 0.035, -95, 90, terminal, "Crew Passage", "Return to Apartment 07"},
+}
+local districtMobs = {
+    {"window_court", "crsc_sump_cthon", -8, 28, 25, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -4, 24, 10, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -11, 23, 43, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 6, 18, -16, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 10, 14, -39, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 5, 12, 1, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -23, 14, 45, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -26, 10, 73, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -21, 9, 36, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 21, -6, -60, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 26, -8, -30, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 19, -9, -19, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -9, -29, 37, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", -6, -34, 0, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 2, -33, -20, "Window Court Stalker"},
+    {"window_court", "crsc_sump_cthon", 7, -31, -50, "Window Court Stalker"},
+    {"window_court", "crsc_sump_brute", -2, -37, 0, "Court Pack Leader"},
+    {"window_court", "crsc_sump_brute", 8, 9, -30, "Court Pack Leader"},
+    {"ration_shop", "crsc_sump_crawler", -52, 28, 90, "Pantry Scavenger"},
+    {"ration_shop", "crsc_sump_crawler", -55, 24, 71, "Pantry Scavenger"},
+    {"ration_shop", "crsc_sump_crawler", -55, 32, 123, "Pantry Scavenger"},
+    {"ration_shop", "crsc_sump_crawler", -67, 31, 90, "Pantry Scavenger"},
+    {"ration_shop", "crsc_sump_crawler", -65, 21, 40, "Pantry Scavenger"},
+    {"parcel_lane", "crsc_sump_cthon", -51, -9, 100, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -55, -5, 80, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -60, -11, 60, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -61, 1, 12, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -70, -15, 48, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -67, -19, 32, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_cthon", -73, -6, 78, "Parcel Lane Lurker"},
+    {"parcel_lane", "crsc_sump_brute", -69, -11, 57, "Parcel Lane Den Mother"},
+    {"east_block", "crsc_sump_cthon", 48, 26, -75, "Tenement Hunter"},
+    {"east_block", "crsc_sump_cthon", 51, 32, -86, "Tenement Hunter"},
+    {"east_block", "crsc_sump_cthon", 53, 25, -33, "Tenement Hunter"},
+    {"east_block", "crsc_sump_cthon", 57, 19, -42, "Tenement Hunter"},
+    {"east_block", "crsc_sump_cthon", 58, 35, -105, "Tenement Hunter"},
+    {"east_block", "crsc_sump_cthon", 61, 31, -69, "Tenement Hunter"},
+    {"creche", "crsc_sump_crawler", 45, -18, -18, "Wall Crawler"},
+    {"creche", "crsc_sump_crawler", 48, -20, 21, "Wall Crawler"},
+    {"creche", "crsc_sump_crawler", 55, -20, -26, "Wall Crawler"},
+    {"creche", "crsc_sump_crawler", 64, -16, -48, "Wall Crawler"},
+    {"creche", "crsc_sump_crawler", 64, 2, -130, "Wall Crawler"},
+    {"evac_station", "crsc_sump_cthon", -7, -58, 23, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", 3, -60, -22, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", 9, -58, -39, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", -12, -73, 32, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", -7, -77, 10, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", 7, -77, -10, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", 13, -73, -49, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", 3, -81, -20, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_cthon", -4, -81, 20, "Stranded Line Prowler"},
+    {"evac_station", "crsc_sump_brute", 0, -76, 0, "Matriarch of the Last Car"},
+}
+
+-- Optional survey cradle. Line Six shares the roster and expiry of its parent run.
+local transitOffset = districtOffset + #districtControls
+local transitRooms = {"cradle_dock", "west_drop", "hanging_car", "broken_spans", "haulage", "rescue_car", "dead_end"}
+local transitCells = {}
+for _, room in ipairs(transitRooms) do transitCells[room] = true end
+local transitControls = {
+    {"cradle_dock", -167, 0.035, 32, 90, terminal, "Survey Cradle", "Return to the Undercroft overlook"},
+    {"cradle_dock", -149, 0.035, 26, 0, terminal, "Line Six - Inspection Board", "Read the outstanding fault"},
+    {"west_drop", -82, -9.115, 13, 180, terminal, "West Brake Governor", "Set the west brake"},
+    {"hanging_car", -44, -11.965, 7.18, 180, terminal, "Conductor Intercom", "Play the last service call"},
+    {"broken_spans", 68, -2.586849, 38, 180, terminal, "North Spur - Catch Relay", "Engage the catch"},
+    {"haulage", 111, 0.035, 17, 180, terminal, "Traction Motor Controller", "Isolate the drive"},
+    {"rescue_car", 112.2, 0.035, -33, -90, terminal, "Rescue Car - Crew Recorder", "Play the return dispatch"},
+    {"dead_end", 135, 0.035, -103, -90, terminal, "Line Six - Emergency Winder", "Secure the line and light the signal"},
+    {"dead_end", 118, 0.035, -92, 180, terminal, "Return Cradle", "Return to the Undercroft overlook"},
+}
+local transitMobs = {
+    {"west_drop", "crsc_sump_cthon", -124, -2.815, 31, -85, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_cthon", -119, -3.565, 34, -110, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_cthon", -117, -3.865, 25, -20, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_cthon", -118, -3.715, 9, 8, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_cthon", -113, -4.465, 5, -43, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_cthon", -108, -5.215, 8, -74, "Suspension Stalker"},
+    {"west_drop", "crsc_sump_fault", -93, -7.465, 5, -90, "Seized Brake Tender"},
+    {"west_drop", "crsc_sump_fault", -90, -7.915, 9, -102, "Seized Brake Tender"},
+    {"west_drop", "crsc_sump_fault", -84, -8.815, 4, -79, "Seized Brake Tender"},
+    {"west_drop", "crsc_sump_fault", -81, -9.265, 9, -107, "Seized Brake Tender"},
+    {"west_drop", "crsc_sump_fault", -78, -9.715, 6, -82, "Seized Brake Tender"},
+    {"hanging_car", "crsc_sump_crawler", -55, -11.965, 5, -70, "Carriage Crawler"},
+    {"hanging_car", "crsc_sump_crawler", -52, -11.965, 7, -100, "Carriage Crawler"},
+    {"hanging_car", "crsc_sump_crawler", -47, -11.965, 6, -95, "Carriage Crawler"},
+    {"hanging_car", "crsc_sump_crawler", -36, -11.965, 7, -101, "Carriage Crawler"},
+    {"hanging_car", "crsc_sump_crawler", -32, -11.965, 5, -70, "Carriage Crawler"},
+    {"broken_spans", "crsc_sump_cthon", -10, -10.452395, 7, -97, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", -8, -10.250714, 2, -59, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", -10, -10.452395, -11, -3, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", -8, -10.250714, -17, 25, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 9, -8.536429, -29, -76, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 15, -7.931387, -27, -118, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 25, -6.922983, -32, -54, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 32, -6.217101, -27, -90, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 36, -5.813739, -30, -76, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 53, -4.099454, -28, -87, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 68, -2.586849, -17, 180, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_cthon", 69, -2.486008, -13, -143, "Gantry Stalker"},
+    {"broken_spans", "crsc_sump_brute", 32, -6.217101, -32, -65, "Broken Span Patriarch"},
+    {"broken_spans", "crsc_sump_fault", 68, -2.586849, 28, 180, "Seized Catch Tender"},
+    {"broken_spans", "crsc_sump_fault", 63, -3.09105, 33, 143, "Seized Catch Tender"},
+    {"broken_spans", "crsc_sump_fault", 72, -2.183487, 34, -126, "Seized Catch Tender"},
+    {"broken_spans", "crsc_sump_fault", 68, -2.586849, 35, 173, "Seized Catch Tender"},
+    {"haulage", "crsc_sump_fault", 103, 0.035, 4, -78, "Runaway Motor Tender"},
+    {"haulage", "crsc_sump_fault", 105, 0.035, 10, -115, "Runaway Motor Tender"},
+    {"haulage", "crsc_sump_fault", 109, 0.035, 3, -81, "Runaway Motor Tender"},
+    {"haulage", "crsc_sump_fault", 113, 0.035, 7, -92, "Runaway Motor Tender"},
+    {"haulage", "crsc_sump_fault", 118, 0.035, 10, -105, "Runaway Motor Tender"},
+    {"haulage", "crsc_sump_fault", 116, 0.035, -4, -65, "Runaway Motor Tender"},
+    {"rescue_car", "crsc_sump_crawler", 110, 0.035, -23, 20, "Conduit Crawler"},
+    {"rescue_car", "crsc_sump_crawler", 112, 0.035, -28, -19, "Conduit Crawler"},
+    {"rescue_car", "crsc_sump_crawler", 111, 0.035, -37, -5, "Conduit Crawler"},
+    {"rescue_car", "crsc_sump_crawler", 110, 0.035, -43, 18, "Conduit Crawler"},
+    {"dead_end", "crsc_sump_cthon", 110, 0.035, -66, 20, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 103, 0.035, -68, 68, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 92, 0.035, -71, 31, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 91, 0.035, -88, 10, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 96, 0.035, -100, -15, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 101, 0.035, -102, -78, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 119, 0.035, -99, -115, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 122, 0.035, -107, -58, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 129, 0.035, -97, -114, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_cthon", 130, 0.035, -110, -46, "Cable Nest Hunter"},
+    {"dead_end", "crsc_sump_brute", 127, 0.035, -103, -90, "The Winder Matriarch"},
+}
+
 local function named(id, name)
     local tag = id == D.hoist and "hoist" or "distribution"
-    if skyCells[name] then
+    if transitCells[name] then
+        id = D.transits[id]
+        if not id then return end
+        tag = "suspended_line"
+    elseif districtCells[name] then
+        id = D.districts[id]
+        if not id then return end
+        tag = "residential_district"
+    elseif skyCells[name] then
         id = D.skies[id]
         if not id then return end
         tag = "forgotten_sky"
@@ -466,6 +620,8 @@ local function players(id)
         end
     end
     for _, room in ipairs(id == D.hoist and {"hoist"} or rooms) do collect(room) end
+    if D.districts[id] then for _, room in ipairs(districtRooms) do collect(room) end end
+    if D.transits[id] then for _, room in ipairs(transitRooms) do collect(room) end end
     if D.skies[id] then for _, room in ipairs(skyRooms) do collect(room) end end
     return result
 end
@@ -671,11 +827,66 @@ local function loadSky(id)
     return true
 end
 
+local function clearDistrict(id)
+    for i in ipairs(districtControls) do remove(id, "control" .. (districtOffset + i)) end
+    for i in ipairs(districtMobs) do remove(id, "courtMob" .. i) end
+    for n = 3, 7 do deleteData(key(id, "courtLog" .. n)) end
+    deleteData(key(id, "districtOpen"))
+end
+
+local function loadDistrict(id)
+    if readData(key(id, "districtOpen")) == 1 then return true end
+    for _, room in ipairs(districtRooms) do if not named(id, room) then return false end end
+    for i, spec in ipairs(districtControls) do
+        if not place(id, districtOffset + i, spec) then clearDistrict(id) return false end
+    end
+    for i, row in ipairs(districtMobs) do
+        local c = named(id, row[1])
+        if not c then clearDistrict(id) return false end
+        local mob = spawnMobile(zone, row[2], 0, row[3], .035, row[4], row[5], oid(c))
+        if not mob then clearDistrict(id) return false end
+        writeData(key(id, "courtMob" .. i), oid(mob))
+        if SceneObject(mob):getParentID() ~= oid(c) then clearDistrict(id) return false end
+        CreatureObject(mob):setCustomObjectName(row[6])
+    end
+    writeData(key(id, "districtOpen"), 1)
+    return true
+end
+
+local function clearTransit(id)
+    for i in ipairs(transitControls) do remove(id, "control" .. (transitOffset + i)) end
+    for i in ipairs(transitMobs) do remove(id, "transitMob" .. i) end
+    remove(id, "transitBeacon")
+    for _, n in ipairs({3, 5, 6}) do deleteData(key(id, "transitStep" .. n)) end
+    deleteData(key(id, "transitOpen"))
+end
+
+local function loadTransit(id)
+    if readData(key(id, "transitOpen")) == 1 then return true end
+    for _, room in ipairs(transitRooms) do if not named(id, room) then return false end end
+    for i, spec in ipairs(transitControls) do
+        if not place(id, transitOffset + i, spec) then clearTransit(id) return false end
+    end
+    for i, row in ipairs(transitMobs) do
+        local c = named(id, row[1])
+        if not c then clearTransit(id) return false end
+        local mob = spawnMobile(zone, row[2], 0, row[3], row[4], row[5], row[6], oid(c))
+        if not mob then clearTransit(id) return false end
+        writeData(key(id, "transitMob" .. i), oid(mob))
+        if SceneObject(mob):getParentID() ~= oid(c) then clearTransit(id) return false end
+        CreatureObject(mob):setCustomObjectName(row[7])
+    end
+    writeData(key(id, "transitOpen"), 1)
+    return true
+end
+
 local function reset(id)
     disperse(id)
     deleteData(key(id, "until"))
     for _, p in ipairs(players(id)) do surface(p) end
     clearSky(id)
+    clearDistrict(id)
+    clearTransit(id)
     for i in ipairs(controls) do remove(id, "control" .. i) end
     for i in ipairs(guards) do remove(id, "guard" .. i) end
     for i = 1, D.capacity do
@@ -731,7 +942,7 @@ end
 
 local function runFor(root)
     for _, id in ipairs(D.copies) do
-        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] or root == D.skies[id] then return id end
+        if root == id or root == D.cities[id] or root == D.depths[id] or root == D.warrens[id] or root == D.ossuaries[id] or root == D.refuges[id] or root == D.nests[id] or root == D.skies[id] or root == D.districts[id] or root == D.transits[id] then return id end
     end
 end
 
@@ -748,6 +959,14 @@ local function identify(item)
     end
     for i, spec in ipairs(skyControls) do
         local index = #controls + i
+        if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
+    end
+    for i, spec in ipairs(districtControls) do
+        local index = districtOffset + i
+        if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
+    end
+    for i, spec in ipairs(transitControls) do
+        local index = transitOffset + i
         if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
     end
 end
@@ -1379,9 +1598,176 @@ local function investigate(id, index, p)
     end
 end
 
+local courtRecord = {
+    [3] = {"the supper shop on the west side", "Last order, Apartment 07. Two hot suppers. Venn returned for eighteen more. The cook took a promise in place of credits."},
+    [4] = {"the parcel lockers behind the shop", "Eighteen school satchels checked in by Venn. One parcel went out. Venn's window lamp, delivered to Apartment 12."},
+    [5] = {"Apartment 12 through the east lobby", "A neighbor whispers. 'Venn, I put your lamp in the window like you asked. Three short flashes. I can see him slowing down.'"},
+    [6] = {"the creche beside the east lobby", "Evacuation roll. Eighteen children remain after the final departure. Someone has added a line by hand. 'Walk them to the platform in pairs. Bring their coats.'"},
+}
+
+local function courtStatus(id, p)
+    local missing = {}
+    for i = 3, 6 do
+        if readData(key(id, "courtLog" .. i)) == 0 then missing[#missing+1] = courtRecord[i][1] end
+    end
+    if #missing > 0 then
+        return tell(p, "Window Court. " .. (4 - #missing) .. "/4 records found. Check " .. table.concat(missing, ", ") .. ".")
+    end
+    if readData(key(id, "courtLog7")) == 0 then return tell(p, "All four records recovered. Use Line Nine Dispatch at the far end of the court.") end
+    return tell(p, "Board the last car. The conductor log is at the east end. The west passage returns to Apartment 07.")
+end
+
+local function visitDistrict(id, index, p)
+    if not D.districts[id] or not permitted(id, p) or not hasAccess(id, p, "powered") then return end
+    if index == 0 then
+        if not loadDistrict(id) then return tell(p, "The rear gallery is sealed. The lower line is still open.") end
+        local c = named(id, "rear_gallery")
+        if not c then return end
+        travel(p, (oid(p) % 5 - 2) * .82, .035, 75, oid(c))
+        tell(p, "The Forgotten Residential District. The last tram left eighteen children behind. Find out where they went. This gallery returns to Apartment 07.")
+        return courtStatus(id, p)
+    end
+    if readData(key(id, "districtOpen")) ~= 1 then return end
+    if index == 1 or index == 9 then
+        local c = named(id, "flat_07")
+        if not c then return surface(p) end
+        travel(p, -23.4, .035, 19 + (oid(p) % 5 - 2) * .63, oid(c))
+        return tell(p, "Apartment 07. The exchange and lower line lie beyond the viaduct.")
+    end
+    if index == 2 then return courtStatus(id, p) end
+    if index == 8 then
+        if readData(key(id, "courtLog7")) ~= 1 then return courtStatus(id, p) end
+        tell(p, "The voice from Apartment 07. 'I saw our window, Venn. Three flashes. Came back on the maintenance rail.' A child interrupts. 'You missed one!' Then Venn laughs. 'Count the driver, love. Twenty.'")
+        local ghost = CreatureObject(p):getPlayerObject()
+        if not ghost then return end
+        if not PlayerObject(ghost):hasBadge(141) then PlayerObject(ghost):awardBadge(141) end
+        if readScreenPlayData(p, D.screenplayName, "courtDish") ~= "1" then
+            local bag = CreatureObject(p):getSlottedObject("inventory")
+            if not bag or SceneObject(bag):isContainerFullRecursive() or not giveItem(bag, "object/tangible/furniture/decorative/crsc_window_court_dish.iff", -1) then
+                return tell(p, "Make room in your inventory and replay the log to recover Venn's supper bowl.")
+            end
+            writeScreenPlayData(p, D.screenplayName, "courtDish", "1")
+            tell(p, "You recover Venn's supper bowl. The crew passage at the other end of the car leads back to Apartment 07.")
+        end
+        return
+    end
+    if index == 7 then
+        for i = 3, 6 do if readData(key(id, "courtLog" .. i)) == 0 then return courtStatus(id, p) end end
+    end
+    local field = key(id, "courtLog" .. index)
+    local line = index == 7 and "Dispatch corrected. An unscheduled car reached the upper shelter. Nineteen passengers and one driver, all accounted for. The conductor log is still in the car." or courtRecord[index][2]
+    if readData(field) == 1 then
+        tell(p, line)
+    else
+        for i, row in ipairs(districtMobs) do
+            if row[1] == districtControls[index][1] then
+                local mob = ref(key(id, "courtMob" .. i))
+                if mob and not CreatureObject(mob):isDead() then return tell(p, "Clear the " .. row[6] .. " from this area before using the terminal.") end
+            end
+        end
+        writeData(field, 1)
+        for _, member in ipairs(players(id)) do
+            local root = SceneObject(member):getRootParent()
+            if root and oid(root) == D.districts[id] and permitted(id, member) then
+                tell(member, line)
+                courtStatus(id, member)
+            end
+        end
+        return
+    end
+    return courtStatus(id, p)
+end
+
+local transitSteps = {
+    [3] = {"Set the west brake on the descent before Car One.", "West brake set. The carriage stops slipping."},
+    [5] = {"Beyond Car One, take the south bypass around the break. Follow the north spur to the catch relay.", "North catch engaged. The far end of the broken span is holding."},
+    [6] = {"Isolate the traction motor inside the east haulage tower.", "Drive isolated. The counterweight is still pulling on the last car."},
+}
+local function transitHint(id)
+    for _, n in ipairs({3, 5, 6}) do
+        if readData(key(id, "transitStep" .. n)) == 0 then return transitSteps[n][1] end
+    end
+    return "Cross Car Two to the end of the line. Secure the emergency winder beside the great wheel."
+end
+
+local function transitTell(id, text)
+    for _, member in ipairs(players(id)) do
+        local root = SceneObject(member):getRootParent()
+        if root and oid(root) == D.transits[id] and permitted(id, member) then tell(member, text) end
+    end
+end
+
+local function visitTransit(id, index, p)
+    if not D.transits[id] or not permitted(id, p) or not hasAccess(id, p, "recovered") then return end
+    if index == 0 then
+        if not loadTransit(id) then return tell(p, "The survey cradle is offline. The overlook is still open.") end
+        local c = named(id, "cradle_dock")
+        if not c then return end
+        travel(p, -162, .035, 32 + (oid(p) % 5 - 2) * .76, oid(c))
+        return tell(p, "Line Six. The automatic drive keeps trying to haul a broken train. This cradle returns to the overlook. " .. transitHint(id))
+    end
+    if readData(key(id, "transitOpen")) ~= 1 then return end
+    if index == 1 or index == 9 then
+        local c = named(id, "overlook")
+        if not c then return surface(p) end
+        travel(p, -3 + (oid(p) % 5 - 2) * .76, .035, 35.25, oid(c))
+        return tell(p, "Undercroft overlook. The Survey Pickup is beside the rail.")
+    end
+    if index == 2 then return tell(p, "Line Six inspection order, overdue. " .. transitHint(id)) end
+    if index == 4 then
+        return tell(p, "Conductor's channel. 'The south walk held. We got all the passengers across. Now get someone onto the north spur before that catch tears out.'")
+    end
+    if index == 7 then
+        return tell(p, "Rescue crew. 'That tapping you hear after every pull? There are people below us. Every time this thing drops another metre, they knock.'")
+    end
+    if index == 8 then
+        for _, n in ipairs({3, 5, 6}) do
+            if readData(key(id, "transitStep" .. n)) == 0 then return tell(p, transitHint(id)) end
+        end
+    elseif not transitSteps[index] then return
+    elseif readData(key(id, "transitStep" .. index)) == 1 then return tell(p, transitHint(id)) end
+
+    -- Only the local maintenance units and the final nest guard hold the switches.
+    for i, row in ipairs(transitMobs) do
+        if row[1] == transitControls[index][1] and row[2] == (index == 8 and "crsc_sump_brute" or "crsc_sump_fault") then
+            local mob = ref(key(id, "transitMob" .. i))
+            if mob and not CreatureObject(mob):isDead() then return tell(p, row[7] .. " is still guarding the controls.") end
+        end
+    end
+    if index ~= 8 then
+        writeData(key(id, "transitStep" .. index), 1)
+        return transitTell(id, transitSteps[index][2] .. " " .. transitHint(id))
+    end
+    if not ref(key(id, "transitBeacon")) then
+        local c = named(id, "dead_end")
+        if not c then return end
+        local beacon = spawnSceneObject(zone, "object/tangible/furniture/decorative/crsc_line_six_beacon.iff", 138, .035, -103, oid(c), 0)
+        if not beacon or SceneObject(beacon):getParentID() ~= oid(c) then
+            if beacon then SceneObject(beacon):destroyObjectFromWorld() end
+            return tell(p, "The signal failed. Try the winder again.")
+        end
+        writeData(key(id, "transitBeacon"), oid(beacon))
+        transitTell(id, "The last pawl drops into place. Blue lamps come on around the wheel. Far below, three knocks. After a pause, three more. Each crew member can sign off at the winder.")
+    end
+    local ghost = CreatureObject(p):getPlayerObject()
+    if not ghost then return end
+    if not PlayerObject(ghost):hasBadge(142) then PlayerObject(ghost):awardBadge(142) end
+    if readScreenPlayData(p, D.screenplayName, "lineSixCar") ~= "1" then
+        local bag = CreatureObject(p):getSlottedObject("inventory")
+        if not bag or SceneObject(bag):isContainerFullRecursive() or not giveItem(bag, "object/tangible/furniture/decorative/crsc_line_six_model.iff", -1) then
+            return tell(p, "Make room in your inventory and use the winder again to collect the miniature transit car.")
+        end
+        writeScreenPlayData(p, D.screenplayName, "lineSixCar", "1")
+        tell(p, "You recover a miniature Line Six carriage from the operator's locker.")
+    end
+    return tell(p, "Line Six secured. The return cradle is on the northwest corner of this platform.")
+end
+
 local function operate(id, index, spec, p)
     if index == 0 then return D:selectCopy(ref(key(id, "control0")), p) end
     if index == 1 or index == 5 or not permitted(id, p) then return surface(p) end
+    if index > transitOffset then return visitTransit(id, index - transitOffset, p) end
+    if index > districtOffset then return visitDistrict(id, index - districtOffset, p) end
     if index > #controls then return visitSky(id, index - #controls, p) end
     if index >= 6 then return investigate(id, index, p) end
     if index == 2 or index == 3 then
@@ -1426,6 +1812,12 @@ function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
     local id, index, spec = identify(item)
     if not spec then return end
     local label = spec[8]
+    if index == 12 and D.transits[id] and permitted(id, p) and hasAccess(id, p, "recovered") then
+        LuaObjectMenuResponse(menu):addRadialMenuItem(25, 3, "Take the cradle to the Suspended Transit Line")
+    end
+    if index == 7 and D.districts[id] and permitted(id, p) and hasAccess(id, p, "powered") then
+        LuaObjectMenuResponse(menu):addRadialMenuItem(24, 3, "Explore the Forgotten Residential District")
+    end
     if index == 24 and D.skies[id] and permitted(id, p) and hasAccess(id, p, "outfall") then
         LuaObjectMenuResponse(menu):addRadialMenuItem(23, 3, "Take survey tram to the Forgotten Sky")
     end
@@ -1463,9 +1855,13 @@ function CoruscantDescentMenu:fillObjectMenuResponse(item, menu, p)
 end
 
 function CoruscantDescentMenu:handleObjectMenuSelect(item, p, option)
-    if (option == 20 or option == 21 or option == 22 or option == 23) and canUse(item, p) then
+    if (option == 20 or option == 21 or option == 22 or option == 23 or option == 24 or option == 25) and canUse(item, p) then
         local id, index, spec = identify(item)
-        if option == 23 then
+        if option == 25 then
+            if index == 12 then visitTransit(id, 0, p) end
+        elseif option == 24 then
+            if index == 7 then visitDistrict(id, 0, p) end
+        elseif option == 23 then
             if index == 24 then visitSky(id, 0, p) end
         elseif option == 22 then
             local lift = qaLifts[index]
@@ -1489,8 +1885,10 @@ local function unlocked(id, root, p)
     if root == id or qaActive(id, p) then return true end
     if readData(key(id, "powered")) ~= 1 then return false end
     if root == D.cities[id] then return true end
+    if root == D.districts[id] then return readData(key(id, "districtOpen")) == 1 end
     if readData(key(id, "recovered")) ~= 1 then return false end
     if root == D.depths[id] then return true end
+    if root == D.transits[id] then return readData(key(id, "transitOpen")) == 1 end
     if readData(key(id, "decoded")) ~= 1 then return false end
     if root == D.warrens[id] then return true end
     if readData(key(id, "outfall")) ~= 1 then return false end
