@@ -1,4 +1,4 @@
--- The Descent. A single numbered run owns the seven main buildings, four optional branches and their shared roster.
+-- The Descent. A single numbered run owns the seven main buildings, five optional branches and their shared roster.
 -- Only QA instance 01 is installed. Add matching city, Undercroft, Warrens, Ossuary, Refuge and Great Nest roots with future distribution copies.
 CoruscantDescent = ScreenPlay:new {
     screenplayName = "CoruscantDescent",
@@ -47,7 +47,8 @@ for _, room in ipairs(stoneRooms) do
     stone[room] = true
     rooms[#rooms + 1] = room
 end
-local refugeRooms = {"refuge_cage", "air_trunk", "coach_home", "return_fans", "deep_lock"}
+local refugeRooms = {"refuge_cage", "air_trunk", "coach_home", "return_fans", "deep_lock",
+    "blind_spur", "rust_gallery", "chain_viaduct", "silent_station", "buried_avenue", "broken_aqueduct", "seal_walk", "buried_shrine", "shrine_heart"}
 local refugeCells = {}
 for _, room in ipairs(refugeRooms) do
     refugeCells[room] = true
@@ -640,6 +641,14 @@ local marketMobs = {
     {"market_intake", "crsc_market_keeper", 0, 2.435, -106, 0, "The Throat of the Sluice"},
 }
 
+local shrineOffset = marketOffset + #marketControls
+local shrineControls = {
+    {"chain_viaduct", 0, -3.7394, -93.4, 0, "object/tangible/furniture/decorative/crsc_shrine_depths_rubbing.iff", "Broken Survey Seal", "Examine the survey seal"},
+    {"buried_avenue", 0, -9.7006, -199.85, 0, "object/tangible/furniture/decorative/crsc_shrine_depths_rubbing.iff", "Mason's Seal", "Trace the overlaid cuts"},
+    {"buried_shrine", -130, -17.437, -347, 90, "object/tangible/furniture/decorative/crsc_shrine_depths_rubbing.iff", "Jedi Foundation Seal", "Study the damaged seal"},
+    {"shrine_heart", -120, -11.602, -469, 0, "object/tangible/furniture/decorative/crsc_shrine_depths_holocron.iff", "Sealed Sith Holocron", "Touch the holocron"},
+}
+
 local function named(id, name)
     local tag = id == D.hoist and "hoist" or "distribution"
     if marketCells[name] then
@@ -1009,6 +1018,7 @@ local function reset(id)
     clearDistrict(id)
     clearTransit(id)
     clearMarket(id)
+    for i in ipairs(shrineControls) do remove(id, "control" .. (shrineOffset + i)) end
     for i in ipairs(controls) do remove(id, "control" .. i) end
     for i in ipairs(guards) do remove(id, "guard" .. i) end
     for i = 1, D.capacity do
@@ -1093,6 +1103,10 @@ local function identify(item)
     end
     for i, spec in ipairs(marketControls) do
         local index = marketOffset + i
+        if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
+    end
+    for i, spec in ipairs(shrineControls) do
+        local index = shrineOffset + i
         if oid(item) == readData(key(id, "control" .. index)) then return id, index, spec end
     end
 end
@@ -1563,7 +1577,7 @@ local function shelter(id, index, p)
     if index == 26 then return refugeLift(id, p, false) end
     if index == 29 then
         writeScreenPlayData(p, D.screenplayName, "passenger", "1")
-        return tell(p, "A child's voice on the old fare box. 'Pell, play the sound of the doors again.' Two notes. A little laugh. 'Now say our stop.'")
+        return tell(p, "A child's voice on the old fare box. 'Pell, play the sound of the doors again.' Two notes. A little laugh. 'Now say our stop.' A route scratched into the casing continues south through the Deep Lock. Several kilometres on foot, with no ride back.")
     end
     if index == 27 then
         if readData(key(id, "knock")) ~= 1 then
@@ -1981,9 +1995,43 @@ local function visitMarket(id, index, p)
     return tell(p, "The still is running. The porters' towline in the northwest corner of Kettle Row leads to Quiet Bend.")
 end
 
+local function visitShrine(id, index, p)
+    if not hasAccess(id, p, "register") or not sealed(id, p) then
+        return tell(p, "Check your air seal before going any farther.")
+    end
+    if index <= 3 then
+        local clues = {
+            "A surveyor cut away the destination, but the grooves of the route run on beneath the scar. Someone kept maintaining this line long after the trains stopped.",
+            "The mason has marked two ages of stone. The pale piers were driven down on either side of an older vault. Even the test borings stop short of its roof.",
+            "A broken Jedi crest. You are beneath the foundations of the Temple, now the Imperial Palace. A single trail of wet bootprints crosses the dust.",
+        }
+        writeScreenPlayData(p, D.screenplayName, "shrineSeal" .. index, "1")
+        return tell(p, clues[index])
+    end
+    if index ~= 4 then return end
+    local ghost = CreatureObject(p):getPlayerObject()
+    if not ghost then return end
+    if not PlayerObject(ghost):hasBadge(144) then PlayerObject(ghost):awardBadge(144) end
+    if readScreenPlayData(p, D.screenplayName, "shrineCast") ~= "1" then
+        local bag = CreatureObject(p):getSlottedObject("inventory")
+        if not bag or SceneObject(bag):isContainerFullRecursive() or not giveItem(bag, "object/tangible/furniture/decorative/crsc_shrine_depths_rubbing.iff", -1) then
+            return tell(p, "Make room in your inventory and touch the holocron again to collect a cast of the foundation seal.")
+        end
+        writeScreenPlayData(p, D.screenplayName, "shrineCast", "1")
+        tell(p, "You take a cast of the broken seal at the base of the holocron.")
+    end
+    for i = 1, 3 do
+        if readScreenPlayData(p, D.screenplayName, "shrineSeal" .. i) ~= "1" then
+            return tell(p, "The holocron stays shut. Water still glistens in the last bootprint. There is no trail leading back.")
+        end
+    end
+    return tell(p, "In the polished stone you see the old line, the untouched vault and the Temple rising over it. A gloved hand closes over yours. The reflection clears. You are alone.")
+end
+
 local function operate(id, index, spec, p)
     if index == 0 then return D:selectCopy(ref(key(id, "control0")), p) end
     if index == 1 or index == 5 or not permitted(id, p) then return surface(p) end
+    if index > shrineOffset then return visitShrine(id, index - shrineOffset, p) end
     if index > marketOffset then return visitMarket(id, index - marketOffset, p) end
     if index > transitOffset then return visitTransit(id, index - transitOffset, p) end
     if index > districtOffset then return visitDistrict(id, index - districtOffset, p) end
@@ -2146,7 +2194,7 @@ local function service(id, now)
         return
     end
     if now >= expiry then return reset(id) end
-    local present = false
+    local present, inRefuge = false, false
     for _, p in ipairs(players(id)) do
         local root = SceneObject(p):getRootParent()
         if permitted(id, p) and root and unlocked(id, oid(root), p) then
@@ -2154,9 +2202,16 @@ local function service(id, now)
                 drainLift(id, p, false)
                 tell(p, "Your air seal failed. Emergency lift to Level 684.")
             end
+            if oid(root) == D.refuges[id] then inRefuge = true end
             present = true
         else
             surface(p)
+        end
+    end
+    -- The shrine is physically part of the Refuge. Retry missing scenery without blocking the main lifts.
+    if inRefuge and D.refuges[id] == 1494040500 then
+        for i, spec in ipairs(shrineControls) do
+            if not ref(key(id, "control" .. (shrineOffset + i))) then place(id, shrineOffset + i, spec) end
         end
     end
     if present then

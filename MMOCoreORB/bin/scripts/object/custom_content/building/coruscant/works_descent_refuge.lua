@@ -5,7 +5,7 @@ local shared = SharedBuildingObjectTemplate:new {
 ObjectTemplates:addClientTemplate(shared, shared.clientTemplateFileName)
 
 ObjectTemplates:addTemplate(shared:new {
-    totalCellNumber = 5,
+    totalCellNumber = 14,
     publicStructure = 1,
     childObjects = {}
 }, "object/building/coruscant/works_descent_refuge.iff")
