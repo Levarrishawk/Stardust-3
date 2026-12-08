@@ -29,19 +29,8 @@ function MorabandValleyScreenPlay:spawnSceneObjects()
   spawnSceneObject("moraband", "object/static/structure/tatooine/wall_pristine_tatooine_large_style_02.iff", -1481.4, 14, -948.7, 0, math.rad(-15) )
   spawnSceneObject("moraband", "object/static/structure/tatooine/wall_pristine_tatooine_large_style_02.iff", -1481.4, 18, -948.7, 0, math.rad(-15) )
 
-  spawnSceneObject("moraband", "object/static/structure/general/streetlamp_small_blue_style_01_on.iff", 0, -37, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/structure/general/streetlamp_small_blue_style_01_on.iff", 0, -32, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/structure/general/streetlamp_small_blue_style_01_on.iff", 0, -28, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/structure/general/streetlamp_small_blue_style_01_on.iff", 0, -23, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/structure/general/streetlamp_small_blue_style_01_on.iff", 0, -18, 0, 42000040, math.rad(0) )
 
-  spawnSceneObject("moraband", "object/static/particle/pt_flocking_glowzees.iff", 0, -37, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/particle/pt_flocking_glowzees.iff", 0, -32, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/particle/pt_flocking_glowzees.iff", 0, -28, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/particle/pt_flocking_glowzees.iff", 0, -23, 0, 42000040, math.rad(0) )
-  spawnSceneObject("moraband", "object/static/particle/pt_flocking_glowzees.iff", 0, -18, 0, 42000040, math.rad(0) )
 
-  spawnSceneObject("moraband", "object/static/particle/pt_poi_electricity_2x2.iff", 0, -5, 0, 42000040, math.rad(0) )
 
   -- Dreshdae Structures
   
@@ -178,19 +167,19 @@ function MorabandValleyScreenPlay:spawnMobiles()
     
     spawnMobile("moraband", "tukata", 60, -64.7, -37, -17.2, 70, 42000060)
     
-    spawnMobile("moraband", "klor_slug",600,-9,-37.3,-9,48,42000040)
-    spawnMobile("moraband", "klor_slug",600,-10.5,-37.3,4.2,111,42000040)
-    spawnMobile("moraband", "klor_slug",600,6.6,-37.3,12.8,-149,42000040)
-    spawnMobile("moraband", "klor_slug",600,10.2,-37.3,4.8,-110,42000040)
-    spawnMobile("moraband", "klor_slug",600,10.9,-37.3,-3.9,-69,42000040)
-    spawnMobile("moraband", "klor_slug",600,-12.1,-37.3,18.2,74,42000040)
+    spawnMobile("moraband", "klor_slug",600,6.7,-1.297601,22.8,48,42000040)
+    spawnMobile("moraband", "klor_slug",600,-8.4,-1.297601,20.35,111,42000040)
+    spawnMobile("moraband", "klor_slug",600,-24,-1.297601,22.2,-149,42000040)
+    spawnMobile("moraband", "klor_slug",600,-21,-5.297601,-10.3,-110,42000040)
+    spawnMobile("moraband", "klor_slug",600,17.5,-5.297601,5.25,-69,42000040)
+    spawnMobile("moraband", "klor_slug",600,24,-5.297601,1.74,74,42000040)
     
-    spawnMobile("moraband", "klor_slug",600,-0.6,-37.3,-28.3,-19,42000040)
+    spawnMobile("moraband", "klor_slug",600,20.3,-5.297601,21.9,-19,42000040)
     
-    spawnMobile("moraband", "klor_slug",600,-24,-1.3,10.3,93,42000040)
-    spawnMobile("moraband", "klor_slug",600,-16.4,-1.3,-21,49,42000040)
-    spawnMobile("moraband", "klor_slug",600,12.1,-1.3,-23.4,21,42000040)
-    spawnMobile("moraband", "klor_slug",600,23.4,-1.3,11,-77,42000040)
+    spawnMobile("moraband", "klor_slug",600,16.85,-9.297601,-24.15,93,42000040)
+    spawnMobile("moraband", "klor_slug",600,-20.3,-9.297601,-26.45,49,42000040)
+    spawnMobile("moraband", "klor_slug",600,-5.4,-9.297601,-28.3,21,42000040)
+    spawnMobile("moraband", "klor_slug",600,3.28,-9.297601,-25.8,-77,42000040)
       
    end
 
