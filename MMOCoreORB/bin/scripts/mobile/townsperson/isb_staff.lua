@@ -11,7 +11,7 @@ local function post(key, name, model, outfit)
 end
 
 post("partagaz", "Captain Lio Partagaz (ISB Investigations)", "tatooine_npc/hedon_istee", "isb_outfit")
-post("meero", "Corporal Dedra Meero (Junior Investigator)", "dressed_imperial_officer_f")
+post("meero", "Corporal Dedra Meero (Junior Investigator)", "kaja_orzee", "isb_meero_outfit")
 post("customs", "Inspector Vennor (Port Customs)", "dressed_imperial_officer_m_3")
 post("tug_pilot", "Nera Dall (Tug Pilot)", "dressed_hiddendagger_pilot_f_01")
 

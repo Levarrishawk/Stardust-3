@@ -43,3 +43,22 @@ for _, item in ipairs(isb_outfit[1]) do
     end
 end
 addOutfitGroup("isb_yularen_outfit", {colonel})
+
+-- Meero wears the indoor Bureau uniform at all three duty posts.
+local corporal = {
+    creatureCustomizationVariables = {
+        {"/private/index_age", 0},
+        {"/shared_owner/index_color_skin", 12},
+        {"/private/index_color_facial_hair", 17},
+    },
+    {objectTemplate = "object/tangible/hair/human/hair_human_female_s31.iff", customizationVariables = {
+        {"/private/index_color_1", 221}, -- pale blonde
+        {"/private/index_color_2", 6},   -- dark hair tie
+    }},
+}
+for _, item in ipairs(isb_outfit[1]) do
+    if item.objectTemplate ~= "object/tangible/wearables/hat/hat_imp_s01.iff" then
+        table.insert(corporal, item)
+    end
+end
+addOutfitGroup("isb_meero_outfit", {corporal})
