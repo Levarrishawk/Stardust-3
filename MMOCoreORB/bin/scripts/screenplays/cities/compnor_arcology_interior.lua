@@ -35,7 +35,7 @@ local posts = {
 
 	-- Command level
 	adjutant = {cell=12, mobile=duty, name="Command Adjutant", x=6.4, y=-22.85, dir=-47, idle="check_wrist_device"},
-	deputy = {cell=13, mobile=bureau, name="Deputy Director", seat=131},
+	deputy = {cell=13, mobile="isb_kest", name="Deputy Director Aldren Kest", seat=131},
 	traffic = {cell=14, mobile=duty, name="Traffic Watch Operator", seat=136},
 	comms = {cell=14, mobile=tech, name="Communications Operator", seat=139},
 	plot = {cell=14, mobile=tech, name="Plotting Operator", seat=142},
@@ -43,7 +43,7 @@ local posts = {
 	signals = {cell=14, mobile=tech, name="Signals Specialist", x=3.9, y=-1.85, dir=-130, idle="manipulate_medium"},
 	watch = {cell=14, mobile=bureau, name="ISB Watch Officer", x=-9.7, y=-4.25, dir=120},
 	sectorDirector = {cell=15, mobile=bureau, name="Sector Director", x=17.65, y=-5.9, dir=-25, idle="rub_chin_thoughtful"},
-	director = {cell=16, mobile=bureau, name="Duty Director", seat=147},
+	director = {cell=16, mobile="isb_presiding", name="ISB Director", seat=147},
 	reporting = {cell=16, mobile=bureau, name="Reporting Officer", x=2.65, y=12.15, dir=-45},
 
 	-- Custody level
@@ -175,6 +175,22 @@ local function concourseTraffic(visitors)
 	writeData(prefix .. "courierTurn", courierTurn and 0 or 1)
 end
 
+-- The Arcology is public. Leave Kest's desk empty after the raid unless
+-- another investigator in the building still needs the interview.
+local function postRaid(visitors)
+	local finished = false
+	for _, occupants in pairs(visitors) do
+		for _, p in ipairs(occupants) do
+			if readScreenPlayData(p, "ISBService", "centerRecords") == "1" then
+				finished = true
+			elseif readScreenPlayData(p, "ISBService", "assessmentStage") == "8" then
+				return false
+			end
+		end
+	end
+	return finished
+end
+
 function CompnorArcologyInterior:speakLine(first, args)
 	local run, pairID, sceneID, lineID, partnerID = args:match("^(%d+)/(%d+)/(%d+)/(%d+)/(%d+)$")
 	if not first or tonumber(run) ~= readData(prefix .. "run") then return end
@@ -187,6 +203,7 @@ function CompnorArcologyInterior:speakLine(first, args)
 		or SceneObject(second):getObjectID() ~= tonumber(partnerID)
 		or SceneObject(first):getParentID() ~= cell or SceneObject(second):getParentID() ~= cell
 		or not hq or not visitorsByCell(hq)[cell] then return end
+	if pair.b == "director" and postRaid(visitorsByCell(hq)) then return end
 	local scene, i = pair.scenes[tonumber(sceneID)], tonumber(lineID)
 	if not scene or not scene[i] then return end
 	local speaker = i % 2 == 1 and first or second
@@ -203,8 +220,18 @@ function CompnorArcologyInterior:shiftTick(_, args)
 	local hq = getSceneObject(building)
 	if hq and SceneObject(hq):isBuildingObject() and SceneObject(hq):getZoneName() == "coruscant" then
 		local visitors = visitorsByCell(hq)
+		local vacant = postRaid(visitors)
 		for key, post in pairs(posts) do
-			local p = actor(key) or spawnPost(key, post, visitors)
+			local p = actor(key)
+			if key == "deputy" and vacant then
+				if p then
+					writeData(prefix .. key, 0)
+					SceneObject(p):destroyObjectFromWorld()
+					p = nil
+				end
+			elseif not p then
+				p = spawnPost(key, post, visitors)
+			end
 			if p and post.idle and math.random(3) == 1 and visitors[building + post.cell] then
 				CreatureObject(p):doAnimation(post.idle)
 			end

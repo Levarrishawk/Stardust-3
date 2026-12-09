@@ -19,6 +19,9 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	if (CoruscantDescent ~= nil) then
 		CoruscantDescent:playerLoggedIn(pPlayer)
 	end
+	if (IsbMissingHour ~= nil) then
+		IsbMissingHour:playerLoggedIn(pPlayer)
+	end
 	for _, name in ipairs({"trandoBoshazZssik02ScreenPlay", "trandoSsiksikScreenPlay", "slaverGursanEntryQuestScreenPlay"}) do
 		if (_G[name] ~= nil) then _G[name]:playerLoggedIn(pPlayer) end
 	end

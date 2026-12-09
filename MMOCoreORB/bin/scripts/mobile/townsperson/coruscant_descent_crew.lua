@@ -26,7 +26,7 @@ CreatureTemplates:addCreatureTemplate(commoner:new {
     objectName = "", customName = "Nemi Sorn, shift engineer", randomNameType = NAME_TAG, randomNameTag = false,
     templates = {"object/mobile/dressed_brigade_technician_human_female_01.iff"},
     socialGroup = "", faction = "", pvpBitmask = NONE, creatureBitmask = NONE,
-    optionsBitmask = INVULNERABLE + CONVERSABLE + AIENABLED, conversationTemplate = "crsc_descent_venn",
+    optionsBitmask = INVULNERABLE + CONVERSABLE + AIENABLED + INTERESTING, conversationTemplate = "crsc_descent_venn",
     baseXp = 0, aggroRadius = 0, primaryWeapon = "none", secondaryWeapon = "none",
     primaryAttacks = {}, secondaryAttacks = {}, lootGroups = {},
 }, "crsc_shift_venn")

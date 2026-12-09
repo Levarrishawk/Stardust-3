@@ -24,3 +24,22 @@ for _, item in ipairs(isb_outfit[1]) do
     end
 end
 addOutfitGroup("imperial_senate_security", {senate})
+
+-- Yularen is meeting the field officer indoors. Keep his hair and face local
+-- to this outfit and retain the existing Bureau coat, trousers and boots.
+local colonel = {
+    creatureCustomizationVariables = {
+        {"/shared_owner/index_color_skin", 12},
+        {"/shared_owner/blend_skinny", 42},
+        {"/private/index_style_beard", 12},
+        {"/private/index_color_facial_hair", 12},
+        {"/private/index_style_eyebrow", 0},
+    },
+    {objectTemplate = "object/tangible/hair/human/hair_human_male_s07.iff", customizationVariables = {{"/private/index_color_1", 12}}},
+}
+for _, item in ipairs(isb_outfit[1]) do
+    if item.objectTemplate ~= "object/tangible/wearables/hat/hat_imp_s01.iff" then
+        table.insert(colonel, item)
+    end
+end
+addOutfitGroup("isb_yularen_outfit", {colonel})
