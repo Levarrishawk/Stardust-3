@@ -60,45 +60,55 @@ for _, room in ipairs(nestRooms) do
     nestCells[room] = true
     rooms[#rooms + 1] = room
 end
-local terminal = "object/tangible/dungeon/terminal_free_s1.iff"
+-- Freestanding stock props only. Navigation uses a consistent lift panel throughout the descent.
+local panels = {
+    recorder = "object/tangible/furniture/imperial/data_terminal_s1.iff",
+    machinery = "object/tangible/furniture/imperial/data_terminal_s2.iff",
+    archive = "object/tangible/furniture/imperial/data_terminal_s3.iff",
+    console = "object/tangible/furniture/all/frn_all_command_console.iff",
+    reader = "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff",
+    lift = "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff",
+    projector = "object/tangible/furniture/all/frn_all_technical_console_s02.iff",
+    directory = "object/tangible/furniture/all/frn_all_technical_console_s01.iff",
+}
 local nest = "object/tangible/item/som/lava_beetle_nest.iff"
 -- Named cell, x, height, y, degrees, template, target name, radial.
-local entrance = {"hoist", 0, 2.36, 20.06, 0, terminal, "Deep Service Hoist", "Choose descent instance"}
+local entrance = {"hoist", 0, 2.36, 20.06, 0, panels.lift, "Deep Service Hoist", "Choose descent instance"}
 local controls = {
-    {"landing", 0, .035, 47.87, 180, terminal, "Surface Hoist", "Return to the Sump"},
+    {"landing", 0, .035, 47.87, 180, panels.lift, "Surface Hoist", "Return to the Sump"},
     {"west_intake", -35, .035, -5, 0, nest, "Western Cthon Nest", "Destroy nest"},
     {"east_intake", 35, .035, -5, 0, nest, "Eastern Cthon Nest", "Destroy nest"},
-    {"relay", 0, .035, -48.31, 0, terminal, "Freight Lift Relay", "Restore freight power"},
-    {"relay", 6.68, .035, -48.25, 0, terminal, "Emergency Hoist", "Return to the Sump"},
-    {"freight_lobby", 0, .035, 75.76, 180, terminal, "Freight Lift", "Return to Level 3286"},
-    {"flat_07", -26.19, .035, 19, 90, terminal, "Apartment 07 - Message Unit", "Play last message"},
-    {"exchange", 0, .035, -68.77, 0, terminal, "Transit Archive", "Trace the unscheduled ascents"},
+    {"relay", 0, .035, -48.31, 0, panels.console, "Freight Lift Relay", "Restore freight power"},
+    {"relay", 6.68, .035, -48.25, 0, panels.lift, "Emergency Hoist", "Return to the Sump"},
+    {"freight_lobby", 0, .035, 75.76, 180, panels.lift, "Freight Lift", "Return to Level 3286"},
+    {"flat_07", -26.19, .035, 19, 90, panels.recorder, "Apartment 07 - Message Unit", "Play last message"},
+    {"exchange", 0, .035, -68.77, 0, panels.archive, "Transit Archive", "Trace the unscheduled ascents"},
     {"lower_platform", 0, .035, -96.7, 0, nest, "Cthon Transit Nest", "Clear the lift shaft"},
-    {"lower_platform", 0, .035, -102.36, 0, terminal, "Lower Line Control", "Recover the destination log"},
-    {"line_684", 0, .035, 65.75, 180, terminal, "Lower Line Lift", "Return to Level 2117"},
-    {"overlook", -3, .035, 31.63, 0, terminal, "Survey Pickup", "Record the vibrations"},
-    {"salvage_hide", 67.46, .035, 37, 270, terminal, "Salvager's Recorder", "Play the last entry"},
-    {"tuning_hall", -64.41, .035, 14, 90, terminal, "Acoustic Repeater", "Isolate the incoming signal"},
-    {"drain_lock", -63, .035, -43.54, 0, terminal, "South Drain Interlock", "Trace the incoming signal"},
-    {"south_cage", 0, .035, 76.38, 180, terminal, "South Drain Lift", "Return to Level 684"},
-    {"collector", 3.1, .035, 28, 180, terminal, "Flood Survey Unit", "Trace the twin cables"},
-    {"quiet_bend", -32.45, .035, 22, 90, terminal, "Abandoned Field Recorder", "Listen to the hollow"},
-    {"east_siphon", 48.46, .035, 26, 270, terminal, "East Caller", "Disconnect the east caller"},
-    {"spillway", 25.67, .035, -52, 270, terminal, "South Caller", "Disconnect the south caller"},
-    {"outfall", 20, .035, -77.36, 0, terminal, "Outfall Control", "Recover the transmission"},
-    {"upper_seal", 0, .035, 86.9, 180, terminal, "Aqueduct Lift", "Return to Level 117"},
-    {"south_pier", -0.65, .035, -106.2, 0, terminal, "Broken Survey Line", "Reconnect the cable"},
-    {"old_sounding", -36.95, .035, -89, 90, terminal, "Sounding Recorder", "Play the last recording"},
-    {"last_cage", 0, .035, -130.92, 0, terminal, "Last Cage Control", "Read the destination register"},
-    {"refuge_cage", 0, .035, 59.16, 180, terminal, "Last Cage", "Return to Level 27"},
-    {"air_trunk", -0.77, .035, 1.22, 0, terminal, "Coach Intercom", "Call the coach"},
-    {"return_fans", 51.59, .035, 5.5, 270, terminal, "Return Fan Control", "Restore the air supply"},
-    {"air_trunk", 10.74, .035, 1.15, 0, terminal, "Old Fare Box", "Replay the last stop"},
-    {"deep_lock", -55.18, .035, 5.5, 90, terminal, "Deep Lock", "Open the channel to Level 4"},
-    {"nest_lock", 0, .035, 63, 180, terminal, "Cistern Lift", "Return to Level 5"},
-    {"call_throat", 0, .035, 11, 0, terminal, "Freight Relay", "Trace the transmission"},
-    {"lost_station", 32, .035, 25, 270, terminal, "Recording Station", "Monitor the dry gallery"},
-    {"great_cistern", 3, .035, -25, 0, terminal, "The Caller", "Listen to the woman"},
+    {"lower_platform", 0, .035, -102.36, 0, panels.console, "Lower Line Control", "Recover the destination log"},
+    {"line_684", 0, .035, 65.75, 180, panels.lift, "Lower Line Lift", "Return to Level 2117"},
+    {"overlook", -3, .035, 31.63, 0, panels.reader, "Survey Pickup", "Record the vibrations"},
+    {"salvage_hide", 67.46, .035, 37, 270, panels.recorder, "Salvager's Recorder", "Play the last entry"},
+    {"tuning_hall", -64.41, .035, 14, 90, panels.archive, "Acoustic Repeater", "Isolate the incoming signal"},
+    {"drain_lock", -63, .035, -43.54, 0, panels.machinery, "South Drain Interlock", "Trace the incoming signal"},
+    {"south_cage", 0, .035, 76.38, 180, panels.lift, "South Drain Lift", "Return to Level 684"},
+    {"collector", 2.8, .035, 28, 180, panels.reader, "Flood Survey Unit", "Trace the twin cables"},
+    {"quiet_bend", -32.45, .035, 22, 90, panels.recorder, "Abandoned Field Recorder", "Listen to the hollow"},
+    {"east_siphon", 48.46, .035, 26, 270, panels.machinery, "East Caller", "Disconnect the east caller"},
+    {"spillway", 25.67, .035, -52, 270, panels.machinery, "South Caller", "Disconnect the south caller"},
+    {"outfall", 20, .035, -77.36, 0, panels.console, "Outfall Control", "Recover the transmission"},
+    {"upper_seal", 0, .035, 86.9, 180, panels.lift, "Aqueduct Lift", "Return to Level 117"},
+    {"south_pier", -0.65, .035, -106.2, 0, panels.machinery, "Broken Survey Line", "Reconnect the cable"},
+    {"old_sounding", -36.95, .035, -89, 90, panels.recorder, "Sounding Recorder", "Play the last recording"},
+    {"last_cage", 0, .035, -130.92, 0, panels.console, "Last Cage Control", "Read the destination register"},
+    {"refuge_cage", 0, .035, 59.16, 180, panels.lift, "Last Cage", "Return to Level 27"},
+    {"air_trunk", -0.77, .035, 1.22, 0, panels.recorder, "Coach Intercom", "Call the coach"},
+    {"return_fans", 51.59, .035, 5.5, 270, panels.machinery, "Return Fan Control", "Restore the air supply"},
+    {"air_trunk", 10.74, .035, 1.15, 0, panels.reader, "Old Fare Box", "Replay the last stop"},
+    {"deep_lock", -55.18, .035, 5.5, 90, panels.machinery, "Deep Lock", "Open the channel to Level 4"},
+    {"nest_lock", 0, .035, 63, 180, panels.lift, "Cistern Lift", "Return to Level 5"},
+    {"call_throat", 0, .035, 11, 0, panels.archive, "Freight Relay", "Trace the transmission"},
+    {"lost_station", 32, .035, 25, 270, panels.recorder, "Recording Station", "Monitor the dry gallery"},
+    {"great_cistern", 3, .035, -25, 0, panels.console, "The Caller", "Listen to the woman"},
 }
 local guards = {
     {"pump_hall", "crsc_sump_cthon", 1, 17, 0, "Cthon Forager"},
@@ -110,7 +120,7 @@ local guards = {
     {"east_intake", "crsc_sump_cthon", 35, 4, -90, "Cthon Nest Guard"},
     {"east_intake", "crsc_sump_cthon", 32, -8, 0, "Cthon Broodling"},
     {"east_intake", "crsc_sump_cthon", 37, -13, 0, "Cthon Nest Guard"},
-    {"relay", "crsc_sump_brute", 0, -43, 0, "Cthon Matriarch"},
+    {"relay", "crsc_line_boss_intake", 0, -43, 0, "The Intake Matriarch"},
     {"relay", "crsc_sump_cthon", 12, -41, -78, "Cthon Stalker"},
     {"relay", "crsc_sump_cthon", -12, -41, 78, "Cthon Stalker"},
     {"viaduct", "crsc_sump_cthon", 4, -13, 0, "Cthon Scout"},
@@ -119,13 +129,13 @@ local guards = {
     {"exchange", "crsc_sump_cthon", -10, -69, 53, "Cthon Prowler"},
     {"exchange", "crsc_sump_cthon", 9, -65, -66, "Cthon Prowler"},
     {"exchange", "crsc_sump_brute", 0.8, -64, 0, "Cthon Linebreaker"},
-    {"lower_platform", "crsc_sump_brute", 0, -92, 0, "Cthon Brood Warden"},
+    {"lower_platform", "crsc_line_boss_brood", 0, -92, 0, "The Shaft Broodmother"},
     {"lower_platform", "crsc_sump_cthon", -12, -93, 58, "Cthon Nest Guard"},
     {"lower_platform", "crsc_sump_cthon", -3, -98, 0, "Cthon Broodling"},
     {"lower_platform", "crsc_sump_cthon", 12, -93, -58, "Cthon Nest Guard"},
     {"lower_platform", "crsc_sump_cthon", 3, -98, 0, "Cthon Broodling"},
     {"tuning_hall", "crsc_sump_fault", -61.1, 26, 80, "Shorted Relay Tender"},
-    {"tuning_hall", "crsc_sump_fault", -56.1, 11, 9, "Shorted Relay Tender"},
+    {"tuning_hall", "crsc_line_boss_relay", -56.1, 11, 9, "RT-9, the Last Line Tender"},
     {"tuning_hall", "crsc_sump_fault", -62, 1.5, 18, "Shorted Relay Tender"},
     {"east_siphon", "crsc_sump_cthon", 25, 25, -90, "Agitated Cthon"},
     {"east_siphon", "crsc_sump_cthon", 35, 28, -90, "Agitated Cthon"},
@@ -134,14 +144,14 @@ local guards = {
     {"spillway", "crsc_sump_cthon", 17, -34, 0, "Cthon Tunnel Guard"},
     {"spillway", "crsc_sump_cthon", 22, -42, 0, "Cthon Tunnel Guard"},
     {"spillway", "crsc_sump_cthon", 16, -50, 0, "Cthon Tunnel Guard"},
-    {"spillway", "crsc_sump_brute", 21, -51, 0, "Cthon Den Warden"},
+    {"spillway", "crsc_line_boss_den", 21, -51, 0, "The Spillway Howler"},
     -- Protected witnesses on the dry shelf. They are never checked by guarded().
     {"quiet_bend", "crsc_descent_traveler", -44.52, 26.24, 108, "a sheltering Cthon", .525, CROUCHED},
     {"quiet_bend", "crsc_descent_straggler", -43.53, 25.79, -6, "a sleeping Cthon youngling", .525, PRONE},
     {"south_pier", "crsc_sump_cthon", -3, -81, 12, "Cthon Echo Hunter"},
     {"south_pier", "crsc_sump_cthon", 3, -89, -36, "Cthon Echo Hunter"},
     {"south_pier", "crsc_sump_cthon", -2, -97, 38, "Cthon Echo Hunter"},
-    {"south_pier", "crsc_sump_brute", -2.42, -104, 11, "Cthon Pier Warden"},
+    {"south_pier", "crsc_line_boss_pier", -2.42, -104, 11, "The Blind Listener"},
     -- Passive occupants share the run cleanup list. The coach stays sheltered from the outer walks.
     {"coach_home", "crsc_refuge_keeper", -3.13, -1.03, 4, "Veya, keeper of the last coach"},
     {"coach_home", "crsc_refuge_fitter", -6.57, -3.34, 88, "Noll, air fitter"},
@@ -336,13 +346,13 @@ local skyRooms = {"sky_tram", "sky_arcade", "promenade", "west_orchard", "sky_tu
 local skyCells = {}
 for _, room in ipairs(skyRooms) do skyCells[room] = true end
 local skyControls = {
-    {"sky_tram", 0, 0.035, 129, 180, terminal, "Survey Tram", "Return to the Ossuary"},
-    {"sky_turbines", -119, 0.035, -62, 0, terminal, "West Turbine Governor", "Connect the west circuit"},
-    {"sky_optics", 119, 0.035, -62, 0, terminal, "East Lens Control", "Align the east circuit"},
-    {"promenade", 0, 0.035, -56, 0, terminal, "Canal Distribution Box", "Restore the canal circuit"},
-    {"promenade", 0, 0.035, 30, 0, terminal, "Celestial Promenade", "Run the sky projectors"},
-    {"civic_rotunda", 0, 0.035, -117, 0, terminal, "Municipal Archive", "Recover the Custodian records"},
-    {"sky_arcade", -5, 0.035, 85, 90, terminal, "Promenade Directory", "Read the maintenance diagram"},
+    {"sky_tram", 0, 0.035, 129, 180, panels.lift, "Survey Tram", "Return to the Ossuary"},
+    {"sky_turbines", -119, 0.035, -62, 0, panels.machinery, "West Turbine Governor", "Connect the west circuit"},
+    {"sky_optics", 119, 0.035, -62, 0, panels.reader, "East Lens Control", "Align the east circuit"},
+    {"promenade", 0, 0.035, -56, 0, panels.machinery, "Canal Distribution Box", "Restore the canal circuit"},
+    {"promenade", 0, 0.035, 30, 0, panels.projector, "Celestial Promenade", "Run the sky projectors"},
+    {"civic_rotunda", 0, 0.035, -117, 0, panels.archive, "Municipal Archive", "Recover the Custodian records"},
+    {"sky_arcade", -5, 0.035, 85, 90, panels.directory, "Promenade Directory", "Read the maintenance diagram"},
 }
 local skyMobs = {
     {"sky_arcade", "crsc_sump_cthon", -3, 95, 32, "Pale Cthon scavenger"},
@@ -415,15 +425,15 @@ local districtRooms = {"rear_gallery", "window_court", "ration_shop", "parcel_la
 local districtCells = {}
 for _, room in ipairs(districtRooms) do districtCells[room] = true end
 local districtControls = {
-    {"rear_gallery", 0, 0.035, 80, 180, terminal, "Gallery to Apartment 07", "Return to the Buried City"},
-    {"window_court", -7, 0.035, 48, 0, terminal, "Window Court Directory", "Locate evacuation records"},
-    {"ration_shop", -57, 0.035, 39, 180, terminal, "Supper Shop Till", "Read the last order"},
-    {"parcel_lane", -73, 0.035, -12, 90, terminal, "Unclaimed Parcels", "Scan the left luggage"},
-    {"flat_12", 84, 0.035, 28, -90, terminal, "Apartment 12 - Answering Unit", "Listen to the neighbor"},
-    {"creche", 51, 0.035, -26, 0, terminal, "Creche Attendance Pad", "Read the evacuation roll"},
-    {"evac_station", 0, 0.035, -84, 0, terminal, "Line Nine Dispatch", "Reconstruct the evacuation manifest"},
-    {"last_car", 16.7, 0.035, -95, -90, terminal, "Last Car - Conductor Log", "Play the recovered recording"},
-    {"last_car", -16.7, 0.035, -95, 90, terminal, "Crew Passage", "Return to Apartment 07"},
+    {"rear_gallery", 0, 0.035, 80, 180, panels.lift, "Gallery to Apartment 07", "Return to the Buried City"},
+    {"window_court", -7, 0.035, 48, 0, panels.directory, "Window Court Directory", "Locate evacuation records"},
+    {"ration_shop", -57, 0.035, 39, 180, panels.reader, "Supper Shop Till", "Read the last order"},
+    {"parcel_lane", -73, 0.035, -12, 90, panels.reader, "Unclaimed Parcels", "Scan the left luggage"},
+    {"flat_12", 84, 0.035, 28, -90, panels.recorder, "Apartment 12 - Answering Unit", "Listen to the neighbor"},
+    {"creche", 51, 0.035, -26, 0, panels.recorder, "Creche Attendance Pad", "Read the evacuation roll"},
+    {"evac_station", 0, 0.035, -84, 0, panels.console, "Line Nine Dispatch", "Reconstruct the evacuation manifest"},
+    {"last_car", 16.7, 0.035, -95, -90, panels.recorder, "Last Car - Conductor Log", "Play the recovered recording"},
+    {"last_car", -16.7, 0.035, -95, 90, panels.lift, "Crew Passage", "Return to Apartment 07"},
 }
 local districtMobs = {
     {"window_court", "crsc_sump_cthon", -8, 28, 25, "Window Court Stalker"},
@@ -486,15 +496,15 @@ local transitRooms = {"cradle_dock", "west_drop", "hanging_car", "broken_spans",
 local transitCells = {}
 for _, room in ipairs(transitRooms) do transitCells[room] = true end
 local transitControls = {
-    {"cradle_dock", -167, 0.035, 32, 90, terminal, "Survey Cradle", "Return to the Undercroft overlook"},
-    {"cradle_dock", -149, 0.035, 26, 0, terminal, "Line Six - Inspection Board", "Read the outstanding fault"},
-    {"west_drop", -82, -9.115, 13, 180, terminal, "West Brake Governor", "Set the west brake"},
-    {"hanging_car", -44, -11.965, 7.18, 180, terminal, "Conductor Intercom", "Play the last service call"},
-    {"broken_spans", 68, -2.586849, 38, 180, terminal, "North Spur - Catch Relay", "Engage the catch"},
-    {"haulage", 111, 0.035, 17, 180, terminal, "Traction Motor Controller", "Isolate the drive"},
-    {"rescue_car", 112.2, 0.035, -33, -90, terminal, "Rescue Car - Crew Recorder", "Play the return dispatch"},
-    {"dead_end", 135, 0.035, -103, -90, terminal, "Line Six - Emergency Winder", "Secure the line and light the signal"},
-    {"dead_end", 118, 0.035, -92, 180, terminal, "Return Cradle", "Return to the Undercroft overlook"},
+    {"cradle_dock", -167, 0.035, 32, 90, panels.lift, "Survey Cradle", "Return to the Undercroft overlook"},
+    {"cradle_dock", -149, 0.035, 26, 0, panels.archive, "Line Six - Inspection Board", "Read the outstanding fault"},
+    {"west_drop", -82, -9.115, 13, 180, panels.machinery, "West Brake Governor", "Set the west brake"},
+    {"hanging_car", -44, -11.965, 7.18, 180, panels.recorder, "Conductor Intercom", "Play the last service call"},
+    {"broken_spans", 68, -2.586849, 38, 180, panels.machinery, "North Spur - Catch Relay", "Engage the catch"},
+    {"haulage", 111, 0.035, 17, 180, panels.console, "Traction Motor Controller", "Isolate the drive"},
+    {"rescue_car", 112.2, 0.035, -33, -90, panels.recorder, "Rescue Car - Crew Recorder", "Play the return dispatch"},
+    {"dead_end", 135, 0.035, -103, -90, panels.console, "Line Six - Emergency Winder", "Secure the line and light the signal"},
+    {"dead_end", 118, 0.035, -92, 180, panels.lift, "Return Cradle", "Return to the Undercroft overlook"},
 }
 local transitMobs = {
     {"west_drop", "crsc_sump_cthon", -124, -2.815, 31, -85, "Suspension Stalker"},
@@ -559,15 +569,15 @@ local marketRooms = {"tow_landing", "lantern_quay", "net_ramp", "fish_hall", "ra
 local marketCells = {}
 for _, room in ipairs(marketRooms) do marketCells[room] = true end
 local marketControls = {
-    {"tow_landing", 0, 2.435, 65, 180, terminal, "Market Towline", "Return to Quiet Bend"},
-    {"tow_landing", -4, 2.435, 47, 90, terminal, "Quay Ration Board", "Check the water allotment"},
-    {"fish_hall", -74, -0.265, -32, 0, terminal, "Refrigeration Manifold", "Recover a pressure regulator"},
-    {"fish_hall", -91, -0.265, 19, 90, terminal, "Cold Store Register", "Read the last sale"},
-    {"cloth_hall", 74, -0.265, -32, 0, terminal, "Sealed Stock Locker", "Recover a roll of filter cloth"},
-    {"market_intake", 0, 2.435, -111, 0, terminal, "Intake Drive", "Clear the intake and prime the line"},
-    {"cloth_hall", 91, -0.265, 18, -90, terminal, "Stallholder Recorder", "Listen to the saved message"},
-    {"kettle_row", 11, 2.435, -59, 0, terminal, "Communal Still", "Restart the still and collect a quay lantern"},
-    {"kettle_row", -18, 2.435, -47, 90, terminal, "Porters Towline", "Return to Quiet Bend"},
+    {"tow_landing", 0, 2.435, 65, 180, panels.lift, "Market Towline", "Return to Quiet Bend"},
+    {"tow_landing", -4, 2.435, 47, 90, panels.directory, "Quay Ration Board", "Check the water allotment"},
+    {"fish_hall", -74, -0.265, -32, 0, panels.machinery, "Refrigeration Manifold", "Recover a pressure regulator"},
+    {"fish_hall", -91, -0.265, 19, 90, panels.reader, "Cold Store Register", "Read the last sale"},
+    {"cloth_hall", 74, -0.265, -32, 0, panels.machinery, "Sealed Stock Locker", "Recover a roll of filter cloth"},
+    {"market_intake", 0, 2.435, -111, 0, panels.console, "Intake Drive", "Clear the intake and prime the line"},
+    {"cloth_hall", 91, -0.265, 18, -90, panels.recorder, "Stallholder Recorder", "Listen to the saved message"},
+    {"kettle_row", 11, 2.435, -59, 0, panels.machinery, "Communal Still", "Restart the still and collect a quay lantern"},
+    {"kettle_row", -18, 2.435, -47, 90, panels.lift, "Porters Towline", "Return to Quiet Bend"},
 }
 local marketMobs = {
     {"tow_landing", "crsc_sump_scavenger", 2.6, 2.435, 63, -113, "Vek - Line Tender"},
@@ -786,6 +796,8 @@ local function place(id, index, spec)
     if not cell then return false end
     local item = ref(k)
     if item and SceneObject(item):getParentID() == oid(cell) and SceneObject(item):getTemplateObjectPath() == spec[6] then return true end
+    local oldPanel = item and SceneObject(item):getParentID() == oid(cell)
+        and SceneObject(item):getTemplateObjectPath() == "object/tangible/dungeon/terminal_free_s1.iff" and item
     item = spawnSceneObject(zone, spec[6], spec[2], spec[3], spec[4], oid(cell), math.rad(spec[5]))
     if not item then return false end
     if SceneObject(item):getParentID() ~= oid(cell) then
@@ -795,6 +807,7 @@ local function place(id, index, spec)
     SceneObject(item):setCustomObjectName(spec[7])
     SceneObject(item):setObjectMenuComponent("CoruscantDescentMenu")
     writeData(k, oid(item))
+    if oldPanel then SceneObject(oldPanel):destroyObjectFromWorld() end
     return true
 end
 
@@ -1010,7 +1023,23 @@ local function loadMarket(id)
     return true
 end
 
+local ops = require("managers.quest.coruscant_descent")(D, key, named, ref, oid, tell, permitted, qaActive, guards, remove)
+DescentVennHandler = conv_handler:new {}
+function DescentVennHandler:getInitialScreen(p, npc, template)
+    local screen = ops.meet(p, npc)
+    return LuaConversationTemplate(template):getScreen(screen)
+end
+
+function DescentVennHandler:runScreenHandlers(template, p, npc, selected, screen)
+    if not screen then return screen end
+    local action = LuaConversationScreen(screen):getScreenID()
+    if action ~= "accept" and action ~= "report" and action ~= "atlas" then return screen end
+    local result = ops.meet(p, npc, action)
+    return LuaConversationTemplate(template):getScreen(result)
+end
+
 local function reset(id)
+    ops.reset(id)
     disperse(id)
     deleteData(key(id, "until"))
     for _, p in ipairs(players(id)) do surface(p) end
@@ -1182,6 +1211,7 @@ local function admit(id, p)
     writeData(key(id, "last"), os.time())
     local c = named(id, "landing")
     if not c then return end
+    ops.progress(id, p)
     travel(p, (oid(p) % 5 - 2) * .82, .035, 41, oid(c))
     if readData(key(id, "powered")) == 1 then
         writeScreenPlayData(p, D.screenplayName, "distribution", "1")
@@ -1193,6 +1223,7 @@ end
 
 
 local function guarded(id, room)
+    if ops.guarded(id, room) then return true end
     for i, row in ipairs(guards) do
         if row[1] == room then
             local mob = ref(key(id, "guard" .. i))
@@ -1465,6 +1496,7 @@ local function startNestBattle(id, p, engaged)
     end
     -- engageCombat can synchronously notify DEFENDERADDED on the terminal route.
     writeData(key(id, "battle"), 1)
+    ops.music(id)
     broadcast(id, "Sela rises. 'I left children behind once. I will never do that again.' The guardian moves to her side.")
     for _, mob in ipairs(pair) do
         AiAgent(mob):removeObjectFlag(AI_STATIONARY)
@@ -1497,12 +1529,13 @@ local function finishNest(id)
         return broadcast(id, "The defenders have fallen. Trace the transmission at the Freight Relay to find out how the Cthon reached the surface.")
     end
     writeData(key(id, "complete"), 1)
-    local ending = "The last call dies with Sela and the guardian. The young huddle together. For the first time, nothing answers from above."
+    local ending = "The caller plays one last entry. Sela Taris, refugee of Order 66. 'The water is at the bedding. If I send their cries up the line, the adults will lead them out.' The relay falls silent."
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
             writeScreenPlayData(member, D.screenplayName, "greatNest", "sever")
             writeScreenPlayData(member, D.screenplayName, "complete", "1")
-            tell(member, ending .. " The Descent complete. The migration has stopped. Keep exploring or take the Level 4 lift to the Sump.")
+            ops.progress(id, member)
+            tell(member, ending .. " The Descent complete. The migration has stopped. Report to Nemi Sorn at the Sump hoist when you return. Keep exploring or take the Level 4 lift to the Sump.")
         end
     end
 end
@@ -1602,6 +1635,7 @@ local function shelter(id, index, p)
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
             writeScreenPlayData(member, D.screenplayName, "refuge", "1")
+            ops.progress(id, member)
             tell(member, "The code opens a channel to Level 4. A woman whispers, 'Hush. They're at the door.' The Great Nest lies below. Use the deep lock again to descend.")
         end
     end
@@ -1628,6 +1662,7 @@ local function crossing(id, index, p)
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
             writeScreenPlayData(member, D.screenplayName, "ossuary", "1")
+            ops.progress(id, member)
             tell(member, "One passenger went down to Level 5. No return logged. Every cage since has come up full of Cthon. Use the cage again to descend to the Last Refuge.")
         end
     end
@@ -1666,6 +1701,7 @@ local function wade(id, index, p)
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
             writeScreenPlayData(member, D.screenplayName, "warrens", "1")
+            ops.progress(id, member)
             tell(member, "A woman's voice. 'Keep the little ones ahead of them. They will follow.' The carrier runs through the Ossuary on Level 27. Use the outfall control again to descend or return to 684.")
         end
     end
@@ -1677,7 +1713,7 @@ local function survey(id, index, p)
     if index == 11 then return lowerLine(id, p, false) end
     if index == 13 then
         writeScreenPlayData(p, D.screenplayName, "salvager", "1")
-        return tell(p, "A whisper on the recorder. 'One stopped for the little one. Looked right at me. Then the rail started singing again and they both climbed.'")
+        return tell(p, "A whisper on the recorder. 'One stopped for the little one. Looked right at me. Then a woman counted to three and the rail started singing again and they both climbed.'")
     end
     if index == 12 then
         if readData(key(id, "silenced")) == 1 then return tell(p, "The rail is quiet.") end
@@ -1698,6 +1734,7 @@ local function survey(id, index, p)
     for _, member in ipairs(players(id)) do
         if permitted(id, member) then
             writeScreenPlayData(member, D.screenplayName, "undercroft", "1")
+            ops.progress(id, member)
             tell(member, "The pulses match the freight calls. Someone is drawing the Cthon upward from the Warrens, Level 117. Equip a rebreather and use this interlock again to descend.")
         end
     end
@@ -1732,7 +1769,8 @@ local function investigate(id, index, p)
         for _, member in ipairs(players(id)) do
             if permitted(id, member) then
                 writeScreenPlayData(member, D.screenplayName, "buriedCity", "1")
-                tell(member, "The last transfer came from the Undercroft, Level 684. A living operator ordered every ascent. Use Lower Line Control again to descend to 684.")
+                ops.progress(id, member)
+                tell(member, "The last transfer came from the Undercroft, Level 684. A living operator ordered every ascent. The freight manifest lists one passenger, S. Taris, and a consignment of mask filters. Use Lower Line Control again to descend to 684.")
             end
         end
     end
@@ -2025,6 +2063,7 @@ local function visitShrine(id, index, p)
             return tell(p, "The holocron stays shut. Water still glistens in the last bootprint. There is no trail leading back.")
         end
     end
+    ops.watcher(id, p)
     return tell(p, "In the polished stone you see the old line, the untouched vault and the Temple rising over it. A gloved hand closes over yours. The reflection clears. You are alone.")
 end
 
@@ -2057,7 +2096,8 @@ local function operate(id, index, spec, p)
         for _, member in ipairs(players(id)) do
             if permitted(id, member) then
                 writeScreenPlayData(member, D.screenplayName, "distribution", "1")
-                tell(member, "Level 3286 secured. The log shows hundreds of unscheduled ascents. Every override came from below. Use this relay again to descend to Level 2117.")
+                ops.progress(id, member)
+                tell(member, "Level 3286 secured. The log shows hundreds of unscheduled ascents. Every override came from below, signed by the same cracked voiceprint. Three notes precede it. Use this relay again to descend to Level 2117.")
             end
         end
     end
@@ -2182,6 +2222,7 @@ function D:playerLoggedIn(p)
     elseif (oid(root) == D.warrens[id] or oid(root) == D.ossuaries[id] or oid(root) == D.refuges[id] or oid(root) == D.nests[id] or oid(root) == D.skies[id] or oid(root) == D.markets[id]) and not sealed(id, p) then
         drainLift(id, p, false)
     else
+        ops.progress(id, p)
         writeData(key(id, "last"), os.time())
     end
 end
@@ -2228,10 +2269,12 @@ function D:pulse(_, run)
         if not place(self.hoist, 0, entrance) then
             print("CoruscantDescent: waiting for the Sump hoist cell or control")
         end
+        ops.engineer()
         for _, id in ipairs(self.copies) do service(id, now) end
         writeData(key(self.hoist, "service"), now + 10)
     end
     for _, id in ipairs(self.copies) do
+        ops.tick(id, now)
         migration(id, now)
         if D.skies[id] then skyTick(id, now) end
     end

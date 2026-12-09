@@ -135,3 +135,4 @@ includeFile("custom_content/tangible/furniture/decorative/crsc_window_court.lua"
 includeFile("custom_content/tangible/furniture/decorative/crsc_line_six.lua")
 includeFile("custom_content/tangible/furniture/decorative/crsc_quay.lua")
 includeFile("custom_content/tangible/furniture/decorative/crsc_shrine_depths.lua")
+includeFile("custom_content/tangible/furniture/decorative/crsc_descent_prizes.lua")

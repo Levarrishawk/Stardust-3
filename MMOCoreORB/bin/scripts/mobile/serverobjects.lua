@@ -77,3 +77,4 @@ includeFile("moraband/world_npcs.lua")
 
 -- Chandrila
 includeFile("chandrila/serverobjects.lua")
+includeFile("townsperson/coruscant_descent_crew.lua")

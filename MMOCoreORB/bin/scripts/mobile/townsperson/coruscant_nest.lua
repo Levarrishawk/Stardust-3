@@ -1,4 +1,4 @@
--- The final pair are passive until the party deliberately breaks the caller.
+-- The instance arms Sela after binding both encounter observers.
 addOutfitGroup("crsc_nest_exile", {{
     creatureCustomizationVariables = {
         {"/private/index_age", 2}, {"/shared_owner/index_color_skin", 9},
@@ -21,7 +21,10 @@ local function defender(key, fields)
     fields.pvpBitmask = NONE
     fields.aggroRadius = 16
     fields.tamingChance = 0
-    fields.lootGroups = {}
+    local trophy = key == "exile" and "crsc_descent_recorder" or "crsc_descent_fang"
+    fields.lootGroups = {
+        {groups = {{group = trophy, chance = 10000000}}, lootChance = 10000000},
+    }
     fields.conversationTemplate = ""
     CreatureTemplates:addCreatureTemplate(Creature:new(fields), "crsc_nest_" .. key)
 end
