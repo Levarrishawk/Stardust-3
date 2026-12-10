@@ -106,7 +106,7 @@ local function addGalleryScreens(template)
 	screen("rael_receipt_rescue", "I could get her a room by tomorrow morning. If she walks out of it the morning after, do I put a guard on the door? [He waits, then unlocks the case.]", {perch,leave})
 	screen("rael_receipt_employee", "Very well. We ask her who pays her. And when she asks who pays you, do you intend to give her my name? [He unlocks the case.]", {perch,leave})
 	screen("rael_receipt_ask", "[He stops with the key in the lock.] I had a whole answer ready for each of the other two. [He opens the case.] Ask her, then.", {perch,leave})
-	screen("rael_receipt_perch", "[He wraps the empty silver perch in a square of old cloth.] Take it to Hessa Marrin. She'll meet you outside Mon Mothma's hotel on Chandrila.", {
+	screen("rael_receipt_perch", "[He wraps the empty silver perch in a square of old cloth.] Take it to Hessa Marrin. She'll meet you outside the Hanna City Hotel on Chandrila.", {
 		{"When do you want it back?", "rael_receipt_gift"}, leave})
 	screen("rael_receipt_gift", "[Luthen folds the cloth over the last bright edge and pushes the parcel across the bench.] I didn't ask you to bring it back.")
 	screen("rael_deposition_copy", "Here you are. [He slips a fresh disk into the case.] I checked it myself. A very handsome collection of empty spaces.")
