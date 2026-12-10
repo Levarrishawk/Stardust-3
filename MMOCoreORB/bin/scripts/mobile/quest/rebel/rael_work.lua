@@ -6,7 +6,7 @@ local function actor(role,name,model)
 		objectName="",customName=name,randomNameType=NAME_TAG,randomNameTag=false,
 		templates={"object/mobile/dressed_"..model..".iff"},
 		socialGroup="",faction="",pvpBitmask=NONE,creatureBitmask=NONE,
-		optionsBitmask=INVULNERABLE + AIENABLED + (follows and 0 or CONVERSABLE) + (role=="eri" and INTERESTING or 0),
+		optionsBitmask=INVULNERABLE + AIENABLED + (follows and 0 or CONVERSABLE + INTERESTING),
 		conversationTemplate=follows and "" or "crsc_rael_work",indoorConversationHeight=1.5,
 		baseXp=0,lootGroups={},primaryWeapon="none",secondaryWeapon="none",primaryAttacks={},secondaryAttacks={}
 	},"crsc_rael_work_"..role)

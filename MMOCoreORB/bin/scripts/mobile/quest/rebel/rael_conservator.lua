@@ -4,7 +4,7 @@ local function post(id,name,model)
 		objectName="", customName=name, randomNameType=NAME_TAG, randomNameTag=false,
 		templates={"object/mobile/dressed_"..model..".iff"},
 		pvpBitmask=NONE, creatureBitmask=NONE, socialGroup="", faction="",
-		optionsBitmask=INVULNERABLE + AIENABLED + CONVERSABLE,
+		optionsBitmask=INVULNERABLE + AIENABLED + CONVERSABLE + INTERESTING,
 		conversationTemplate="crsc_rael_conservator",
 		baseXp=0, lootGroups={}, primaryWeapon="none", secondaryWeapon="none",
 		primaryAttacks={}, secondaryAttacks={}

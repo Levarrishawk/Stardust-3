@@ -17,14 +17,15 @@ local function ready(p)
 		and get(p,"nightStage") == "4"
 end
 
-local gallery,yard,hangar,command = 37002117,1493971227,3465355,3465358
+local workroom,yard,hangar,command = 37002119,1493971227,3465355,3465358
 local marks = {
-	gallery={"coruscant",-2014,40,-23,"Galactic Antiquities - Returned Convoy Crate"},
+	gallery={"coruscant",-2014,40,-23,"Galactic Antiquities - Luthen Rael"},
+	workroom={"coruscant",-2014,40,-23,"Galactic Antiquities - Returned Convoy Crate (Workroom)"},
 	yard={"coruscant",3147,0,3118,"Foundry Freight Yard - Fitting Samples"},
 	command={"yavin4",-3050,70,-2950,"Massassi Temple - Commander Neral, operations level"},
 	hangar={"yavin4",-3054,72,-2991,"Massassi Temple - Hangar Stores, ground floor"}
 }
-local stops = {[0]="gallery","gallery","yard","command","hangar","hangar","command","done"}
+local stops = {[0]="gallery","workroom","yard","command","hangar","hangar","command","done"}
 function S:sync(p,refresh)
 	if not ready(p) then return end
 	local n = stage(p)
@@ -128,7 +129,7 @@ end
 local crate = "object/tangible/item/quest/hero_of_tatooine/explosives_crate.iff"
 local panel = "object/static/worldbuilding/building/echo_plank_01.iff"
 local props = {
-	{key="crate",zone="coruscant",cell=gallery,parent=37002116,path=crate,x=-2.2,h=.90,z=-5.25,title="Returned Convoy Crate",action="Inspect the replacement floor",step=1},
+	{key="crate",zone="coruscant",cell=workroom,parent=37002116,path=crate,x=6.4,h=.90,z=-18.1,title="Returned Convoy Crate",action="Inspect the replacement floor",step=1},
 	{key="samples",zone="coruscant",cell=yard,parent=1493971230,path=crate,x=40.5,h=.035,z=8,title="Freight Yard - Fitting Samples",action="Compare the stamped fittings",step=2},
 	{key="gauge",zone="coruscant",cell=yard,parent=1493971230,path="object/static/item/item_tool_instrument_calibrator.iff",x=40.5,h=1.04,z=8,title="Fitting Gauge",action="Compare the stamped fittings",step=2},
 	{key="bench",zone="yavin4",cell=hangar,parent=3465352,path="object/tangible/furniture/all/table_work_bench.iff",x=-30,h=2.2,z=18,title="Convoy Returns - Assembly Bench",action="Examine the returned panels",step=4}
@@ -141,6 +142,10 @@ local prefix = "RebelEmpties:"
 local function valid(o,v)
 	return here(o,v.zone,v.cell) and SceneObject(o):getTemplateObjectPath() == v.path
 end
+function S:atCrate(p,o)
+	return near(p,o,"coruscant",workroom) and SceneObject(o):getObjectID() == readData(prefix.."crate")
+		and SceneObject(o):getTemplateObjectPath() == crate
+end
 function S:staff(_,run)
 	if tonumber(run) ~= readData(prefix.."run") then return end
 	for _,v in ipairs(props) do
@@ -152,6 +157,14 @@ function S:staff(_,run)
 				SceneObject(o):setCustomObjectName(v.title)
 				SceneObject(o):setObjectMenuComponent("RaelReturnsMenu")
 				writeData(prefix..v.key,SceneObject(o):getObjectID())
+				-- A screenplay reload can leave the original gallery prop in the world.
+				if v.key == "crate" and id ~= 0 then
+					local old = getSceneObject(id)
+					if here(old,"coruscant",37002117) and SceneObject(old):getTemplateObjectPath() == crate
+						and SceneObject(old):getCustomObjectName() == v.title then
+						SceneObject(old):destroyObjectFromWorld()
+					end
+				end
 			else
 				if o then SceneObject(o):destroyObjectFromWorld() end
 				printLuaError("RebelEmpties: failed to place "..v.key)

@@ -97,7 +97,7 @@ local function addGalleryScreens(template)
 	screen("rael_night_empty", "Start by saying his name. Brann Tal. She'll want to know somebody else remembers it. [He draws an old packing slip out of the ledger.] Nobody will tell us where they took him. Let's see what came back.")
 	screen("rael_empties_slip", "[Luthen smooths out the packing slip.] You remember that convoy you helped Neral move? Her quartermaster signed for twelve crates. I sent him a note asking for my empties back. How many do you suppose he returned?", {
 		{"Twelve?", "rael_empties_crate"}, leave})
-	screen("rael_empties_crate", "Precisely. Including one he told me they'd sawn up. It's at the back left of the gallery. Lift the lining. Someone's given it a very expensive new floor. The Foundry Freight Yard keeps samples of those fittings.", {leave})
+	screen("rael_empties_crate", "Precisely. Including one he told me they'd sawn up. It's in my workroom, beside the marble bench. Take the passage to the right of the counter. Lift the lining. Someone's given it a very expensive new floor. The Foundry Freight Yard keeps samples of those fittings.", {leave})
 	screen("rael_receipt_workroom", "[Kleya is working out freight and repairs in a ledger. Luthen takes you into the workroom and shuts the door.] When we find Tessa, do we bring her out, or do we treat her as an Imperial employee?",{
 		{"Bring her out. She's a prisoner.", "rael_receipt_rescue"},
 		{"She works for them. Treat her as an employee.", "rael_receipt_employee"},
@@ -116,7 +116,7 @@ local function addGalleryScreens(template)
 	screen("rael_house_full", "Make room for the parcel. I'll put it under the counter.")
 	screen("rael_invoice_copy", "[Rael passes over the file copy without opening it.] The original travelled folded. You'll want both sides.")
 	screen("rael_invoice_full", "Come back when you have a little room for the disk.")
-	screen("rael_customer_slip", "Kleya found your rubbing between the folds. She's put the whole thing back with the returned convoy crate, at the back left. Have you brought something to go with it?")
+	screen("rael_customer_slip", "Kleya found your rubbing between the folds. She's put the whole thing back with the returned convoy crate in my workroom, beside the marble bench. Have you brought something to go with it?")
 	screen("rael_customer_bid", "[He reads his instructions to Cavo. His thumb stops at the line about the water queue.] He'd have put it under the counter for her. A few credits. By supper she'd have had it home.", {
 		{"You paid him to keep her bidding. Why?","rael_customer_family"},leave})
 	screen("rael_customer_family", "Vey wanted a family he'd lost. He'd seen people pretend to grieve. I needed him to see someone who'd come all that way certain she could buy a little piece of her daughter back. I chose Osa.", {leave})

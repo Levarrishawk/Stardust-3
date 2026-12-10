@@ -4,7 +4,7 @@ local function regular(id, model)
 		objectName = "", randomNameType = NAME_TAG, randomNameTag = false,
 		templates = {"object/mobile/dressed_" .. model .. ".iff"},
 		socialGroup = "", faction = "", pvpBitmask = NONE, creatureBitmask = NONE,
-		optionsBitmask = INVULNERABLE + AIENABLED + CONVERSABLE,
+		optionsBitmask = INVULNERABLE + AIENABLED + CONVERSABLE + INTERESTING,
 		conversationTemplate = "crsc_rael_cups", indoorConversationHeight = 1.5,
 		baseXp = 0, lootGroups = {}, primaryWeapon = "none", secondaryWeapon = "none",
 		primaryAttacks = {}, secondaryAttacks = {},

@@ -4,7 +4,7 @@ local function post(id,name,model,walking)
 		objectName="", customName=name, randomNameType=NAME_TAG, randomNameTag=false,
 		templates={"object/mobile/dressed_"..model..".iff"},
 		pvpBitmask=NONE, creatureBitmask=NONE, socialGroup="", faction="",
-		optionsBitmask=INVULNERABLE + AIENABLED + (walking and 0 or CONVERSABLE),
+		optionsBitmask=INVULNERABLE + AIENABLED + (walking and 0 or CONVERSABLE + INTERESTING),
 		indoorConversationHeight=1.5, conversationTemplate=walking and "" or "crsc_rael_house",
 		baseXp=0, lootGroups={}, primaryWeapon="none", secondaryWeapon="none",
 		primaryAttacks={}, secondaryAttacks={}

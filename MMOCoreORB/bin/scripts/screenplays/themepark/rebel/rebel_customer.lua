@@ -42,7 +42,7 @@ local function invoice(p)
 end
 local keys = "object/tangible/loot/misc/crsc_rael_sale_keys.iff"
 local function issued(p) return item(p,"saleKeysSerial",keys) end
-local stops = {[0]="Returned Convoy Crate","Luthen Rael","Luthen Rael","Kleya Marki","done"}
+local stops = {[0]="Returned Convoy Crate (Workroom)","Luthen Rael","Luthen Rael","Kleya Marki","done"}
 function S:sync(p,refresh)
 	if not ready(p) then return end
 	local n = stage(p)
@@ -68,9 +68,7 @@ end
 
 -- The slip was saved with the rubbing in 11. Keep the invoice in its owner's pack.
 function S:atCase(p,o)
-	return near(p,o,4) and stage(p)==0 and get(p,"emptiesStage")=="7"
-		and oid(o)==readData("RebelEmpties:crate")
-		and SceneObject(o):getTemplateObjectPath()=="object/tangible/item/quest/hero_of_tatooine/explosives_crate.iff"
+	return RebelEmpties:atCrate(p,o) and stage(p)==0 and get(p,"emptiesStage")=="7" and ready(p)
 end
 local function evidence(p)
 	local disk = invoice(p)

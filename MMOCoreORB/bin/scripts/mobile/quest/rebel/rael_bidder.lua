@@ -5,7 +5,7 @@ local function passenger(id,name,model)
 		objectName="", customName=name, randomNameType=NAME_TAG, randomNameTag=false,
 		templates={"object/mobile/dressed_" .. model .. ".iff"},
 		pvpBitmask=NONE, creatureBitmask=NONE, socialGroup="", faction="",
-		optionsBitmask=INVULNERABLE + AIENABLED + (talks and CONVERSABLE or 0),
+		optionsBitmask=INVULNERABLE + AIENABLED + (talks and CONVERSABLE + INTERESTING or 0),
 		conversationTemplate=talks and "crsc_rael_bidder" or "", indoorConversationHeight=1.5,
 		baseXp=0, lootGroups={}, primaryWeapon="none", secondaryWeapon="none",
 		primaryAttacks={}, secondaryAttacks={},
