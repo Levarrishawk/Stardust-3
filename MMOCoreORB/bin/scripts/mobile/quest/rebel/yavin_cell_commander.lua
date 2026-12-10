@@ -29,7 +29,7 @@ yavin_cell_commander = Creature:new {
 	lootGroups = {},
 	primaryWeapon = "rebel_weapons_light",
 	secondaryWeapon = "unarmed",
-	conversationTemplate = "theme_park_rebel_mission_giver_convotemplate",
+	conversationTemplate = "rael_neral_convotemplate",
 	primaryAttacks = pistoleermaster,
 	secondaryAttacks = {}
 }

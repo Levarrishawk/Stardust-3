@@ -7,10 +7,11 @@ local key = "CoruscantLastShift:"
 local seated = SITTINGONCHAIR or 0x80000
 local foot = 0.27774218
 local roster = {
-    { "dockhand", 8.38, 6.61, -90, "Last Shift Barkeep", false },
-    { "shift_hand", 5.69, 6.65, 90, "Off-shift Mill Hand", true },
-    { "traveler", -4.44, 2.99, 0, "Conduit Fitter", true },
-    { "shift_hand", 4.44, 13.75, 180, "Night Shift Regular", true },
+    { "bar", 8.38, 6.61, -90, "Last Shift Barkeep", false },
+    { "mill", 5.69, 6.65, 90, "Off-shift Mill Hand", true },
+    { "fitter", -4.44, 2.99, 0, "Conduit Fitter", true },
+    { "night", 4.44, 13.75, 180, "Night Shift Regular", true },
+    { "relief", 3.08, 12.39, 83, "Caf Server", false },
 }
 
 function CoruscantLastShift:checkShift(_, run)
@@ -18,8 +19,9 @@ function CoruscantLastShift:checkShift(_, run)
     local cell = getSceneObject(room)
     if cell and SceneObject(cell):isCellObject() and SceneObject(cell):getParentID() == 1493973107
             and SceneObject(cell):getZoneName() == "coruscant" then
+        if RebelCups then RebelCups:clearTable() end
         for index, post in ipairs(roster) do
-            local role = "crsc_port_" .. post[1]
+            local role = "crsc_rael_cups_" .. post[1]
             local id = readData(key .. index)
             local p = id ~= 0 and getSceneObject(id)
             if not p or not SceneObject(p):isAiAgent() or SceneObject(p):getParentID() ~= room

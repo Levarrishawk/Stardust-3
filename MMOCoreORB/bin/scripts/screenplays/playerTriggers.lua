@@ -22,6 +22,10 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	if (IsbMissingHour ~= nil) then
 		IsbMissingHour:playerLoggedIn(pPlayer)
 	end
+	if RebelPassenger then RebelPassenger:playerLoggedIn(pPlayer) end
+	if (RebelAppraisal ~= nil) then
+		RebelAppraisal:playerLoggedIn(pPlayer)
+	end
 	for _, name in ipairs({"trandoBoshazZssik02ScreenPlay", "trandoSsiksikScreenPlay", "slaverGursanEntryQuestScreenPlay"}) do
 		if (_G[name] ~= nil) then _G[name]:playerLoggedIn(pPlayer) end
 	end
@@ -32,5 +36,6 @@ function PlayerTriggers:playerLoggedOut(pPlayer)
 	if (pPlayer == nil) then
 		return
 	end
+	if RebelPassenger then RebelPassenger:playerLoggedOut(pPlayer) end
 	ServerEventAutomation:playerLoggedOut(pPlayer)
 end

@@ -31,7 +31,7 @@ saw_gerrera = Creature:new {
 	lootGroups = {},
 	primaryWeapon = "rebel_weapons_heavy",
 	secondaryWeapon = "rebel_pistol",
-	conversationTemplate = "theme_park_rebel_mission_giver_convotemplate",
+	conversationTemplate = "rael_saw_convotemplate",
 	primaryAttacks = merge(riflemanmaster, marksmanmaster),
 	secondaryAttacks = pistoleermaster
 }
