@@ -118,6 +118,8 @@ Do not move a method between `PlayerObject.idl` and `PlayerManager.idl` merely t
 
 ## Client Files and TRE Assets
 
+- Before adding snapshot objects, verify that every proposed `objectId` is globally unique across all planets and zones. Check the entire proposed batch against itself and against all client and server world snapshots (`.ws`), including packed TREs, loose overrides, and staged changes. Resolve collisions before assigning IDs. Preserve existing IDs and use the same ID for corresponding client and server copies of one object. After generation, repeat the cross-planet check on the output before delivery.
+
 - Reference for future Blender asset work: [nostyleguy/io_scene_swg_msh](https://github.com/nostyleguy/io_scene_swg_msh). The user identified this as a Blender export tool for formats digestible by the SWG client and plans to use it later.
 
 - Do not modify TRE assets, client data files, client executables, or client-only resources unless explicitly requested.
