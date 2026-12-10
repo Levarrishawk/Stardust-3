@@ -249,11 +249,60 @@ local function checkLines()
 	assert(spoken==info.spoken and n==spoken+11*unison and #lines==n and count==15 and not M:active())
 	if script.key=="B.advent2" then assert(spoken==288 and unison==13 and n==431) end
 end
-world[seat.id]=nil
+-- The sanctuary must be valid even when the room has no usable furniture.
+local buildingPath = building.path
+building.path="object/building/naboo/other.iff"
+P:start()
+assert(count==0 and #events==0)
+building.path=buildingPath
+local chairs = {}
+for i=0,59 do
+	chairs[i]=world[P.firstChair+i]
+	world[P.firstChair+i]=nil
+end
+local function checkStanding()
+	local places={}
+	for i=1,12 do
+		local key=string.format("parish%02d",i)
+		local npc=assert(P:actor(key))
+		assert(readData("NabooParish:seat:"..key)==0 and not npc.state and npc.posture==UPRIGHT)
+		local place=npc.x.."/"..npc.y
+		assert(npc.parent==P.cell and math.abs(npc.x)==6.3 and not places[place])
+		places[place]=true
+	end
+end
+local initial=now
 boot()
-assert(count==0)
-world[seat.id]=seat
+assert(count==15 and P:ready() and P:actor("priest").menu=="NabooMassMenu")
+local originalPriest=P:actor("priest")
+checkStanding()
+untilTime(open)
+assert(M:active() and status[slot]=="opened")
+untilTime(open+3600000)
+assert(status[slot]=="completed" and not M:active() and #lines==431)
+checkStanding()
+-- One missing chair (the reported ID), two mismatches and a player in
+-- parish01's usual chair. Bind all 12 to real, distinct alternatives.
+events,data,status,lines={},{},{},{}
+now=initial
+for i=1,59 do world[P.firstChair+i]=chairs[i] end
+local path=chairs[32].path
+chairs[46].parent=0
+chairs[32].path="object/tangible/furniture/other.iff"
 boot()
+assert(count==15 and originalPriest==P:actor("priest"))
+checkSeats()
+for i=1,12 do
+	local id=readData("NabooParish:seat:"..string.format("parish%02d",i))
+	assert(id~=P.firstChair and id~=chairs[46].id and id~=chairs[32].id)
+end
+-- The original layout becomes available again, with no new residents.
+world[P.firstChair]=chairs[0]
+chairs[46].parent=P.cell
+chairs[32].path=path
+boot()
+assert(readData("NabooParish:seat:parish02")==chairs[46].id)
+assert(readData("NabooParish:seat:parish03")==chairs[32].id)
 local priest=P:actor("priest")
 assert(count==15 and priest.menu=="NabooMassMenu")
 -- Losing the last member must interrupt unison before anyone speaks.

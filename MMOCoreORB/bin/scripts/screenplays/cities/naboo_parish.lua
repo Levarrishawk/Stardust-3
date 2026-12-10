@@ -32,10 +32,37 @@ function P:room()
 		and BuildingObject(b):getNamedCell("sanctuary") == cell then return cell end
 end
 
+local chairCount = 60
+local chairTemplate = "object/tangible/furniture/rustic/chair_rustic_s01.iff"
 local function chair(index)
 	local p = getSceneObject(P.firstChair + index)
-	if p and SceneObject(p):getParentID() == P.cell
-		and SceneObject(p):getTemplateObjectPath() == "object/tangible/furniture/rustic/chair_rustic_s01.iff" then return p end
+	if not p then return nil,"missing" end
+	if SceneObject(p):getParentID() ~= P.cell then return nil,"wrong cell" end
+	if SceneObject(p):getTemplateObjectPath() ~= chairTemplate then return nil,"wrong template" end
+	return p
+end
+
+-- Report the layout once. A bad furniture record must not disable the parish clock.
+local function checkChairs()
+	local valid, issues, first = 0, {}, {}
+	for i = 0,chairCount-1 do
+		local seat,reason = chair(i)
+		if seat then
+			valid = valid+1
+		else
+			issues[reason] = (issues[reason] or 0)+1
+			first[reason] = first[reason] or (P.firstChair+i)
+		end
+	end
+	if valid == chairCount then return end
+	local details = {}
+	for _,reason in ipairs({"missing","wrong cell","wrong template"}) do
+		if issues[reason] then
+			table.insert(details,issues[reason] .. " " .. reason .. " (first ID " .. first[reason] .. ")")
+		end
+	end
+	print("[NabooParish] " .. valid .. "/" .. chairCount .. " sanctuary chairs valid. " ..
+		table.concat(details,", ") .. ". Using available seats and side aisles. Check snapshot/naboo.ws and server TRE priority.")
 end
 
 local function matches(p,key)
@@ -74,7 +101,7 @@ local function chooseSeat(cell,key)
 	end
 	local seat = free(homes[key])
 	if not seat then
-		for i = 0,59 do
+		for i = 0,chairCount-1 do
 			seat = free(i)
 			if seat then break end
 		end
@@ -84,7 +111,7 @@ local function chooseSeat(cell,key)
 		local obj = SceneObject(seat)
 		return {obj:getPositionX(),obj:getPositionY()-chairFoot,180,obj:getPositionZ()}
 	end
-	-- Full room. Yield to visitors and use a distinct place along the side aisle.
+	-- No verified free chair. Stand in a distinct place along the side aisle.
 	local n = tonumber(key:sub(7))
 	return {n%2 == 0 and 6.3 or -6.3, 9 - math.ceil(n/2)*3, 180}
 end
@@ -172,9 +199,7 @@ function P:ready()
 end
 
 local function populate(cell)
-	for i = 0,59 do
-		if not chair(i) then return false,"missing snapshot chair " .. (P.firstChair+i) end
-	end
+	checkChairs()
 	local found = {}
 	for i = 0, SceneObject(cell):getContainerObjectsSize()-1 do
 		local p = SceneObject(cell):getContainerObject(i)

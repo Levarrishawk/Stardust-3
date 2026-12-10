@@ -106,10 +106,19 @@ Check startup for the following line.
 
    [NabooParish] Father Elias Vale and 14 other permanent residents ready.
 
-   A missing sanctuary or chair message indicates a resource mismatch.
-   Verify building 9895361, sanctuary cell 9895362 and all 60 rustic chairs
-   1493985000–1493985059. Fix the resource mismatch before testing. The
-   screenplay will not create replacement furniture or place people outdoors.
+   A missing sanctuary still prevents startup. A chair warning reports the
+   usable count and first ID in each failure category. The parish keeps
+   its schedule and uses only free, verified chairs. Anyone without a
+   seat stands in the side aisle. No replacement furniture is spawned.
+   Check building 9895361, cell 9895362 and chairs 1493985000-1493985059.
+   If all 60 are missing, check for a loose snapshot/naboo.ws in the
+   server working directory first. It overrides archived data. The current
+   stardust_3_s.tre server overlay and stardust_3_05.tre client overlay
+   contain the matching snapshot. Load the server overlay ahead of older
+   archives supplying that file, retaining the base building resources.
+   The 3_04 snapshot has the building and cell but none of these chairs.
+   Check for snapshot creation errors for chair_rustic_s01.iff if the
+   selected snapshot matches. Restart after correcting deployed assets.
 
 Things to observe
 
