@@ -446,6 +446,10 @@ function S:login(p)
 	if not eligible(p) then return end
 	put(p,"workPage","")
 	local j,n=active(p)
+	-- Returned slips can leave a waypoint without a journal entry. Only one job can be active.
+	for i,job in ipairs(jobs) do
+		if i~=j then J.clearWaypoint(p,J.key(job.key)) end
+	end
 	if j==0 then
 		if get(p,"workIntro")=="" then
 			local who=contact(p)=="kleya" and "Ask Kleya at Galactic Antiquities for the private ledger." or "Ask Eri at the Last Shift in Company Rows for the book."

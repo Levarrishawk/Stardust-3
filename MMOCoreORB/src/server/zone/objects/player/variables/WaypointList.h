@@ -105,7 +105,8 @@ public:
 		return 0;
 	}
 
-	uint64 getWaypointBySpecialType(const uint8 specialTypeID) const {
+	// Journal waypoints use the full quest CRC stored in WaypointObject's int.
+	uint64 getWaypointBySpecialType(const int specialTypeID) const {
 		if (specialTypeID == 0)
 			return 0;
 

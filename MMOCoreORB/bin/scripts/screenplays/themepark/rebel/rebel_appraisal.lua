@@ -47,6 +47,8 @@ local function member(p)
 end
 
 local function record(p, quest, step, total)
+	-- Login replays completed chapters. Remove old markers even if the journal is already current.
+	if step == total then Journal.clearWaypoint(p, quest) end
 	if Journal.done(p, quest) then return end
 	if not Journal.active(p, quest) and not Journal.begin(p, quest, true) then return end
 	for i = 0, step - 1 do
@@ -144,7 +146,6 @@ local parts = { rael_feet="feet", rael_hinge="hinge", rael_socket="socket" }
 local values = { rael_silver="silver", rael_collector="collector", rael_music="musician" }
 local function advance(p, stage)
 	put(p, "stage", stage)
-	if stage == 1 then Journal.clearWaypoint(p, invitation) end
 	sync(p)
 end
 
