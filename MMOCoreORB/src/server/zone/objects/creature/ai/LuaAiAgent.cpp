@@ -121,7 +121,6 @@ Luna<LuaAiAgent>::RegType LuaAiAgent::Register[] = {
 		{ "hasReactionChatMessages", &LuaAiAgent::hasReactionChatMessages },
 		{ "sendReactionChat", &LuaAiAgent::sendReactionChat },
 		{ "addPatrolPoint", &LuaAiAgent::addPatrolPoint },
-		{ "addDirectPatrolPoint", &LuaAiAgent::addDirectPatrolPoint },
 		{ "setConvoTemplate", &LuaAiAgent::setConvoTemplate },
 		{ "setHomeLocation", &LuaAiAgent::setHomeLocation },
 		{ "setNoAiAggro", &LuaAiAgent::setNoAiAggro },
@@ -933,19 +932,6 @@ int LuaAiAgent::addPatrolPoint(lua_State* L) {
 	PatrolPoint newPoint(x, z, y, cell);
 
 	realObject->addPatrolPoint(newPoint);
-
-	return 0;
-}
-
-int LuaAiAgent::addDirectPatrolPoint(lua_State* L) {
-	// Exterior only. The caller supplies the surveyed floor height at each change of grade.
-	float x = luaL_checknumber(L, -3);
-	float z = luaL_checknumber(L, -2);
-	float y = luaL_checknumber(L, -1);
-
-	PatrolPoint point(x, z, y);
-	point.setDirect(true);
-	realObject->addPatrolPoint(point);
 
 	return 0;
 }
