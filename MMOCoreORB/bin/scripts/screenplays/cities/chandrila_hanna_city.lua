@@ -13,6 +13,7 @@ function HannaCityScreenPlay:start()
 		self:spawnMobiles()
 		self:spawnHotelLobbyMobiles()
 		self:spawnSceneObjects()
+		self:spawnSilverSteps()
 	end
 end
 
@@ -233,11 +234,11 @@ function HannaCityScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "imperial_first_lieutenant",60,145.5,6.0,-3031.7,-74,0)
   self:setMoodString(pNpc, "conversation")
 	
-	pNpc = spawnMobile("chandrila", "stormtrooper",60,121.9,6.0,-3100.0,-160,0)
+	pNpc = spawnMobile("chandrila", "stormtrooper",60,134.0,6.0,-3016.0,130,0)
   self:setMoodString(pNpc, "neutral")
-  pNpc = spawnMobile("chandrila", "stormtrooper",60,143.0,6.0,-3069.9,-91,0)
+  pNpc = spawnMobile("chandrila", "stormtrooper",60,196.0,6.0,-3018.0,-135,0)
   self:setMoodString(pNpc, "neutral")
-  pNpc = spawnMobile("chandrila", "stormtrooper",60,187.3,6.0,-3080.6,90,0)
+  pNpc = spawnMobile("chandrila", "stormtrooper",60,210.0,6.0,-3019.0,120,0)
   self:setMoodString(pNpc, "neutral")
   pNpc = spawnMobile("chandrila", "stormtrooper",60,275.0,6.0,-2883.4,-132,0)
   self:setMoodString(pNpc, "neutral")
@@ -493,4 +494,143 @@ function HannaCityScreenPlay:spawnMobiles()
 	
 	
 
+end
+
+-- Silver Steps, from the model-boat basin to the Silver Sea.
+function HannaCityScreenPlay:spawnSilverSteps()
+    local furniture = {
+        {"object/tangible/furniture/tatooine/frn_tato_tbl_cafe_table_style_01.iff", 137.121, 6.140, -3056.010, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 136.438, 6.140, -3056.985, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 136.618, 6.140, -3054.932, 155},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 138.306, 6.140, -3056.114, 275},
+        {"object/tangible/furniture/tatooine/frn_tato_tbl_cafe_table_style_01.iff", 143.946, 6.140, -3046.262, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 143.264, 6.140, -3047.237, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 143.443, 6.140, -3045.184, 155},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 145.132, 6.140, -3046.366, 275},
+        {"object/tangible/furniture/tatooine/frn_tato_tbl_cafe_table_style_01.iff", 142.478, 6.140, -3056.465, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 141.796, 6.140, -3057.440, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 141.975, 6.140, -3055.387, 155},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 143.664, 6.140, -3056.569, 275},
+        {"object/tangible/furniture/tatooine/frn_tato_tbl_cafe_table_style_01.iff", 146.149, 6.140, -3051.223, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 145.467, 6.140, -3052.198, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 145.646, 6.140, -3050.144, 155},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 147.335, 6.140, -3051.327, 275},
+        {"object/tangible/furniture/decorative/park_bench.iff", 167.127, 6.140, -3072.260, 315},
+        {"object/tangible/furniture/decorative/park_bench.iff", 169.995, 6.140, -3068.164, 295},
+        {"object/tangible/furniture/decorative/park_bench.iff", 134.112, 6.140, -3073.558, 125},
+        {"object/tangible/furniture/decorative/park_bench.iff", 149.347, 6.140, -3086.667, 305},
+        {"object/tangible/furniture/decorative/park_bench.iff", 107.402, 6.140, -3089.037, 125},
+        {"object/tangible/furniture/decorative/park_bench.iff", 134.187, 6.140, -3118.779, 305},
+        {"object/tangible/furniture/decorative/park_bench.iff", 36.711, 1.060, -3137.691, 195},
+        {"object/tangible/furniture/decorative/park_bench.iff", 39.387, 1.060, -3140.844, 235},
+        {"object/tangible/furniture/decorative/park_bench.iff", 109.268, 1.060, -3189.236, 195},
+        {"object/tangible/furniture/decorative/park_bench.iff", 113.391, 1.060, -3190.322, 235},
+        {"object/tangible/furniture/decorative/park_bench.iff", 61.824, 1.060, -3162.847, 215},
+        {"object/tangible/collection/reward/dejarik_table_reward.iff", 84.061, 1.060, -3176.418, 35},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 83.135, 1.060, -3175.964, 125},
+        {"object/tangible/furniture/decorative/cafe_chair.iff", 84.988, 1.060, -3176.873, 305}
+    }
+    for _, prop in ipairs(furniture) do
+        spawnSceneObject("chandrila", prop[1], prop[2], prop[3], prop[4], 0, math.rad(prop[5]))
+    end
+
+    local visitors = {
+        {"waiter_astromech_greeter", 140.849, 6.140, -3051.418, 125, "neutral", "a tea service droid"},
+        {"artisan", 143.024, 6.140, -3052.636, 305, "conversation", ""},
+        {"commoner_child", 147.016, 6.140, -3064.892, 57, "entertained", ""},
+        {"commoner_child", 147.958, 6.140, -3066.162, 47, "applause_excited", ""},
+        {"commoner", 146.861, 6.140, -3066.786, 47, "neutral", ""},
+        {"commoner_child", 158.664, 6.140, -3071.705, 354, "entertained", ""},
+        {"commoner_old", 159.713, 6.140, -3072.562, 343, "calm", ""},
+        {"noble", 169.736, 6.140, -3070.730, 207, "conversation", ""},
+        {"commoner", 169.042, 6.140, -3071.965, 29, "conversation", ""},
+        {"commoner", 125.344, 6.140, -3085.730, 84, "conversation", ""},
+        {"artisan", 126.737, 6.140, -3085.485, 263, "conversation", ""},
+        {"commoner_old", 34.384, 1.060, -3139.098, 248, "fishing", ""},
+        {"commoner", 114.090, 1.060, -3192.810, 178, "fishing", ""},
+        {"commoner_child", 112.810, 1.060, -3192.546, 189, "entertained", ""},
+        {"commoner", 77.004, 1.060, -3174.293, 215, "calm", ""},
+        {"commoner_old", 81.800, 1.060, -3174.418, 128, "neutral", ""}
+    }
+    for _, actor in ipairs(visitors) do
+        local pVisitor = spawnMobile("chandrila", actor[1], 60, actor[2], actor[3], actor[4], actor[5], 0)
+        if pVisitor ~= nil then
+            AiAgent(pVisitor):addObjectFlag(AI_STATIC)
+            CreatureObject(pVisitor):setMoodString(actor[6])
+            if actor[7] ~= "" then CreatureObject(pVisitor):setCustomObjectName(actor[7]) end
+        end
+    end
+
+    local generation = readData("hannaSilverSteps:run") + 1
+    writeData("hannaSilverSteps:run", generation)
+    self:walkSilverSteps(nil, tostring(generation))
+end
+
+-- City patrol points are consumed on arrival. Refill only after a complete circuit.
+function HannaCityScreenPlay:walkSilverSteps(_, run)
+    if tonumber(run) ~= readData("hannaSilverSteps:run") then return end
+    local walks = {
+        {"commoner_patrol", {
+            {142.796, 6.140, -3069.872},
+            {131.079, 6.140, -3084.863},
+            {119.362, 6.140, -3099.853},
+            {110.443, 6.140, -3114.334},
+            {103.020, 6.140, -3124.935},
+            {104.759, 6.140, -3125.939},
+            {117.231, 6.140, -3108.127},
+            {130.668, 6.140, -3090.679},
+            {144.106, 6.140, -3073.231}
+        }},
+        {"commoner_old_patrol", {
+            {95.651, 1.060, -3184.276},
+            {91.107, 1.060, -3182.047},
+            {90.114, 1.060, -3176.492},
+            {82.903, 1.060, -3172.843},
+            {60.742, 1.060, -3159.162},
+            {53.924, 1.060, -3151.465},
+            {51.236, 1.060, -3150.074},
+            {49.849, 1.060, -3153.797},
+            {57.361, 1.060, -3162.247},
+            {67.562, 1.060, -3170.343},
+            {75.207, 1.060, -3171.629},
+            {81.144, 1.060, -3171.868},
+            {90.230, 1.060, -3176.326},
+            {97.499, 1.060, -3179.892}
+        }},
+        {"commoner_naboo_patrol", {
+            {112.981, 6.140, -3112.453},
+            {104.706, 6.140, -3125.908},
+            {93.886, 6.025, -3141.362},
+            {86.339, 4.980, -3152.140},
+            {78.212, 2.319, -3163.747},
+            {73.568, 1.060, -3170.379},
+            {71.635, 1.060, -3169.408},
+            {79.751, 3.606, -3157.818},
+            {90.780, 5.979, -3142.066},
+            {101.131, 6.140, -3127.284},
+            {110.848, 6.140, -3113.407}
+        }}
+    }
+    for index, walk in ipairs(walks) do
+        local route = walk[2]
+        local first = route[1]
+        local key = "hannaSilverSteps:walker:" .. index
+        local pWalker = getSceneObject(readData(key))
+        if not pWalker or not SceneObject(pWalker):isAiAgent() or SceneObject(pWalker):getZoneName() ~= "chandrila"
+            or AiAgent(pWalker):getCreatureTemplateName() ~= walk[1] or CreatureObject(pWalker):isDead() then
+            pWalker = spawnMobile("chandrila", walk[1], 0, first[1], first[2], first[3], 0, 0)
+            if pWalker then writeData(key, SceneObject(pWalker):getObjectID()) end
+        end
+        if pWalker and AiAgent(pWalker):getPatrolPointsSize() == 0 then
+            local ai = AiAgent(pWalker)
+            ai:removeObjectFlag(AI_STATIONARY)
+            ai:setMovementState(AI_PATROLLING)
+            for i = 1, #route do
+                local point = route[i % #route + 1]
+                ai:addPatrolPoint(point[1], point[2], point[3], nil)
+            end
+            ai:executeBehavior()
+        end
+    end
+    createEvent(12000, self.screenplayName, "walkSilverSteps", nil, run)
 end

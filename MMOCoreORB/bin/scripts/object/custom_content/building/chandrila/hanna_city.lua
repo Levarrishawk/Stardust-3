@@ -65,3 +65,10 @@ for key, value in pairs(object_building_player_city_garden_corellia_lrg_04) do
 end
 guildGardenProperties.allowedZones = {"chandrila"}
 ObjectTemplates:addTemplate(guildGarden:new(guildGardenProperties), "object/building/chandrila/hanna_guild_garden.iff")
+
+-- Silver Steps waterfront, one exterior static with a walkable floor.
+local silverSteps = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/structure/chandrila/shared_hanna_silver_steps.iff"
+}
+ObjectTemplates:addClientTemplate(silverSteps, silverSteps.clientTemplateFileName)
+ObjectTemplates:addTemplate(silverSteps:new {}, "object/static/structure/chandrila/hanna_silver_steps.iff")
