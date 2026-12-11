@@ -2750,8 +2750,10 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	WorldCoordinates endMovementCoords = endMovementPosition.getCoordinates();
 	CellObject* endMovementCell = endMovementPosition.getCell();
 	bool bypassCityPatrolAvoidance = false;
-	if (walk && !isInCombat() && currentParent == nullptr && endMovementCell == nullptr && getZoneUnsafe() != nullptr &&
-		npcTemplate.get() != nullptr && npcTemplate.get()->getCustomAiMap() == STRING_HASHCODE("cityPatrol")) {
+	const bool cityWalker = walk && !isInCombat() && currentParent == nullptr && endMovementCell == nullptr && getZoneUnsafe() != nullptr &&
+		npcTemplate.get() != nullptr && npcTemplate.get()->getCustomAiMap() == STRING_HASHCODE("cityPatrol");
+	const bool directPatrol = cityWalker && movementState == PATROLLING && endMovementPosition.isDirect() && !isRidingMount();
+	if (cityWalker) {
 		if (!peekBlackboard("cityPatrolLastPosition")) {
 			writeBlackboard("cityPatrolLastPosition", currentWorldPos);
 			addCooldown("cityPatrolMovementWatch", 8000);
@@ -2774,7 +2776,7 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	}
 	if (peekBlackboard("cityPatrolDetour")) {
 		Vector3 detour = readBlackboard("cityPatrolDetour").get<Vector3>();
-		if (currentWorldPos.squaredDistanceTo(detour) < 0.25f || currentParent != nullptr || isInCombat()) {
+		if (directPatrol || currentWorldPos.squaredDistanceTo(detour) < 0.25f || currentParent != nullptr || isInCombat()) {
 			eraseBlackboard("cityPatrolDetour");
 			currentFoundPath = nullptr;
 		} else {
@@ -2786,7 +2788,14 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	bool newPath = false;
 #endif // SHOW_NEXT_POSITION
 
-	if (currentFoundPath == nullptr) {
+	if (directPatrol) {
+		// A city mesh can still describe the old ground above a new deck.
+		// Use only the two ends of this scripted segment, never a cached detour.
+		currentFoundPath = nullptr;
+		path = new CurrentFoundPath();
+		path->add(currentPoint.getCoordinates());
+		path->add(endMovementCoords);
+	} else if (currentFoundPath == nullptr) {
 		// No prior path or path is null, find new path
 		if (currentParent != nullptr && currentParent->isCellObject()) {
 			currentPoint.setCell(currentParent.castTo<CellObject*>());
@@ -2996,7 +3005,11 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	}
 
 	// Handle next Z coordinate
-	if (!isInNavMesh() && currentParent == nullptr) {
+	if (directPatrol) {
+		// Match vertical progress to this tick's horizontal travel on the grade.
+		const float fraction = nextMovementDistance > maxDist ? maxDist / nextMovementDistance : 1.f;
+		newPosition.setZ(currentPosition.getZ() + fraction * (nextMovementPosition.getZ() - currentPosition.getZ()));
+	} else if (!isInNavMesh() && currentParent == nullptr) {
 		// Resolve stacked floors relative to the surface the agent is already walking on.
 		newPosition.setZ(currentWorldPos.getZ());
 		newPosition.setZ(getWorldZ(newPosition));
@@ -3007,7 +3020,9 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	if (!bypassCityPatrolAvoidance && walk && !isInCombat() && currentParent == nullptr && nextMovementCell == nullptr &&
 		npcTemplate.get() != nullptr && npcTemplate.get()->getCustomAiMap() == STRING_HASHCODE("cityPatrol")) {
 		Vector3 adjusted = newPosition;
-		if (!CollisionManager::adjustCityPatrolMovement(asAiAgent(), adjusted)) {
+		// On a surveyed path yield to traffic instead of stepping sideways off the deck.
+		if (!CollisionManager::adjustCityPatrolMovement(asAiAgent(), adjusted) ||
+			(directPatrol && adjusted.squaredDistanceTo(newPosition) > 0.01f)) {
 			currentFoundPath = nullptr;
 			setCurrentSpeed(0.f);
 			updateLocomotion();

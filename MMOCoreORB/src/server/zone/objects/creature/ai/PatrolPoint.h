@@ -17,6 +17,7 @@ class PatrolPoint : public Serializable {
 	WorldCoordinates position;
 
 	bool reached;
+	bool direct = false; // Transient, only for surveyed world-space patrol segments.
 
 	SerializableTime estimatedTimeOfArrival;
 
@@ -45,13 +46,14 @@ public:
 		position = point.position;
 
 		reached = point.reached;
+		direct = point.direct;
 
 		addSerializableVariables();
 	}
 
 #ifdef CXX11_COMPILER
 	PatrolPoint(PatrolPoint&& point) : Object(), Serializable(),
-			position(std::move(point.position)), reached(point.reached), estimatedTimeOfArrival(point.estimatedTimeOfArrival) {
+			position(std::move(point.position)), reached(point.reached), direct(point.direct), estimatedTimeOfArrival(point.estimatedTimeOfArrival) {
 
 		addSerializableVariables();
 	}
@@ -64,6 +66,7 @@ public:
 		position = p.position;
 
 		reached = p.reached;
+		direct = p.direct;
 
 		direction = p.direction;
 
@@ -80,6 +83,7 @@ public:
 		position = std::move(p.position);
 
 		reached = p.reached;
+		direct = p.direct;
 
 		direction = p.direction;
 
@@ -148,6 +152,14 @@ public:
 
 	inline Time* getEstimatedTimeOfArrival() {
 		return &estimatedTimeOfArrival;
+	}
+
+	inline bool isDirect() const {
+		return direct;
+	}
+
+	inline void setDirect(bool value) {
+		direct = value;
 	}
 
 	inline bool isReached() const {
