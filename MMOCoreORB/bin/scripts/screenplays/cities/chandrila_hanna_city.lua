@@ -65,6 +65,16 @@ function HannaCityScreenPlay:spawnHotelLobbyMobiles()
 end
 
 function HannaCityScreenPlay:spawnSceneObjects()
+    -- Usable seating beneath the Guild Garden canopies.
+    local guildGardenBenches = {
+        {366.10, 7.20, -2931.25, -90},
+        {366.10, 7.20, -2927.25, -90},
+        {350.58, 7.20, -2941.05, 90},
+        {350.58, 7.20, -2945.05, 90}
+    }
+    for _, bench in ipairs(guildGardenBenches) do
+        spawnSceneObject("chandrila", "object/tangible/furniture/decorative/park_bench.iff", bench[1], bench[2], bench[3], 0, math.rad(bench[4]))
+    end
 
 	--Cantina Static Objects
 	spawnSceneObject("chandrila", "object/static/structure/general/streetlamp_small_green_style_01_on.iff", 27.1, -0.9, 12.0, 35791444, math.rad(0) )

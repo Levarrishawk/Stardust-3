@@ -51,3 +51,17 @@ register("historic_24x16_s01", object_building_corellia_filler_historic_24x16_s0
 register("historic_32x16_s01", object_building_corellia_filler_historic_32x16_s01)
 register("historic_32x16_s02", object_building_corellia_filler_historic_32x16_s02)
 register("slum_16x16_s01", object_building_corellia_filler_slum_16x16_s01)
+
+-- Central-square garden, snapshot object 35791544.
+local guildGarden = SharedInstallationObjectTemplate:new {
+    clientTemplateFileName = "object/building/chandrila/shared_hanna_guild_garden.iff"
+}
+ObjectTemplates:addClientTemplate(guildGarden, guildGarden.clientTemplateFileName)
+local guildGardenProperties = {}
+for key, value in pairs(object_building_player_city_garden_corellia_lrg_04) do
+    if key ~= "__index" and key ~= "clientTemplateFileName" then
+        guildGardenProperties[key] = value
+    end
+end
+guildGardenProperties.allowedZones = {"chandrila"}
+ObjectTemplates:addTemplate(guildGarden:new(guildGardenProperties), "object/building/chandrila/hanna_guild_garden.iff")
