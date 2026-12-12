@@ -1,0 +1,51 @@
+-- Bilbousa City keeps one building definition per original type.
+-- Materialize the overrides because Core3 reads raw Lua fields.
+local function register(name, source, folder)
+    local path = "object/" .. (folder or "building") .. "/hutta/"
+    local prototype = folder and SharedStaticObjectTemplate or SharedBuildingObjectTemplate
+    local shared = prototype:new {
+        clientTemplateFileName = path .. "shared_bilbousa_" .. name .. ".iff"
+    }
+    ObjectTemplates:addClientTemplate(shared, shared.clientTemplateFileName)
+
+    local overrides = {}
+    for key, value in pairs(source) do
+        if key ~= "__index" and key ~= "clientTemplateFileName" then
+            overrides[key] = value
+        end
+    end
+    ObjectTemplates:addTemplate(shared:new(overrides), path .. "bilbousa_" .. name .. ".iff")
+end
+
+-- Interiors
+register("cantina", object_building_tatooine_cantina_tatooine)
+register("capitol", object_building_tatooine_capitol_tatooine)
+register("cloning", object_building_tatooine_cloning_facility_tatooine)
+register("hotel", object_building_tatooine_hotel_tatooine_style_01)
+register("merchant_tent", object_building_general_merchant_tent_all_s01)
+register("palace", object_building_tatooine_palace_tatooine_jabba)
+register("salon", object_building_tatooine_salon_tatooine)
+register("starport", object_building_tatooine_starport_tatooine)
+register("stronghold", object_building_lok_nym_stronghold)
+
+-- Exteriors
+register("bank", object_building_tatooine_bank_tatooine)
+register("block_64x16_s01", object_building_tatooine_filler_building_block_64x16_style_01)
+register("block_64x16_s02", object_building_tatooine_filler_building_block_64x16_style_02)
+register("block_64x32_s01", object_building_tatooine_filler_building_block_64x32_style_01)
+register("block_64x32_s02", object_building_tatooine_filler_building_block_64x32_style_02)
+register("filler_02", object_building_tatooine_filler_building_tatt_style01_02)
+register("filler_03", object_building_tatooine_filler_building_tatt_style01_03)
+register("filler_04", object_building_tatooine_filler_building_tatt_style01_04)
+register("filler_05", object_building_tatooine_filler_building_tatt_style01_05)
+register("filler_06", object_building_tatooine_filler_building_tatt_style01_06)
+register("filler_07", object_building_tatooine_filler_building_tatt_style01_07)
+register("filler_08", object_building_tatooine_filler_building_tatt_style01_08)
+register("filler_09", object_building_tatooine_filler_building_tatt_style01_09)
+register("garage", object_building_tatooine_parking_garage_tatooine_style_1)
+register("palace_tower", object_building_tatooine_tower_jabbas_palace)
+register("slave_quarters", object_building_tatooine_filler_building_slave_quarters_style_01)
+
+-- Static structures
+register("market_canopy", object_static_structure_tatooine_jawa_tent_jawa_01_large, "static/structure")
+register("organic_factory", object_static_installation_mockup_factory_organic_style_1, "static/installation")
