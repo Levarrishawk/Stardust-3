@@ -99,6 +99,37 @@
 namespace {
 using namespace StardustTargetEffects;
 
+enum class NameplateUpdate { OwnerRefresh, Status, Title };
+
+void sendNameplateUpdate(PlayerObject* ghost, NameplateUpdate update) {
+	ManagedReference<SceneObject*> owner = ghost->getParent().get();
+	if (owner == nullptr)
+		return;
+
+	// The owner can receive PLAY3 before setOnline clears LD and need not
+	// be in the root object's nearby receiver list. Refresh both fields directly.
+	auto* current = new PlayerObjectDeltaMessage3(ghost);
+	current->updatePlayerBitmasks();
+	current->setCurrentTitle(ghost->getTitle());
+	current->close();
+	owner->sendMessage(current);
+
+	if (update == NameplateUpdate::OwnerRefresh)
+		return;
+
+	// Exclude the creature, not its slotted PlayerObject, from peer delivery.
+	auto* change = new PlayerObjectDeltaMessage3(ghost);
+	if (update == NameplateUpdate::Status)
+		change->updatePlayerBitmasks();
+	else
+		change->setCurrentTitle(ghost->getTitle());
+	change->close();
+
+	Vector<BasePacket*> messages;
+	messages.add(change);
+	owner->broadcastMessages(&messages, false);
+}
+
 // These messages describe the existing deadlines only to the owning player.
 // They do not create Buff objects or participate in combat calculations.
 void sendActiveTef(CreatureObject* owner, uint32 modifier, const Time& expiry) {
@@ -527,6 +558,7 @@ void PlayerObjectImplementation::notifySceneReady() {
 		return;
 	}
 
+	sendNameplateUpdate(asPlayerObject(), NameplateUpdate::OwnerRefresh);
 	creature->broadcastPvpStatusBitmask();
 
 	creature->sendMessage(new StardustTargetEffects::Snapshot(0, 0));
@@ -682,11 +714,7 @@ bool PlayerObjectImplementation::setPlayerBit(uint32 bit, bool notifyClient) {
 		playerBitmask.setOneBit(bit);
 
 		if (notifyClient) {
-			PlayerObjectDeltaMessage3* delta = new PlayerObjectDeltaMessage3(asPlayerObject());
-			delta->updatePlayerBitmasks();
-			delta->close();
-
-			broadcastMessage(delta, true);
+			sendNameplateUpdate(asPlayerObject(), NameplateUpdate::Status);
 		}
 		return true;
 	}
@@ -698,11 +726,7 @@ bool PlayerObjectImplementation::clearPlayerBit(uint32 bit, bool notifyClient) {
 		playerBitmask.clearOneBit(bit);
 
 		if (notifyClient) {
-			PlayerObjectDeltaMessage3* delta = new PlayerObjectDeltaMessage3(asPlayerObject());
-			delta->updatePlayerBitmasks();
-			delta->close();
-
-			broadcastMessage(delta, true);
+			sendNameplateUpdate(asPlayerObject(), NameplateUpdate::Status);
 		}
 		return true;
 	}
@@ -1674,8 +1698,11 @@ void PlayerObjectImplementation::removeIgnore(const String& name, bool notifyCli
 }
 
 void PlayerObjectImplementation::setTitle(const String& characterTitle, bool notifyClient) {
-	if (title == characterTitle)
+	if (title == characterTitle) {
+		if (notifyClient)
+			sendNameplateUpdate(asPlayerObject(), NameplateUpdate::OwnerRefresh);
 		return;
+	}
 
 	if(!characterTitle.isEmpty()){
 		Skill* targetSkill = SkillManager::instance()->getSkill(characterTitle);
@@ -1688,10 +1715,7 @@ void PlayerObjectImplementation::setTitle(const String& characterTitle, bool not
 	title = characterTitle;
 
 	if (notifyClient) {
-		PlayerObjectDeltaMessage3* dplay3 = new PlayerObjectDeltaMessage3(asPlayerObject());
-		dplay3->setCurrentTitle(title);
-		dplay3->close();
-		broadcastMessage(dplay3, true); //update the zone.
+		sendNameplateUpdate(asPlayerObject(), NameplateUpdate::Title);
 	}
 }
 
