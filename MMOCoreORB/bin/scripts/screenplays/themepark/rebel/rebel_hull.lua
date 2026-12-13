@@ -439,9 +439,11 @@ local routes = {entry={1,14,"exit"},lock={4,-26,"back"},back={3,-19,"lock"},down
 local function travel(p,k)
 	local d = routes[k]
 	if not room(d[1]) or not post(d[3]) or not post("exit") or (k=="down" and not post("back")) then return tell(p,"Lift unpowered. Try the call again in a moment.") end
+	-- Every route changes the player's parent cell, even on the same planet.
+	SceneObject(p):switchZone(zone,0,d[1]==5 and -5 or 0,d[2],base+d[1])
+	if not lok(p) or cell(p)~=base+d[1] then return end
 	if k=="lock" and stage(p)==6 then advance(p,7) end
 	if k=="down" and stage(p)==8 then advance(p,9) end
-	SceneObject(p):teleport(0,d[1]==5 and -5 or 0,d[2],base+d[1])
 	join(p)
 end
 function S:routed(p,sui,event,row)
@@ -460,7 +462,7 @@ function RaelHullMenu:handleObjectMenuSelect(o,p,option)
 		local h = getTerrainHeight(p,-5758,-4752)
 		if h then
 			leave(p)
-			SceneObject(p):teleport(-5758,h,-4752,0)
+			SceneObject(p):switchZone(zone,-5758,h,-4752,0)
 		else tell(p,"Waiting for the boarding ramp. Try again.") end
 	elseif routes[k] then travel(p,k)
 	elseif k=="call" then join(p)
