@@ -28,7 +28,7 @@ local props={
 	wind={shop,-2.84,2.024,4.995,"The Two Perches","Set the birds on their perches"},
 	key={shop,1.79,2.054,-8.29,"Kleya's Gallery Key","Settle the gallery account"}
 }
-local function path(k) return "object/static/item/crsc_rael_"..(k=="cup" and "going_cup" or k)..".iff" end
+local function path(k) return "object/tangible/loot/misc/crsc_rael_gallery_"..k..".iff" end
 local function here(o,c)
 	return o and parent(o)==c and SceneObject(o):getZoneName()=="coruscant"
 end
@@ -41,12 +41,18 @@ function S:staff(_,run)
 	for _,k in ipairs(keys) do
 		local d=props[k]
 		local cell=getSceneObject(d[1])
-		if cell and parent(cell)==37002116 and not valid(getSceneObject(readData(sp..":"..k)),k) then
+		local previous=getSceneObject(readData(sp..":"..k))
+		if cell and parent(cell)==37002116 and not valid(previous,k) then
 			local o=spawnSceneObject("coruscant",path(k),d[2],d[3],d[4],d[1],0)
 			if o then
 				SceneObject(o):setCustomObjectName(d[5])
 				SceneObject(o):setObjectMenuComponent("RaelEpilogueMenu")
 				writeData(sp..":"..k,id(o))
+				-- A live screenplay reload can leave the old display piece over the new target.
+				local oldPath="object/static/item/crsc_rael_"..(k=="cup" and "going_cup" or k)..".iff"
+				if here(previous,d[1]) and SceneObject(previous):getTemplateObjectPath()==oldPath then
+					SceneObject(previous):destroyObjectFromWorld()
+				end
 			else printLuaError(sp..": missing "..k) end
 		end
 	end
@@ -284,7 +290,13 @@ RaelEpilogueMenu={}
 function RaelEpilogueMenu:fillObjectMenuResponse(o,m,p)
 	if not p then return end
 	local k=steps[stage(p)]
-	if allowed(p,o,k) then LuaObjectMenuResponse(m):addRadialMenuItem(20,3,props[k][6]) end
+	if not allowed(p,o,k) then return end
+	local label=props[k][6]
+	if k=="bell" then
+		if stage(p)==1 then label="Review final decision"
+		elseif stage(p)==2 then label="Read the clerk's receipt" end
+	end
+	LuaObjectMenuResponse(m):addRadialMenuItem(20,3,label)
 end
 function RaelEpilogueMenu:handleObjectMenuSelect(o,p,opt)
 	if p and opt==20 then
