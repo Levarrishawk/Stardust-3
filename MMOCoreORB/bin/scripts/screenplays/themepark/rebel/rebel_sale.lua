@@ -121,7 +121,10 @@ local function eligible(p)
 end
 local function greeting(p,r)
 	local n = stage(p)
-	if r=="brin" and RebelTerms and RebelTerms:inProgress(p) then return "terms_next" end
+	if r=="brin" and RebelTerms then
+		local id = RebelTerms:greeting(p)
+		if id then return id end
+	end
 	if n==10 and RebelBought then
 		local id = RebelBought:greeting(p,r)
 		if id then return id end
@@ -178,6 +181,10 @@ function RaelSaleHandler:runScreenHandlers(t,p,o,selected,screen)
 	if not r or not eligible(p) then return show("public") end
 	local id = LuaConversationScreen(screen):getScreenID()
 	local n = stage(p)
+	if id:sub(1,6)=="terms_" then
+		if r~="brin" or not RebelTerms then return show("public") end
+		return RebelTerms:reply(t,p,screen,id)
+	end
 	if id:sub(1,7)=="bought_" and RebelBought then
 		return RebelBought:reply(t,p,o,r,screen,id)
 	end

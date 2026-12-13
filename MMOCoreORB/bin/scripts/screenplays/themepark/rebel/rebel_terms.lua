@@ -28,7 +28,6 @@ end
 local hall = 37000974
 local tablePath = "object/tangible/furniture/all/frn_all_table_s01.iff"
 local posts = {
-	cavo={5.55,21.65,180},
 	desk={5.55,20.28,0,tablePath,"Closed Rostrum"},
 	left={1.45,16.5,90,tablePath,"Bidder 04 - Statement","four"},
 	back={1.45,20.3,90,tablePath,"Bidder 09 - Statement","nine"},
@@ -134,9 +133,9 @@ function S:sync(p,refresh)
 	if refresh and get(p,"termsPage")~="" then put(p,"termsPage","") end
 	RebelAppraisal.record(p,quest,n,8)
 	if n==8 and RebelCustomer then RebelCustomer:sync(p,refresh) end
-	local label = "Level 1312 cantina - Cavo Brin, closed sale bay"
-	if n>=1 and n<=3 then label = "Closed sale bay - Bidders "..pending(p)
-	elseif n==4 or n==5 then label = "Closed sale bay - Pevo's viewer, paddle 17"
+	local label = "Level 1312 cantina - Cavo Brin, Property Sale"
+	if n>=1 and n<=3 then label = "Level 1312 - Bidders "..pending(p)
+	elseif n==4 or n==5 then label = "Level 1312 - Paddle 17, Pevo's Viewer"
 	elseif n==8 then label = "done" end
 	if not refresh and get(p,"termsMark")==label then return end
 	if n==8 then Journal.clearWaypoint(p,quest)
@@ -147,17 +146,10 @@ local function advance(p,n)
 	put(p,"termsStage",n)
 	S:sync(p,false)
 end
-function S:inProgress(p)
-	return ready(p) and stage(p)<8
-end
 function S:finished(p)
 	return ready(p) and stage(p)==8 and get(p,"rostrumSales")=="1" and get(p,"cavoPassage")=="wanted"
 end
 
-local function onMark(p)
-	local so = SceneObject(p)
-	return (so:getPositionX()-5.45)^2+(so:getPositionY()-15.45)^2<=1.15^2
-end
 local function playing()
 	for _,k in ipairs(figures) do if not post(k) then return false end end
 	return true
@@ -178,7 +170,7 @@ local function replay(p)
 	put(p,"termsFrame",oid(porter))
 	if stage(p)==4 then advance(p,5) end
 	CreatureObject(p):playMusicMessage("sound/crsc_rael_five.snd")
-	tell(p,"Two hundred and twelve. Sold. Look towards Cavo. The clerk turns her lens as a porter leans in. Use Identify the porter on the viewer.")
+	tell(p,"Two hundred and twelve. Sold. The clerk turns her lens as a porter leans in. Use Pevo's Viewer again and choose Identify the porter.")
 end
 local function usable(p,o)
 	local k = role(p,o)
@@ -206,10 +198,6 @@ function RaelTermsMenu:handleObjectMenuSelect(o,p,option)
 	local k = usable(p,o)
 	if not k then return 0 end
 	if k=="viewer" then
-		if not onMark(p) then
-			tell(p,"Face the rostrum. Stand a pace to the left of the viewer, level with its lens.")
-			return 0
-		end
 		if option==20 then replay(p) return 0 end
 		if option~=121 or stage(p)~=5 then return 0 end
 		if not current(p) then tell(p,"The frame has gone dark. Run the reconstruction again.") return 0 end
@@ -242,8 +230,8 @@ function S:answer(p,sui,event,row)
 	if tonumber(event)~=0 or not i or i<0 or i>2 or i%1~=0 or page:getStoredData("step")~=tostring(stage(p)) then return end
 	local k = usable(p,getSceneObject(page:getTargetNetworkId()))
 	if not k or page:getStoredData(tostring(i))~=k..(i+1) then return end
-	if k=="viewer" and (not onMark(p) or not current(p)) then
-		tell(p,"Return to Pevo's position and run the viewer again.")
+	if k=="viewer" and not current(p) then
+		tell(p,"The frame has gone dark. Run the reconstruction again.")
 		return
 	end
 	local d = records[k]
@@ -251,7 +239,7 @@ function S:answer(p,sui,event,row)
 	if k=="viewer" then
 		put(p,"firstSalePorter","eri")
 		advance(p,6)
-		tell(p,"Eri. The Office had her picture before you ever met her. Ask Cavo about number 26.")
+		tell(p,"Eri. The Office had her picture before you ever met her. Return to Cavo at the Property Sale. Turn right as you leave this alcove and take the next opening on your right. Ask him about number 26.")
 		return
 	end
 	if get(p,"terms_"..k)~="1" then
@@ -259,44 +247,39 @@ function S:answer(p,sui,event,row)
 		advance(p,stage(p)+1)
 	end
 	local left = pending(p)
-	tell(p,d[6].." "..(left=="" and "Face the rostrum from a pace left of viewer 17. Run the reconstruction." or "Still to hear from "..left.."."))
+	tell(p,d[6].." "..(left=="" and "Use Paddle 17 - Pevo's Viewer by the entrance. Choose Run reconstruction." or "Still to hear from "..left.."."))
 end
 
-local function greeting(p,o)
-	if role(p,o)~="cavo" then return "private" end
+-- RaelSaleHandler validates the existing auctioneer, cell and conversation range.
+function S:greeting(p)
+	if not valid(p) then return end
 	local n = stage(p)
-	if n==0 then return "closed" end
-	if n<=3 then return "notes" end
-	if n<=5 then return "position" end
-	if n==6 then return get(p,"cavoLink")=="lost" and "cut" or "wire" end
-	if n==7 then return "fare" end
-	return "after"
+	if n==0 then return "terms_closed" end
+	if n<=3 then return "terms_notes" end
+	if n<=5 then return "terms_position" end
+	if n==6 then return get(p,"cavoLink")=="lost" and "terms_cut" or "terms_wire" end
+	if n==7 then return "terms_fare" end
 end
-RaelTermsHandler = conv_handler:new {}
-function RaelTermsHandler:getInitialScreen(p,o,t)
-	return LuaConversationTemplate(t):getScreen(greeting(p,o))
-end
-local nextLine = {closed="ticket",ticket="job",job="proof",proof="listen",
-	cut="tag",wire="tag",tag="book",book="sale",fare="morning"}
-function RaelTermsHandler:runScreenHandlers(t,p,o,selected,screen)
-	if not screen then return screen end
-	local function private() return LuaConversationTemplate(t):getScreen("private") end
-	local first = greeting(p,o)
-	if first=="private" then return private() end
-	local id,from = LuaConversationScreen(screen):getScreenID(),previous(p)
-	if id==first or id=="pause" then return screen end
-	if not from or nextLine[from]~=id then return private() end
-	if first=="closed" and (from=="closed" or from=="ticket" or from=="job" or from=="proof") then
-		if id=="listen" then advance(p,1) end
-	elseif (first=="cut" or first=="wire") and (from==first or from=="tag" or from=="book") then
-		if id=="sale" then
+local nextLine = {terms_closed="terms_ticket",terms_ticket="terms_job",terms_job="terms_proof",terms_proof="terms_listen",
+	terms_cut="terms_tag",terms_wire="terms_tag",terms_tag="terms_book",terms_book="terms_sale",terms_fare="terms_morning"}
+function S:reply(t,p,screen,id)
+	local function public() return LuaConversationTemplate(t):getScreen("public") end
+	local first = self:greeting(p)
+	if not first then return public() end
+	if id==first or id=="terms_pause" then return screen end
+	local from = previous(p)
+	if not from or nextLine[from]~=id then return public() end
+	if first=="terms_closed" and (from==first or from=="terms_ticket" or from=="terms_job" or from=="terms_proof") then
+		if id=="terms_listen" then advance(p,1) end
+	elseif (first=="terms_cut" or first=="terms_wire") and (from==first or from=="terms_tag" or from=="terms_book") then
+		if id=="terms_sale" then
 			put(p,"eriSecondEscape","brann")
 			put(p,"rostrumSales",1)
 			advance(p,7)
 		end
-	elseif first=="fare" and from=="fare" then
+	elseif first=="terms_fare" and from==first then
 		put(p,"cavoPassage","wanted")
 		advance(p,8)
-	else return private() end
+	else return public() end
 	return screen
 end

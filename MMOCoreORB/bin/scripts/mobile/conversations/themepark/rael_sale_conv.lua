@@ -5,7 +5,6 @@ local function line(id, text, options)
 end
 
 line("public", "Excuse me. There's someone ahead of you.")
-line("terms_next", "Seventeen. The bay next door, same wall. Look for the viewer by the entrance. We can talk there after I close.")
 line("porter", "Put the heavy things on the bottom. Here, let me take that end.")
 line("dealer", "My son used to mend those. Never could get the little catches to hold.")
 line("waiting", "Tavi keeps the records. She's right here. Play her those five notes.")
@@ -133,4 +132,32 @@ line("bought_ready","[Tavi holds out a disk.] Pevo said to give you the top shee
 line("bought_full","Keep a space free for the disk. I'll hold it here.")
 line("bought_take","[She waits until Pevo is out of earshot.] I was the one who pinned the notice up. I put it down low so she could read it.")
 line("bought_after","We've settled everything we can. The book is closed.")
+-- In Good Hands 23. Cavo stays at the Property Sale while the player reviews the evidence.
+do
+	local later = {"Give me a moment.","terms_pause"}
+	line("terms_pause","I'll wait.")
+	line("terms_closed","[Cavo lowers his voice and turns a page in the ledger.] Seventeen. I wondered how long it would take you to come back. Did Pevo tell you what I charged Rael?",{
+		{"I saw what he paid. What did you ask for?","terms_ticket"},later})
+	line("terms_ticket","A price. I wanted to know what a single passage off Coruscant would cost. He had a little book with the sailings in it. Ran his finger down the page. Asked if I could start on Centaxday.",{
+		{"Start doing what?","terms_job"},later})
+	line("terms_job","Permanent auctioneer on the Imperial circuit. Every sale, every district. I'd see the names on the removals list a day before the vans went out. Imagine what you could do with a day.",{
+		{"How did you get the Office to hire you?","terms_proof"},later})
+	line("terms_proof","They'd lost track of whole families. I said I could bring them in. They gave me one sale to prove it. [He runs his thumb down the edge of the book.] The little bird was my interview.",{
+		{"Show me what happened when Pevo bought it.","terms_listen"},later})
+	line("terms_listen","Walk back into the cantina and turn left. Take the first opening on your left. Pevo's viewer is just inside. Three bidders left statements on the side tables. Hear them out, then run the sale back. I'll be here.")
+	line("terms_notes","Out into the cantina, left, then the first alcove on your left. Bidders four and nine on the left wall, twenty-one on the right. Try Pevo's viewer when you've heard all three.")
+	line("terms_position","Turn left as you leave here. Pevo's viewer is just inside the next alcove on your left. Look for Paddle 17. Run the reconstruction, then use the viewer again to identify the porter. Come back and tell me who you saw.")
+	line("terms_cut","That call for Brann cost me my private line. I'm glad he heard a familiar voice before the carrier cut out. [He holds up a brass tag stamped 26.] You know whose this was?",{
+		{"Eri's. You had her picture at the first sale.","terms_tag"},later})
+	line("terms_wire","The line's still good. Sometimes I hold the receiver to my ear and think about the call we didn't make. [He holds up a brass tag.] Do you remember this?",{
+		{"Twenty-six. Eri was in the first photograph too.","terms_tag"},later})
+	line("terms_tag","She'd slipped away once already. When she went to sit with Osa, the clerk got her face. By the time you met her, they knew which coat to look for. Brann put it on. That one night he gave her bought her a second escape.",{
+		{"And they're still holding him. Give me your place at the next sale.","terms_book"},later})
+	line("terms_book","[He turns the ledger round.] Read the lines at the bottom. Those are tomorrow's prisoners. As long as the Office accepts my final accounts, I get another page. I can still get those names out.",{
+		{"I'll take the rostrum for one sale. You keep the books.","terms_sale"},later})
+	line("terms_sale","One sale. I'll put your name down as relief auctioneer. [He reaches inside the ledger for a slip of paper. It's an old list of sailings.]")
+	line("terms_fare","[Cavo folds the timetable along a crease worn almost through.] Anything else, Seventeen?",{
+		{"Do you still want that passage?","terms_morning"},later})
+	line("terms_morning","Every morning.")
+end
 addConversationTemplate("crsc_rael_sale", sale)
