@@ -424,7 +424,7 @@ function S:answer(p,sui,event,row)
 	createEvent(50,sp,"apply",gate,token)
 end
 function S:apply(_,token)
-	local who,root,stamp,which,k,pick=token:match("^(%d+):%d+:(%d+):(%d+):(%d+):(%a+):(%w+)$")
+	local who,root,stamp,which,k,pick=token:match("^(%d+):%-?%d+:(%d+):(%d+):(%d+):(%a+):(%w+)$")
 	local p=who and getSceneObject(tonumber(who))
 	local r,o=tonumber(root),which and getSceneObject(tonumber(which))
 	if not p or get(p,"accountedRequest")~=token then return end

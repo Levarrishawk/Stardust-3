@@ -58,10 +58,10 @@ local function advance(p,n)
 end
 
 local podium="object/tangible/furniture/imperial/data_terminal_s1.iff"
-local pad="object/static/item/item_tool_engineering_datapad.iff"
+local reader="object/tangible/dungeon/wall_terminal_s1.iff"
 local crew="crsc_rael_returns_"
 local units={
-	roll={8,0,-4.99,-121,0,pad,"Rostrum - Office of Returns"},
+	roll={8,0,-6.96,-120.24,0,reader,"Rostrum - Office of Returns"},
 	west={8,-9,-6,-118,0,podium,"Gate 01 - Departure Register"},
 	east={8,9,-6,-118,0,podium,"Gate 02 - Departure Register"},
 	aft={8,-9,-6,-131,0,podium,"Gate 03 - Departure Register"},
@@ -342,7 +342,7 @@ local function control(p,o,r,k)
 	end
 	if read(r,"lots")==3 then return tell(p,"Hold the end of the loading collar until the relief crew has Vey.") end
 	if read(r,"started")==0 then
-		if k~="roll" then return tell(p,"The central rostrum controls departures. Use its datapad first.") end
+		if k~="roll" then return tell(p,"Use the terminal on the front of the central rostrum to read the departure roll.") end
 		return show(p,o,r,k,"Office of Returns   /   Public address",
 			"VEY   Visitors are reminded that a contested lot cannot leave the ship. Guard, stand by.\n\nListen for a departure gate. Read its register on the floor, clear the guards and contest the corresponding lot here. Anyone in the office can take the other station.",
 			{{"Open the departure roll.","start"}})
@@ -394,7 +394,7 @@ function S:answer(p,sui,event,row)
 	createEvent(50,sp,"apply",gate,token)
 end
 function S:apply(_,token)
-	local who,root,stamp,which,k,pick,version=token:match("^(%d+):%d+:(%d+):(%d+):(%d+):(%a+):(%w+):(%d+)$")
+	local who,root,stamp,which,k,pick,version=token:match("^(%d+):%-?%d+:(%d+):(%d+):(%d+):(%a+):(%w+):(%d+)$")
 	local p=who and getSceneObject(tonumber(who))
 	local r,o=tonumber(root),which and getSceneObject(tonumber(which))
 	if not p or get(p,"returnsRequest")~=token then return end
@@ -403,12 +403,14 @@ function S:apply(_,token)
 	if k=="board" and pick=="sail" and read(r,"rescued")==1 then
 		if not RebelAccounted:evacuate(r,4) then return tell(p,"Wait for Brann and Tessa.") end
 		for _,m in ipairs(passengers(r)) do
-			local first=get(m,"orisonExtracted")~="1"
-			if first then
-				advance(m,5) put(m,"orisonExtracted",1) put(m,"returnsStage",6)
+			if RebelPassenger:disembark(m,r) then
+				local first=get(m,"orisonExtracted")~="1"
+				if first then
+					advance(m,5) put(m,"orisonExtracted",1) put(m,"returnsStage",6)
+				end
+				RebelPassenger:sync(m,true)
+				if first then S:private(m) end
 			end
-			RebelPassenger:disembark(m,r)
-			if first then S:private(m) end
 		end
 		return
 	end

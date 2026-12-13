@@ -82,13 +82,14 @@ local function advance(p,n)
 	S:sync(p,false)
 end
 
-local lector = "object/static/item/item_tool_engineering_datapad.iff"
+-- The wall reader origin is below its screen. Align the screen with the case plinth.
+local lector = "object/tangible/dungeon/wall_terminal_s1.iff"
 local posts = {
 	back={1,-1.95,0,32,108,"object/tangible/furniture/imperial/data_terminal_s1.iff","Return to West Departures"},
-	cup={3,-4.5,1.022,-6.965,0,lector,"Lot 41 - Green Cup"},
-	tools={3,4.5,1.022,-6.965,0,lector,"Lot 26B - Tools"},
-	coat={3,-4.5,1.022,-16.965,0,lector,"Lot 26A - Porter's Coat"},
-	case={3,4.5,1.022,-16.965,0,lector,"Lot 58 - Household Papers"}
+	cup={3,-4.5,-.83,-7.056,0,lector,"Lot 41 - Green Cup"},
+	tools={3,4.5,-.83,-7.056,0,lector,"Lot 26B - Tools"},
+	coat={3,-4.5,-.83,-17.056,0,lector,"Lot 26A - Porter's Coat"},
+	case={3,4.5,-.83,-17.056,0,lector,"Lot 58 - Household Papers"}
 }
 local function at(r,k)
 	local id = read(r,k)
@@ -276,20 +277,30 @@ function S:confirm(p,sui,event)
 end
 local function travel(p,x,y,z,c)
 	if CreatureObject(p):isRidingMount() then CreatureObject(p):dismount() end
-	SceneObject(p):teleport(x,y,z,c)
+	-- The ship and West Departures share a planet, but have different parent cells.
+	SceneObject(p):switchZone(zone,x,y,z,c)
+	return here(p,c)
 end
-local function shore(p)
-	if cell(gate,37000196) then travel(p,-45,.975,9,gate)
-	else travel(p,-119,40,3216,0) end
-	S:sync(p,true)
+local function shore(p,deferSync)
+	local arrived
+	if cell(gate,37000196) then arrived=travel(p,-45,.975,9,gate)
+	else arrived=travel(p,-119,40,3216,0) end
+	if not arrived then
+		local r = S:instance(p)
+		if r then set(r,"empty",0) end
+		tell(p,"Return transfer failed. Try again.")
+		return false
+	end
+	if not deferSync then S:sync(p,true) end
+	return true
 end
 function S:disembark(p,r)
 	if self:instance(p)~=r then return end
 	self:playerLoggedOut(p)
-	shore(p)
+	return shore(p,true)
 end
 function S:board(o,arg)
-	local id,token = arg:match("^(%d+):(%d+)$")
+	local id,token = arg:match("^(%d+):(%-?%d+)$")
 	local p = id and getSceneObject(tonumber(id))
 	if not p or get(p,"boardingRequest")~=token then return end
 	put(p,"boardingRequest","")
@@ -318,15 +329,15 @@ function S:board(o,arg)
 		set(r,"expiry",now()+duration)
 		if RebelAccounted then RebelAccounted:tick(r) end
 	end
-	set(r,"empty",0)
 	local i = slot(r,p)-1
-	travel(p,(i%3-1)*.91,0,31-math.floor(i/3)*1.15,r+1)
-	if location(p)==r then
-		if stage(p)==2 then advance(p,3) else self:sync(p,true) end
-		if stage(p)<5 then
-			tell(p,"Orison. Walk down the loading collar, through Inspection and into the viewing room. Lot 41 is in the first pair of cases.")
-		elseif RebelAccounted then RebelAccounted:directions(p,r) end
+	if not travel(p,(i%3-1)*.91,0,31-math.floor(i/3)*1.15,r+1) then
+		return tell(p,"Boarding failed. Use the passenger comlink to try again.")
 	end
+	set(r,"empty",0)
+	if stage(p)==2 then advance(p,3) else self:sync(p,true) end
+	if stage(p)<5 then
+		tell(p,"Orison. Walk down the loading collar, through Inspection and into the viewing room. Lot 41 is in the first pair of cases.")
+	elseif RebelAccounted then RebelAccounted:directions(p,r) end
 end
 local function inspect(p)
 	local r,n = location(p)
@@ -339,7 +350,7 @@ local function inspect(p)
 	if stage(p)==2 then advance(p,3) end
 	if n==3 and stage(p)==3 then
 		advance(p,4)
-		tell(p,"There is a single bid on the entire floor. Read the docket under the green cup.")
+		tell(p,"There is a single bid on the entire floor. Use the terminal below the green cup on the first case to your left. Choose 'Read sale docket'.")
 	end
 end
 local function clear(r)
