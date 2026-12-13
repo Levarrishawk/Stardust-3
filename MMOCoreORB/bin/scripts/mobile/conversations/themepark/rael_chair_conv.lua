@@ -9,7 +9,7 @@ line("close","[A mover is counting chairs on the landing.] Supper's finished. Th
 	{"Show him the circle on the programme and the ticket.","order"},later})
 line("order","Twelve. I had that one on the cart and the musician made me put it right back. Said somebody was coming for it. Take it yourself, then. It's just inside the middle room, on the aisle beside Vey.")
 line("fetch","Go back into the concert room. Take twelve by the frame. Pull on the covering and you'll have the whole seam out.")
-line("lift","Brass doors at the far end of this landing. Ride down with the chair. The collections porter will take it from you. Keep your ticket for the gate.")
+line("lift","Brass doors at the far end of this landing. Use the keypad on the brass frame. The porter downstairs will take the chair. Keep your ticket for the gate.")
 local introductions = {
 	named="[She draws the Imperial key out of the lock.] I gave him the wrong day. If he asks again, you delivered the packet on a Taungsday. We ought to agree on that much.",
 	quiet="[She withdraws an Imperial key.] You turned two pages together. I had to play the last sixteen bars from memory. Thank you for looking down."

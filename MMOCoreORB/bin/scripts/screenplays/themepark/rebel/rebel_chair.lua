@@ -10,7 +10,7 @@ local function put(p,k,v) writeScreenPlayData(p,file,k,tostring(v)) end
 local function stage(p) return tonumber(get(p,"chairStage")) or 0 end
 local function ready(p) return RebelGuest:finished(p) end
 local zone,landing,ground = "chandrila",35791591,35791588
-local stops = {[0]="Hotel landing - movers","Concert room - Seat 12","Landing - service lift",
+local stops = {[0]="Hotel landing - movers","Concert room - Seat 12","Landing - service lift keypad",
 	"Ground floor - collection cage","Tessa Kord - collection cage","Recording bench - coat",
 	"Recording bench - tools","Recording bench - green cup","Tessa Kord - the boy","done"}
 function S:sync(p,refresh)
@@ -55,6 +55,7 @@ end
 
 local chairPath = "object/tangible/furniture/modern/crsc_rael_seat_twelve.iff"
 local lift = "object/static/item/crsc_rael_service_lift.iff"
+local keypad = "object/tangible/dungeon/keypad_terminal.iff"
 local posts = {
 	mover={landing,-12.04,1.6,-11.87,-66},
 	porter={landing,-11.21,1.6,-10.42,-147},
@@ -62,6 +63,11 @@ local posts = {
 	upper={landing,-19.93,1.6,-11.26,90,lift,"Hotel Service Lift - Collections"},
 	lower={ground,.25,1,-18.93,0,lift,"Hotel Service Lift - Meeting Rooms"},
 	cage={ground,8,1,-16.54,0,"object/static/item/crsc_rael_collection_cage.iff","Bonded Collections - Ticket Gate"},
+	-- The brass lift and cage are static scenery. Mount targetable controls on the call plates.
+	upperPad={landing,-19.81,2.73,-12.28,90,keypad,"Service Lift Keypad - Collections"},
+	lowerPad={ground,1.27,2.13,-18.81,0,keypad,"Service Lift Keypad - Meeting Rooms"},
+	ticketPad={ground,5.44,2.13,-17.00,-90,keypad,"Bonded Collections - Ticket Reader"},
+	releasePad={ground,5.56,2.13,-17.21,90,keypad,"Bonded Collections - Gate Release"},
 	tessa={ground,8.83,1,-15.26,-135},
 	bench={ground,9,1,-16.54,0,"object/tangible/furniture/modern/table_modern_style_01.iff","Effects Recording Bench"},
 	rod={ground,9,1.895,-16.54,90,"object/static/item/item_tool_recording_rod.iff","Inventory Cylinders"},
@@ -151,7 +157,7 @@ function S:pack(p,o)
 	if CreatureObject(p):hasState(SITTINGONCHAIR or 0x80000)==1 then
 		return tell(p,"Stand up before lifting the chair.")
 	end
-	if carried(p) then return tell(p,"You already have Seat 12. Take it to the service lift on the landing.") end
+	if carried(p) then return tell(p,"You already have Seat 12. Use the keypad on the brass lift frame on the landing.") end
 	if issued(p) then return tell(p,"The signed chair is still checked out. Bring it back to your inventory first.") end
 	local bag = CreatureObject(p):getSlottedObject("inventory")
 	if not bag or SceneObject(bag):isContainerFullRecursive() then return tell(p,"Make room in your inventory for Seat 12.") end
@@ -160,7 +166,7 @@ function S:pack(p,o)
 	put(p,"chairSerial",oid(item))
 	SceneObject(item):setCustomObjectName("Seat 12 - Hanna City Hotel (Bonded)")
 	advance(p,2)
-	tell(p,"You take Seat 12 from the movers. Carry it to the brass service lift outside the concert room.")
+	tell(p,"You take Seat 12 from the movers. On the landing, use the keypad on the brass lift frame and choose Ride to collections.")
 end
 
 local function greeting(p,o)
@@ -221,13 +227,13 @@ end
 local function action(p,o)
 	if not p or not o or not SceneObject(p):isPlayerCreature() or CreatureObject(p):isDead()
 		or CreatureObject(p):isIncapacitated() then return end
-	if current(o,"cage") and here(p,ground) and inCage(p) then return "exit" end
+	if (current(o,"releasePad") or current(o,"cage")) and here(p,ground) and inCage(p) then return "exit" end
 	if not ready(p) then return end
 	local n = stage(p)
-	if n>=2 and current(o,"upper") and near(p,o,landing) then return "down" end
-	if n>=3 and current(o,"lower") and near(p,o,ground) and not inCage(p) then return "up" end
+	if n>=2 and (current(o,"upperPad") or current(o,"upper")) and near(p,o,landing) then return "down" end
+	if n>=3 and (current(o,"lowerPad") or current(o,"lower")) and near(p,o,ground) and not inCage(p) then return "up" end
 	if n<3 or not here(p,ground) then return end
-	if current(o,"cage") and math.abs(SceneObject(p):getPositionY()+16.54)<1.6
+	if (current(o,"ticketPad") or current(o,"cage")) and math.abs(SceneObject(p):getPositionY()+16.54)<1.6
 		and SceneObject(p):getPositionX()>=3 and SceneObject(p):getPositionX()<=5.5 then return "enter" end
 	if n>=5 and inCage(p) and (current(o,"bench") or current(o,"rod")) and near(p,o,ground) then return "listen" end
 end
@@ -301,7 +307,8 @@ function RaelCollectionsMenu:handleObjectMenuSelect(o,p,option)
 	local k = action(p,o)
 	local n = k and stage(p)
 	if k=="down" then
-		if not post("lower") or not post("cage") then
+		if not post("lower") or not post("lowerPad") or not post("cage")
+			or not post("ticketPad") or not post("releasePad") then
 			tell(p,"Collections is still opening. Call the lift again in a moment.")
 			return 0
 		end
@@ -315,13 +322,13 @@ function RaelCollectionsMenu:handleObjectMenuSelect(o,p,option)
 			advance(p,3)
 			SceneObject(item):destroyObjectFromWorld()
 			SceneObject(item):destroyObjectFromDatabase()
-			tell(p,"A porter takes Seat 12 off the lift. Present Brann's ticket at the brass gate across the room.")
+			tell(p,"A porter takes Seat 12 off the lift. Use the ticket reader on the brass gate across the room to present Brann's ticket.")
 		end
 		move(p,1.12,1,-17.35,ground)
 	elseif k=="up" then
 		if post("upper") then move(p,-18.74,1.6,-11.45,landing) end
 	elseif k=="enter" then
-		if not post("tessa") or not post("bench") then
+		if not post("releasePad") or not post("tessa") or not post("bench") then
 			tell(p,"The clerk is away from the gate. Try again in a moment.")
 			return 0
 		end
