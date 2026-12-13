@@ -7,7 +7,7 @@ J.destinations = {
 }
 J.route = {"navalDesk", "navalDesk", "vaulOffice", "liaisonOffice", "liaisonOffice", "liaisonOffice", "liaisonOffice"}
 J.posts = {
-	requisition = {1493902018, 3.65, -7.94, -18.15, 0, "object/tangible/furniture/imperial/data_terminal_s2.iff", 1,
+	requisition = {1493902018, 3.65, -7.94, -18.46, 0, "object/tangible/furniture/imperial/data_terminal_s2.iff", 1,
 		"Custody Intake - Naval Requisition", "Reconcile the custody receipts",
 		"NAVAL INTELLIGENCE     /     REQUEST FOR REMOVAL\n\nEdrin Vale     Annex Three, Talus     Lt. Senn\nHelda Marr     Records, Coruscant     Duty escort\n\nTwo prisoners. Thirty-four residents excluded. The original register remains sealed.\n\nRequisition signed by Naval Intelligence. Release by the Imperial Security Bureau is blank.\n\nAcknowledge delivery only. Lieutenant Neris has the other copy."},
 	courierNeris = {1493902018, 6.15, -7.94, -17.45, -55, "isb_neris"},

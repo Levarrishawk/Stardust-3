@@ -21,7 +21,7 @@ A.posts = {
 	nightReturns = {1493902004, -16, .06, 15, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 1,
 		"Records - Night Returns", "Check the relief book", "Night watch. The Corporal is waiting by the north wall."},
 	recordsMeero = {1493902004, -14, .06, 21, 180, "isb_meero", onCall=true},
-	directorateCopy = {1493902012, -8.2, 8.06, -23, 0, "object/tangible/furniture/imperial/data_terminal_s2.iff", 4,
+	directorateCopy = {1493902012, -8.2, 8.06, -23.46, 0, "object/tangible/furniture/imperial/data_terminal_s2.iff", 4,
 		"Command Gallery - Directorate Distribution", "Request the circulated copy"},
 	assessmentDesk = {1493902003, -19.5, .06, 21, 180, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 5,
 		"Analysis - Carbon Reader", "Reconcile the two copies",

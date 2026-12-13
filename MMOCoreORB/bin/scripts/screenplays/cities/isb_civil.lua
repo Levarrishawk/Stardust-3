@@ -13,7 +13,7 @@ C.posts = {
 	returns = {1493902005, 16.05, .06, 16, -90, "object/tangible/furniture/imperial/data_terminal_s1.iff", 3,
 		"Operations - District Returns", "Trace both return copies",
 		"R-6     /     EXTRA COPIES     /     H. MARR\nPaying office   Port Pensions\nAdditional recipient   E. Vale, Civil Supply\n\nDay 04, 17:12     A-082     Review 09\nDay 14, 16:05     D-603     Review 19 replaces 28\n\nBoth acknowledged by Vale. The extra copies carry a handwritten request.\n\n'Please confirm that the children can be reached at this address.'"},
-	marrIntake = {1493902018, -4.75, -7.94, -18.2, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 6,
+	marrIntake = {1493902018, -4.75, -7.94, -18.82, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 6,
 		"Custody Intake - Transfer Register", "Countersign the custody receipt",
 		"CUSTODY     /     INTAKE\nHelda Marr, Archivist, Dependent Benefits\nReceived from Records by duty escort. No resistance. Access suspended.\n\nPersonal effects     One coat, one tram pass\nEvidence     Office seal, two return copies, forwarding book\n\nPrisoner requests that someone be sent to relieve her at the counter."},
 }

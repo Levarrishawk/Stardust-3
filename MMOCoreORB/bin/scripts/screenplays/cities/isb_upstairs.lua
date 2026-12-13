@@ -9,7 +9,7 @@ U.destinations = {
 }
 U.route = {"liftBook", "liftClerk", "liftWatch", "hq", "drillRoom", "deputyOffice", "liaisonOffice"}
 U.posts = {
-	dispatchBook = {1493902012, -20, 8.06, -23, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 1,
+	dispatchBook = {1493902012, -20, 8.06, -23.57, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 1,
 		"Command Lift - Dispatch Book", "Trace the 08:10 dispatch",
 		"COMMAND    /    Down tray   08:10\n\n608   Separate exhibits. Close on Veylor. Omit reference to Appointments.\n\n07:56   Collected at desk 13. Seal returned to drawer.\n08:10   Received below. Receipt sent to Registry.\n08:34   Liaison report entered.\n\nThe sender's column reads DUTY. A loose slip lists two officers on duty at 07:56. Ask Adjutant Sennor which one had the drawer."},
 	serviceBoard = {1493902014, -10.5, 8.06, -7, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 3,

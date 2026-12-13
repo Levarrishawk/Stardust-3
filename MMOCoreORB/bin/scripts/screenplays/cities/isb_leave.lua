@@ -13,9 +13,9 @@ L.destinations = {
 }
 L.route = {"leaveRegistry","leaveRoster","leaveEscort","leaveFoyer","leaveTicket","leaveBox"}
 L.posts = {
-	cylinderReturn = {1493902001, -7, .06, 25, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 1,
+	cylinderReturn = {1493902001, -7.57, .06, 25.6, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 1,
 		"Checkpoint - Cylinder Return", "Check field credentials"},
-	reliefBoard = {1493902002, 9, .06, 9, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 2,
+	reliefBoard = {1493902002, 9, .06, 8.43, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 2,
 		"Sector Briefing - Duty Returns", "Read the relief sheet"},
 	leaveProvost = {1493902001, 5, .06, 25, -90, "isb_provost"},
 	houseProgramme = {1493525001, -9, 0, -28, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s1.iff", 5,

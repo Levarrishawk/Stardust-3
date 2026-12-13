@@ -1009,7 +1009,7 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
 -- Entertainment District Sports Bar Cantina
 
   spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", -7.7, 0.25, -3.25, 37000714, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", -7.5, 3.3, -16.98, 37000714, math.rad(0) )
+  spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", -10.25, 3.3, -16.85, 37000714, math.rad(0) )
   spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", 7.7, 0.25, -3.25, 37000714, math.rad(0) )
   spawnSceneObject("coruscant", "object/tangible/furniture/all/frn_all_table_s03.iff", 7.5, 3.3, -16.98, 37000714, math.rad(0) )
   
@@ -1024,10 +1024,10 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
   spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -9.15, 0.25, -3.25, 37000714, math.rad(90) )
   spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -6.25, 0.25, -3.25, 37000714, math.rad(-90) )
   
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -7.5, 3.3, -15.65, 37000714, math.rad(180) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -7.5, 3.3, -18.31, 37000714, math.rad(0) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -8.95, 3.3, -16.98, 37000714, math.rad(90) )
-  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -6.05, 3.3, -16.98, 37000714, math.rad(-90) )
+  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -10.25, 3.3, -15.52, 37000714, math.rad(180) )
+  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -10.25, 3.3, -18.18, 37000714, math.rad(0) )
+  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -11.7, 3.3, -16.85, 37000714, math.rad(90) )
+  spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", -8.8, 3.3, -16.85, 37000714, math.rad(-90) )
   
   spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 7.7, 0.25, -1.92, 37000714, math.rad(180) )
   spawnSceneObject("coruscant", "object/tangible/furniture/modern/chair_modern_style_01.iff", 7.7, 0.25, -4.58, 37000714, math.rad(0) )

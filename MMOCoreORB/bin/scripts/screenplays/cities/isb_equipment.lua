@@ -5,7 +5,7 @@ local function station(key, label)
 	E.destinations[key] = {"Tarnis - " .. label, -1909, -3125, 12, "lok"}
 end
 station("worksIntake", "Intake, foot of entrance ramp")
-station("worksStores", "East hall, loading dock")
+station("worksStores", "Dock - east door, left at T, first right")
 station("worksShop", "East hall, winding shop")
 station("worksBench", "North end of east hall, test floor")
 station("worksPlant", "Generator room, via lower cross passage")
@@ -18,7 +18,7 @@ E.route = {"worksIntake", "worksStores", "worksShop", "worksBench", "worksPlant"
 E.posts = {
 	worksPlate = {1494120005, 7, -12, 35, -90, "object/tangible/furniture/imperial/data_terminal_s1.iff", 1,
 		"Tarnis Signal Works - Receiving", "Read the plate beneath the paint",
-		"The Imperial stencil comes away on your glove. Faded blue letters underneath read TARNIS SIGNAL WORKS, TRADE FEDERATION LEASE.\n\nCLOSURE INVENTORY     Plant condemned. Line current disconnected. All switch frames sold by weight.\n\nToday's tally     L-9, one insulated tool roll. Deliver to the loading dock off the east hall. The ink is still wet."},
+		"The Imperial stencil comes away on your glove. Faded blue letters underneath read TARNIS SIGNAL WORKS, TRADE FEDERATION LEASE.\n\nCLOSURE INVENTORY     Plant condemned. Line current disconnected. All switch frames sold by weight.\n\nToday's tally     L-9, one insulated tool roll. The ink is still wet.\n\nDELIVERY     Industrial Stores - Loading Dock\nWith the ramp behind you, pass the lockers and turn right. Go between the crates and through the east door. Turn left at the T-junction. Take the first right, 12 m ahead. The dock terminal is straight ahead, just past the three generators on your left."},
 	toolCage = {1494120012, 64, -12, 59, -90, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 2,
 		"Industrial Stores - Loading Dock", "Present the L-9 work order",
 		"L-9     /     B-417     /     Tool issue\n\nDrawn against a household folio. No travel voucher. The destination field holds a bench number in place of a name.\n\nBench 6, winding shop. Rella Vossek signed out the roll and sent it back unopened. Her refusal is clipped to the receipt. 'No one works live on my floor.'"},

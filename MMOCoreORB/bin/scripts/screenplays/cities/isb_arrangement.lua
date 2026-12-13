@@ -12,7 +12,7 @@ local function interview(p)
 end
 A.route = {"seizures", interview, "sources", "replies", "hq", "liaisonOffice", "liaisonOffice"}
 A.posts = {
-	seizureIndex = {1493902018, -7.65, -7.94, -18.12, 0, "object/tangible/furniture/imperial/data_terminal_s1.iff", 1,
+	seizureIndex = {1493902018, -7.65, -7.94, -18.7, 0, "object/tangible/furniture/imperial/data_terminal_s1.iff", 1,
 		"Custody - Seizure Inventory", "Open the seizure inventory",
 		"71-C     /     EXHIBITS IN BUREAU CUSTODY\n\nVALE     Annex Three, Talus\n17     Foundry vacancies. Two beds per shift.\n42     Old service pay book. Corellia.\n\nMARR     Dependent Benefits, Coruscant\n08     Forwarding book. Requests for shoe sizes.\n\nAll three bear return marks. No names appear on the covers. The service pay book lists a second address for returns."},
 	sourceList = {1493902014, -5, 8.06, -14, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 3,

@@ -267,10 +267,10 @@ line("oldWatch", "They sent us a discharge for every officer on this watch. They
 	{"I'll put my name to the household rule. Keep the children with their families.", "guarantee"},
 	{"Then this is the end of your watch. Clear the floor.", "pressWatch"},
 })
-line("guarantee", "Sign here. All right, watch, let the officer pass. Otta Kel has the rooming list in the east barracks. I suggest you tell her what you've just signed.")
+line("guarantee", "Sign here. All right, watch, let the officer pass. Otta Kel has the rooming list. Go west past me, then turn north into the barracks. I suggest you tell her what you've just signed.")
 line("pressWatch", "Watch, hold the registry! Get everyone back into quarters!")
 line("watchRetry", "The duty line went dead. Give me a moment and speak to me again.")
-line("watchYield", "Enough. I'll stand down. Otta Kel is in the barracks through the east door. You can count them yourself.")
+line("watchYield", "Enough. I'll stand down. Go west past me, then north through the barracks door. Otta Kel is inside. You can count them yourself.")
 line("keptTogether", "Jessa sent your undertaking through. I had to read it twice. You've signed where the second parent usually signs.", {
 	{"Where is Administrator Vale?", "lastBed"},
 })
@@ -283,7 +283,7 @@ line("lastBed", "He's making up the last two beds. They told him at breakfast th
 line("forwarded", "All I have is a receipt for a longer cot. We pass them on when a family leaves. You're the third person to come looking for that one.", {
 	{"Tell me where I can find him.", "findVale"},
 })
-line("findVale", "Back across the registry, up the short rise at the west end. His office is through the door. If he asks whether we've eaten, tell him yes.")
+line("findVale", "Head south out of the barracks. Go straight across the registry and up the short ramp. His office is through the door. If he asks whether we've eaten, tell him yes.")
 
 line("administrator", "You haven't brought the blankets. Would you mind leaving the door open? There's a woman coming to see me about a missing case.", {
 	{"Edrin Vale, I have orders to take you into custody.", "ordersForVale"},
@@ -301,7 +301,7 @@ line("referrals", "We'd get a card. A trade, a household, a last day to travel. 
 line("safeFrom", "I imagine that question is considerably easier to ask from your side of the desk. Are you taking the people in the next room as well?", {
 	{"They're being transferred to Imperial care. You're under arrest.", "detainVale"},
 })
-line("detainVale", "Then you'll need my seal. The central register is just down the rise, on the south side of the west aisle. Take the original cards. Leave Otta the rooming list. She has two more coming tonight.")
+line("detainVale", "Then you'll need my seal. Go north down the ramp from my office. The Central Records terminal is on your right, about eight meters past the foot of the ramp. Take the original cards. Leave Otta the rooming list. She has two more coming tonight.")
 line("inCustody", "I've given your officer my name. Will someone see that the two late arrivals get a meal?")
 line("standby", "I'll wait outside. The Captain wants the original seal intact. Bring me the central records when you've secured Vale.")
 line("transferPledge", "Sergeant Lerr sent me a copy of your guarantee. I can carry the household numbers across to the transport manifest. You'll have to countersign.", {
@@ -683,7 +683,7 @@ line("upstairsOnly", "The lieutenant was just here. We took back his counter and
 line("noWager", "He hasn't put down a chip in eight nights. He came in to see how much he owed. He seemed quite pleased with the figure.", {
 	{"Show me the closing entry for Blue 36.", "pullMarker"},
 })
-line("pullMarker", "House Markers, just opposite. Pick the entry that balances his account. It prints you a copy with the signature. The house closed his account when we sold the balance.")
+line("pullMarker", "Face the sports screens and go right, past the table. House Markers is in the corner by the floor light. Pick the entry that balances his account. It prints you a copy with the signature. The house closed his account when we sold the balance.")
 line("payingGuest", "I pay the inn for the entire year. That buys me fresh linen, breakfast and a certain discretion on the stairs. Which of those have you come to discuss?", {
 	{"Your signature on Blue 36. What did Talvik deliver?", "dryPaper"},
 })
@@ -694,7 +694,7 @@ line("dryPaper", "A sheet of numbers. He folded the first one into quarters. My 
 line("ownDebt", "Because I bought his marker. He'd spent a year paying the interest and hadn't touched the principal. I offered to take three hundred and fifty off the principal that very day.", {
 	{"Let's see what you got for it.", "seeBook"},
 })
-line("seeBook", "My household accounts are over there. Copy the instalments. If you go down to collect, give the reader the number on the marker. Brask will come out to see you himself.")
+line("seeBook", "My household accounts are on the terminal beside the wardrobe, near the kitchen. Copy the instalments. If you go down to collect, give the reader the number on the marker. Brask will come out to see you himself.")
 line("onDuty", "I'm expecting an important delivery. Would you mind coming back?")
 line("backAtWork", "If this is about the other evening, I'd prefer we didn't discuss it in front of the staff.", {
 	{"Lot fifty-one. A lighter called the Lark. Your seal.", "justNumbers"},

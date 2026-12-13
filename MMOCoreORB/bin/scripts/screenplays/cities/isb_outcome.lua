@@ -21,7 +21,7 @@ E.posts={
 	hearingYularen={1493902016,-4,8.06,15,110,"isb_yularen",onCall=true},
 	hearingPartagaz={1493902016,4,8.06,15,-110,"isb_partagaz",onCall=true},
 	heldVale={1493902022,-1.85,-7.94,-7.5,90,"isb_vale",onCall=true},
-	inquiryDesk={1493902002,-6,.06,11,90,"object/tangible/furniture/imperial/data_terminal_s1.iff",0,
+	inquiryDesk={1493902002,-6,.06,8.3,0,"object/tangible/furniture/imperial/data_terminal_s1.iff",0,
 		"ISB - Sector Assignments","Review sector assignments"},
 }
 local function guests(hearing,detention)

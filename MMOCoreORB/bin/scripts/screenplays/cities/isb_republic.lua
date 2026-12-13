@@ -9,7 +9,7 @@ R.destinations = {
 R.route = {"payOffice", "payOffice", "passages", "passages", "hotelCafe", "hotelPost", "hotelCafe", "liaisonOffice"}
 R.posts = {
 	leth = {1855672, -7, .639, 76, 90, "isb_leth", planet="corellia"},
-	payBook = {1855672, -9, .639, 78, 90, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 2,
+	payBook = {1855672, -8.4, .639, 72.4, 0, "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", 2,
 		"Retired Crews - Pay Book 42", "Trace the second signature",
 		"CORONET     /     UNCLAIMED PAY     /     42\n\nReturn to T. Leth, care of E. Vale.\nDuplicate to D. Correll, care of the Coronet Hotel.\n\nFamily passages, folio B-417\nTwo berths. Deficit paid from officers' mess subscriptions. Received by N. Rys, Passenger Relief, Coronet Capitol.\n\nD. Correll has signed the duplicate. A note beside the dues reads, 'Strike Lieutenant Penn. We lost him at Christophsis.'", planet="corellia"},
 	rys = {1855463, 8, .30, 3, -90, "isb_rys", planet="corellia"},
