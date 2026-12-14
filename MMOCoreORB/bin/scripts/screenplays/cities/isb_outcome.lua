@@ -1,5 +1,6 @@
 -- A Satisfactory Outcome. All authority and award receipts belong to the officer.
 local E = {}
+local Caps = require("cities.isb_caps")
 local J = require("managers.quest.journal")
 local quest = J.key("crsc_isb_last_republic")
 local function get(p,k) return readScreenPlayData(p,"ISBService",k) end
@@ -82,7 +83,7 @@ local function advance(p,n) put(p,"outcomeStage",n) sync(p) end
 local awards={
 	{"wearables/jacket/isb_sup_01.iff","ISB Supervisor's tunic",24},
 	{"wearables/pants/pants_s15.iff","ISB Supervisor's trousers",41},
-	{"wearables/hat/hat_imp_s01.iff","ISB Supervisor's cap",24},
+	{"wearables/hat/hat_imp_s01.iff",Caps.supervisor},
 	{"wearables/boots/boots_s14.iff","ISB Supervisor's boots",31},
 	{"holiday/empire_day/component/rank_code_cylinder.iff","Permanent ISB identification cylinder"},
 	{"event_perk/frn_loyalty_award_plaque_gold.iff","Imperial commendation - An Interest in Public Order"},
@@ -102,7 +103,8 @@ local function issue(p)
 		if not item then return "issueRetry" end
 		put(p,"outcomeItems",i)
 		SceneObject(item):setCustomObjectName(spec[2])
-		if spec[3] then TangibleObject(item):setCustomizationVariable("/private/index_color_1",spec[3]) end
+		if spec[2]==Caps.supervisor then Caps.issue(item)
+		elseif spec[3] then TangibleObject(item):setCustomizationVariable("/private/index_color_1",spec[3]) end
 		if i==7 then
 			put(p,"outcomeDisk",SceneObject(item):getObjectID())
 			SceneObject(item):setObjectMenuComponent("IsbDossierMenu")

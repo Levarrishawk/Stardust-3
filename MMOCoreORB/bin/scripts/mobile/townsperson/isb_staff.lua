@@ -23,9 +23,9 @@ post("dask", "Orlan Dask (Retired Engineer)", "dressed_commoner_old_human_male_0
 post("pell", "Neris Pell (Clearing Clerk)", "dressed_commoner_naboo_human_female_02")
 post("ossik", "Bram Ossik (Contractor)", "dressed_businessman_human_male_01")
 post("var", "Ilyne Var (Civil Archivist)", "dressed_commoner_old_human_female_02")
-post("talvik", "Lieutenant Renn Talvik (ISB Records)", "dressed_imperial_officer_m_5")
+post("talvik", "Lieutenant Renn Talvik (ISB Records)", "bestine_museum_owner", "isb_talvik_outfit")
 
-post("ordis", "Supervisor Jalen Ordis (ISB Operations)", "dressed_imperial_officer_m_4")
+post("ordis", "Supervisor Jalen Ordis (ISB Operations)", "bestine_museum_owner", "isb_registry_outfit")
 post("marr", "Archivist Helda Marr (Dependent Benefits)", "dressed_commoner_old_human_female_01")
 
 post("beli", "Beli Tor (Jubilee Room)", "dressed_commoner_naboo_human_female_04")
@@ -48,7 +48,7 @@ post("yularen", "Colonel Wullf Yularen (Imperial Security Bureau)", "bestine_mus
 post("lerr", "Sergeant Jessa Lerr (Former Republic Judicial)", "dressed_corsec_officer_human_female_01")
 post("otta", "Otta Kel (Quarters Registrar)", "dressed_commoner_old_human_female_02")
 post("vale", "Edrin Vale (Administrator)", "dressed_commoner_old_human_male_02")
-post("senn", "Lieutenant Senn (ISB Transfer Officer)", "dressed_imperial_officer_m_3")
+post("senn", "Lieutenant Senn (ISB Transfer Officer)", "bestine_museum_owner", "isb_senn_outfit")
 post("fitter", "A displaced mill fitter", "dressed_brigade_technician_human_male_01")
 post("mother", "A waiting parent", "dressed_commoner_naboo_human_female_02")
 post("steward", "A night steward", "dressed_businessman_human_male_01")
@@ -95,7 +95,7 @@ post("voss", "Teral Voss (Chief Systems Engineer)", "dressed_commoner_old_human_
 post("tevan", "Mira Tevan (ISB Accounts)", "dressed_imperial_officer_f")
 post("dray", "Pellin Dray (Committee Clerk)", "dressed_businessman_human_male_01")
 post("vane", "Ossa Vane (Committee Bursar)", "dressed_commoner_old_human_female_01")
-post("sennor", "Adjutant Sennor (Directorate Registry)", "dressed_imperial_officer_m_4")
+post("sennor", "Adjutant Sennor (Directorate Registry)", "bestine_museum_owner", "isb_registry_outfit")
 
 -- The Honorable Senator. Public staff remain on duty between sittings.
 post("usher", "Nell Oris (Gallery Usher)", "dressed_commoner_old_human_female_02")
@@ -111,7 +111,7 @@ post("dorr", "Meral Dorr (Veylor's Steward)", "dressed_commoner_old_human_female
 post("sorel", "Jan Sorel (Settlements)", "dressed_commoner_old_human_male_02")
 
 -- The Man Upstairs. The Arcology shift seats Kest at the existing desk.
-post("kest", "Deputy Director Aldren Kest", "dressed_imperial_officer_m_2")
+post("kest", "Deputy Director Aldren Kest", "bestine_museum_owner", "isb_kest_outfit")
 
 -- Administrative Leave. The provost receives the warrant at the checkpoint.
 post("provost", "Ensign Vell (Naval Provost)", "dressed_imperial_officer_m_5")

@@ -45,6 +45,7 @@ local Upstairs = require("cities.isb_upstairs")
 local leaveQuest = Journal.key("crsc_isb_leave")
 local Leave = require("cities.isb_leave")
 local Outcome = require("cities.isb_outcome")
+local Caps = require("cities.isb_caps")
 S.worksGuardDown = Equipment.guardDown
 S.cuttersDown = Living.guardDown
 S.annexGuardDown = Annex.guardDown
@@ -352,6 +353,7 @@ end
 
 function S:playerLoggedIn(p)
 	if not p or not CreatureObject(p):getPlayerObject() then return end
+	Caps.onLogin(p)
 	if IsbRepublicCenter and isZoneEnabled("coruscant") then IsbRepublicCenter:playerLoggedIn(p) end
 	local ghost = player(p)
 	if not ghost then
@@ -382,7 +384,7 @@ end
 local issue = {
 	{"object/tangible/wearables/jacket/jacket_s03.iff", "ISB officer's tunic", 24},
 	{"object/tangible/wearables/pants/pants_s15.iff", "ISB officer's trousers", 41},
-	{"object/tangible/wearables/hat/hat_imp_s01.iff", "ISB officer's cap", 24},
+	{"object/tangible/wearables/hat/hat_imp_s01.iff", Caps.officer},
 	{"object/tangible/wearables/boots/boots_s14.iff", "ISB officer's boots", 31},
 	{"object/tangible/holiday/empire_day/component/rank_code_cylinder.iff", "ISB field identification cylinder"},
 }
@@ -398,7 +400,8 @@ local function commission(p, ghost)
 		if not item then return "retry" end
 		put(p, "issued", i)
 		SceneObject(item):setCustomObjectName(entry[2])
-		if entry[3] then TangibleObject(item):setCustomizationVariable("/private/index_color_1", entry[3]) end
+		if entry[2] == Caps.officer then Caps.issue(item)
+		elseif entry[3] then TangibleObject(item):setCustomizationVariable("/private/index_color_1", entry[3]) end
 	end
 	put(p, "rank", "lieutenant")
 	advance(p, ghost, 1)

@@ -10,6 +10,7 @@ local function defender(base, key, title, model, ham, damage, rank)
 		optionsBitmask = kest and (AIENABLED + INVULNERABLE + CONVERSABLE + INTERESTING) or AIENABLED,
 		pvpBitmask = pvp, aggroRadius = 12,
 		templates = model and {"object/mobile/" .. model .. ".iff"} or base.templates,
+		outfit = kest and "isb_kest_outfit" or base.outfit,
 		level = rank, baseHAM = ham, baseHAMmax = ham + 500, armor = rank >= 90 and 2 or 1,
 		chanceHit = rank / 100, damageMin = damage, damageMax = math.floor(damage * 1.42),
 		baseXp = 0, lootGroups = {}, conversationTemplate = kest and "isb_rostrum" or "",
@@ -22,7 +23,7 @@ defender(rogue_corsec_trooper, "sarlo", "Brenn Sarlo (Judicial Captain)", "dress
 defender(union_sentry_droid, "relay", "Tarnis Relay Attendant", "le_repair_droid", 12900, 380, 69)
 defender(ragtag_thug, "director", "Tarnis Technical Director", "dressed_brigade_technician_human_male_01", 47400, 520, 94)
 defender(rogue_corsec_trooper, "loyal", "Continuity Detail", "dressed_corsec_officer_human_male_01", 15500, 401, 75)
-defender(rogue_corsec_trooper, "kest", "Aldren Kest (Deputy Director)", "dressed_imperial_officer_m_2", 66500, 596, 99)
+defender(rogue_corsec_trooper, "kest", "Aldren Kest (Deputy Director)", "bestine_museum_owner", 66500, 596, 99)
 local function attendant(key, name, model, conversation)
 	CreatureTemplates:addCreatureTemplate(commoner:new {
 		objectName = "", customName = name, randomNameType = NAME_TAG, randomNameTag = false,
