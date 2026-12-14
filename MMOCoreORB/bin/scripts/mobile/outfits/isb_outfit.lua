@@ -62,3 +62,37 @@ for _, item in ipairs(isb_outfit[1]) do
     end
 end
 addOutfitGroup("isb_meero_outfit", {corporal})
+
+-- Keep the Director's face, without the gray uniform built into his former model.
+local director = {
+    creatureCustomizationVariables = {
+        {"/private/index_color_facial_hair", 19},
+        {"/shared_owner/index_color_skin", 41},
+        {"/private/index_style_beard", 11},
+        {"/private/index_style_eyebrow", 3},
+        {"/shared_owner/blend_chinsize_1", 128},
+        {"/shared_owner/blend_ears_0", 153},
+        {"/shared_owner/blend_eyedirection_0", 102},
+        {"/shared_owner/blend_eyedirection_1", 134},
+        {"/shared_owner/blend_eyeshape_0", 155},
+        {"/shared_owner/blend_eyeshape_1", 102},
+        {"/shared_owner/blend_eyesize_0", 153},
+        {"/shared_owner/blend_eyesize_1", 102},
+        {"/shared_owner/blend_jaw_1", 109},
+        {"/shared_owner/blend_muscle", 51},
+        {"/shared_owner/blend_skinny", 61},
+    },
+}
+for _, item in ipairs(isb_outfit[1]) do
+    if item.objectTemplate == "object/tangible/wearables/pants/pants_s15.iff" then
+        -- Lightest neutral in the cloth palette. The coat and cap use officer white.
+        table.insert(director, {objectTemplate = item.objectTemplate, customizationVariables = {{"/private/index_color_1", 42}}})
+    elseif item.objectTemplate == "object/tangible/wearables/hat/hat_imp_s01.iff" then
+        table.insert(director, {objectTemplate = item.objectTemplate, customizationVariables = {
+            {"/private/index_color_1", 24}, {"/private/index_color_2", 11},
+        }})
+    else
+        table.insert(director, item)
+    end
+end
+addOutfitGroup("isb_director_outfit", {director})

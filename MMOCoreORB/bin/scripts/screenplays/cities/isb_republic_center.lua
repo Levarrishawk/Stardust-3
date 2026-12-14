@@ -63,7 +63,7 @@ local panels = {
 -- Cell, X, height, Z, yaw, style, caption, radial action, reading.
 local posts = {
 	{0,-5695,0,-4929.5,-90,"lift","Level 1312 - Freight Interchange","Examine freight manifest",
-		"OFFICE OF CIVIL SUPPLY    /    Replacement china\n\nOne cup. Service of 1,100. Signed for at this shutter every month for five years. The counterfoil gives a second destination below the loading floor.\n\nA suspended ISB investigator with Yularen's warrant can reserve the lift. Imperial group members may follow individually. Up to eight. The party has two hours, with fifteen minutes to return after everyone leaves."},
+		"OFFICE OF CIVIL SUPPLY    /    Replacement crockery\n\nOne cup. Service of 1,100. Signed for at this shutter every month for five years. The counterfoil gives a second destination below the loading floor.\n\nA suspended ISB investigator with Yularen's warrant can reserve the lift. Imperial group members may follow individually. Up to eight. The party has two hours, with fifteen minutes to return after everyone leaves."},
 	{1,3,0,253,180,"lift","Freight lift","Return to Level 1312","Return to the freight shutter. Your party can rejoin the same run while its reservation is active."},
 	{2,-3,0,232,0,"desk","AC-11 - Office of Accreditation","Present Imperial credentials",
 		"AC-11: I regret that the issuing authority is unknown to the Republic.\n\nYou show the droid the stores number on Meero's claim.\n\nAC-11: Civil Supply. One replacement. Welcome back.\n\nYou recognize the seal on the charter behind the desk. High Republic.\n\nAC-11: Your predecessor left for lunch a hundred and forty-three years ago. I have been keeping the desk. Index Nine has the evacuation register."},
@@ -74,8 +74,8 @@ local posts = {
 	{10,-6,0,84,0,"signal","K-28 - Lok, 061","Isolate the first relay","A little girl laughs on the sixth count. Bench Six, Tarnis Signal Works. The lead runs to 114 on the opposite bank."},
 	{10,6,0,74,0,"signal","K-28 - Talus, 114","Trace the return","A standby grid replaces the district line. Six separate work orders covered the changeover. Return 203 is on the west bank, nearest the broadcast booth."},
 	{10,-6,0,64,0,"signal","K-28 - Corellia, 203","Close the private circuit","061 to 114. 114 to 203. 203 to 061. Three local tests on three worlds made one private circuit.\n\nThe six were keeping a government on the air. The last call came from the chamber. Enter by the Hall of Succession."},
-	{13,0,.8,3.45,0,"desk","Chancellor's rostrum","Hear Deputy Director Kest",
-		"Kest: Do you know what this room was built for, Captain?\n\nYou: Continuity of government.\n\nKest: They built this place in the High Republic. The Chancellor. The Senate. The courts. Eleven hundred people entrusted with the preservation of twenty-five thousand years of civilization. They were to come here if Coruscant fell.\n\nYou: Coruscant never fell.\n\nKest: Didn't it?"},
+	-- Objective 9 belongs to Kest. Keep the subsequent evidence and receipt IDs stable.
+	{13,0,.8,0,0,"conversation","Aldren Kest (Deputy Director)","Speak to Kest at the Chancellor's rostrum"},
 	{14,-2,0,-44,0,"archive","Executive Archive","Secure Kest's original records",
 		"Two columns in the final volume. One names the officers of the Republic. The other lists the Imperial offices they occupy today. Kest signed both columns.\n\nSeal the original register with the volume. Each investigating officer must sign for their own evidence. The extraction lift is across the room."},
 	{14,3,0,-44,0,"lift","Naval extraction","Return to the freight interchange","Naval Intelligence has a detail waiting at the freight shutter. Make sure each investigator has secured the records before leaving."},
@@ -91,7 +91,7 @@ local posts = {
 local actors = {
 	{2,-6,0,230,0,"protocol",0}, {20,18,0,161,-90,"witness",0},
 	{4,-3.8,0,178,0,"index",1}, {7,-4,0,126,0,"sarlo",2},
-	{10,0,0,61,0,"director",3}, {13,0,.8,0,0,"speaker",0},
+	{10,0,0,61,0,"director",3},
 	{13,0,.8,0,0,"kest",4},
 }
 local function pair(cell,z,x,kind,wave)
@@ -224,11 +224,49 @@ local function cleared(wave)
 	end
 	return true
 end
+-- Kest keeps the same identity from his first line through his defeat.
+-- Until a party member attacks, the chamber detail can be targeted but will hold fire.
+local function prepareDetail(mob)
+	local actor = CreatureObject(mob)
+	actor:setOptionsBitmask(AIENABLED)
+	if get("engaged") == 1 then
+		actor:setPvpStatusBitmask(ATTACKABLE + AGGRESSIVE + ENEMY)
+	else
+		createObserver(DEFENDERADDED,sp,"chamberEngaged",mob)
+		createObserver(DAMAGERECEIVED,sp,"chamberEngaged",mob)
+		actor:setPvpStatusBitmask(ATTACKABLE + ENEMY)
+	end
+end
+function S:chamberEngaged(mob,attacker)
+	if get("step") ~= 7 or get("engaged") == 1 or not mob then return 1 end
+	if not attacker or not SceneObject(attacker):isCreatureObject() then return 0 end
+	local p = attacker
+	if not SceneObject(p):isPlayerCreature() then p = CreatureObject(p):getOwner() end
+	if not member(p) or not inside(p) then return 0 end
+	local current = false
+	for i,row in ipairs(actors) do
+		if row[7] == 4 and get("actor"..i) == oid(mob) then current = true break end
+	end
+	if not current then return 1 end
+
+	-- engageCombat may immediately call DEFENDERADDED again.
+	set("engaged",1)
+	for i,row in ipairs(actors) do
+		if row[7] == 4 and get("down"..i) == 0 then
+			local ally = obj("actor"..i)
+			if ally and not CreatureObject(ally):isDead() then
+				CreatureObject(ally):setPvpStatusBitmask(ATTACKABLE + AGGRESSIVE + ENEMY)
+				if oid(ally) ~= oid(mob) then CreatureObject(ally):engageCombat(p) end
+			end
+		end
+	end
+	return 1
+end
 local function staff()
 	local step = get("step")
 	for i,row in ipairs(actors) do
 		local wave = row[7]
-		local active = wave == 0 and (i ~= 6 or step < 7)
+		local active = wave == 0 or (row[6] == "kest" and step == 6)
 			or wave > 0 and wave <= 3 and step >= wave or wave == 4 and step == 7
 		if active and get("down"..i) == 0 then
 			local mob = obj("actor"..i)
@@ -236,8 +274,11 @@ local function staff()
 				mob = spawnMobile(zone,"isb_center_"..row[6],0,row[2],row[3],row[4],row[5],floorCell(row[1]))
 				if mob then
 					set("actor"..i,oid(mob))
-					if wave == 0 then AiAgent(mob):addObjectFlag(AI_STATIONARY)
-					else createObserver(OBJECTDESTRUCTION,sp,"fallen",mob) end
+					if wave == 0 or (wave == 4 and step == 6) then
+						AiAgent(mob):addObjectFlag(AI_STATIONARY)
+					end
+					if wave > 0 then createObserver(OBJECTDESTRUCTION,sp,"fallen",mob) end
+					if wave == 4 and step == 7 then prepareDetail(mob) end
 				end
 			elseif wave > 0 and CreatureObject(mob):isDead() then
 				S:fallen(mob)
@@ -252,6 +293,7 @@ local function reset()
 	for i=1,capacity do clear("member"..i) end
 	clear("last")
 	clear("step")
+	clear("engaged")
 end
 local function reserve(p)
 	if not imperial(p) or not warrant(p) or field(p,"centerRecords") == "1" or not ready() then return false end
@@ -274,7 +316,13 @@ local function reserve(p)
 end
 local function advance(step,msg)
 	set("step",step)
-	if step == 7 then removeMob(6) end
+	if step == 7 then
+		local kest = obj("actor6")
+		if kest then
+			AiAgent(kest):removeObjectFlag(AI_STATIONARY)
+			prepareDetail(kest)
+		end
+	end
 	staff()
 	for _,p in ipairs(list()) do
 		if member(p) then
@@ -289,21 +337,62 @@ local path = {
 	[5]={2,2,"The watch has fallen. Follow the cable to Communications. Start at 061."},
 	[6]={3,3,"061 isolated. Trace 114 on the opposite bank."},
 	[7]={4,0,"114 isolated. Close the circuit at 203."},
-	[8]={5,0,"The chamber is open. Approach the Chancellor's rostrum."},
-	[9]={6,0,"Kest: Record my objection. Clear the chamber."},
+	[8]={5,0,"The chamber is open. Speak to Deputy Director Kest at the Chancellor's rostrum."},
+	[9]={6,0,"Kest and his detail are holding their positions. Attack when ready."},
 }
-local function identify(item,p)
+local function identify(item,p,conversation)
 	if not item or not imperial(p) or CreatureObject(p):isDead() or CreatureObject(p):isIncapacitated()
 		or SceneObject(p):getZoneName() ~= zone or parent(p) ~= parent(item)
 		or SceneObject1(p):getDistanceTo(item)>6 then return end
+	if conversation and member(p) then
+		if get("actor1") == oid(item) and parent(item) == floorCell(posts[3][1]) then return 3 end
+		if get("actor6") == oid(item) and parent(item) == floorCell(posts[9][1]) and get("step") == 6 then return 9 end
+	end
 	for i,row in ipairs(posts) do
-		if get("post"..i) == oid(item) and parent(item) == floorCell(row[1]) and (i==1 or member(p) and permitted(row[1],get("step"))) then
+		if row[6] ~= "conversation" and get("post"..i) == oid(item) and parent(item) == floorCell(row[1]) and (i==1 or member(p) and permitted(row[1],get("step"))) then
 			return i
 		end
 	end
 end
-local function operate(p,i)
-	if not i or identify(obj("post"..i),p) ~= i then return end
+local function queueRequest(p,target)
+	local key = "request"..oid(p)
+	set(key.."until",os.time()+6)
+	set(key,oid(target))
+end
+
+-- The desk and AC-11 both submit the same party objective to the lift pulse.
+IsbAccreditationHandler = conv_handler:new {}
+local function accreditation(p,npc,action)
+	if not npc or oid(npc) ~= get("actor1") or identify(npc,p,true) ~= 3 then return "restricted" end
+	if get("step") ~= 0 then return "filed" end
+	if action == "accredit" then queueRequest(p,npc) end
+	return action or "welcome"
+end
+function IsbAccreditationHandler:getInitialScreen(p,npc,template)
+	return LuaConversationTemplate(template):getScreen(accreditation(p,npc))
+end
+function IsbAccreditationHandler:runScreenHandlers(template,p,npc,selected,screen)
+	if not screen then return screen end
+	return LuaConversationTemplate(template):getScreen(accreditation(p,npc,LuaConversationScreen(screen):getScreenID()))
+end
+
+IsbRostrumHandler = conv_handler:new {}
+local function rostrum(p,npc,action)
+	if identify(npc,p,true) ~= 9 then return "restricted" end
+	if action == "objection" then queueRequest(p,npc) end
+	return action or "opening"
+end
+function IsbRostrumHandler:getInitialScreen(p,npc,template)
+	return LuaConversationTemplate(template):getScreen(rostrum(p,npc))
+end
+function IsbRostrumHandler:runScreenHandlers(template,p,npc,selected,screen)
+	if not screen then return screen end
+	return LuaConversationTemplate(template):getScreen(rostrum(p,npc,LuaConversationScreen(screen):getScreenID()))
+end
+
+local function operate(p,target)
+	local i = identify(target,p,true)
+	if not i then return end
 	if i == 1 then
 		if get("expiry") == 0 and not reserve(p) then
 			return tell(p,"Entry requires an Imperial investigator with an outstanding warrant and a detail of eight or fewer.")
@@ -358,7 +447,7 @@ function IsbCenterMenu:handleObjectMenuSelect(item,p,selected)
 	end
 	box.setTitle(row[7])
 	box.setPrompt(prompt)
-	box.setOkButtonText(i == 9 and "Confront Kest" or i == 1 and "Take lift" or i == 10 and "Sign receipt" or "Confirm")
+	box.setOkButtonText(i == 1 and "Take lift" or i == 10 and "Sign receipt" or "Confirm")
 	box.setCancelButtonText("Leave")
 	box.setWindowType(15256)
 	box.setProperty("", "Size", "560,460")
@@ -390,9 +479,7 @@ function S:accept(p,box,event)
 		end
 		if not queued then return tell(p,"The freight lift is busy. Try again in a moment.") end
 	end
-	local key = "request"..oid(p)
-	set(key.."until",os.time()+6)
-	set(key,oid(target))
+	queueRequest(p,target)
 end
 local function process(p)
 	local key = "request"..oid(p)
@@ -401,11 +488,11 @@ local function process(p)
 	local untilTime = get(key.."until")
 	clear(key)
 	clear(key.."until")
-	if untilTime >= os.time() then operate(p,identify(getSceneObject(id),p)) end
+	if untilTime >= os.time() then operate(p,getSceneObject(id)) end
 end
 local function installPosts()
 	for i,row in ipairs(posts) do
-		if not obj("post"..i) then
+		if row[6] ~= "conversation" and not obj("post"..i) then
 			local item = spawnSceneObject(zone,panels[row[6]],row[2],row[3],row[4],floorCell(row[1]),math.rad(row[5]))
 			if item then
 				SceneObject(item):setCustomObjectName(row[7])

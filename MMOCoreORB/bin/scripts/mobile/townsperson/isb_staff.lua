@@ -115,4 +115,4 @@ post("kest", "Deputy Director Aldren Kest", "dressed_imperial_officer_m_2")
 
 -- Administrative Leave. The provost receives the warrant at the checkpoint.
 post("provost", "Ensign Vell (Naval Provost)", "dressed_imperial_officer_m_5")
-post("presiding", "ISB Director", "dressed_imperial_officer_m_3", "isb_outfit")
+post("presiding", "ISB Director", "bestine_museum_owner", "isb_director_outfit")
