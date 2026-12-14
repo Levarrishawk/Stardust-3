@@ -615,6 +615,37 @@ end
 
 function AlderaCityScreenPlay:spawnGrandTowerLounge()
 	local cellID = 610000834
+	local lobbyID = 610000833
+	local function liftPanel(room, x, height, z, heading, destination)
+		local panel = spawnSceneObject("alderaan", "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff", x, height, z, room, math.rad(heading))
+		if panel ~= nil then
+			SceneObject(panel):setCustomObjectName("Grand Tower Lift - " .. destination)
+			SceneObject(panel):setObjectMenuComponent("AlderaGrandTowerLiftMenu")
+		end
+	end
+
+	liftPanel(lobbyID, 12.36, -192, -2.56, -90, "Observation Lounge")
+	liftPanel(cellID, 1.23, 88.85, -1.98, 154, "Lobby")
+
+	-- Four seating groups leave the central aisle and lift landing clear.
+	local seating = {
+		{"modern/rug_rnd_m_s01", 8.84, -7.22, 0},
+		{"elegant/love_seat_s01", 10.38, -7.22, -90},
+		{"elegant/coffee_table_s01", 8.84, -7.22, 90},
+		{"elegant/chair_s01", 8.12, -8.98, 15},
+		{"elegant/chair_s01", 8.12, -5.46, 165},
+		{"all/frn_all_plant_potted_lg_s1", 7.33, -11.66, 0},
+		{"all/frn_all_plant_potted_lg_s2", 10.94, -3.44, 0}
+	}
+
+	for _, item in ipairs(seating) do
+		for side = -1, 1, 2 do
+			local path = "object/tangible/furniture/" .. item[1] .. ".iff"
+			spawnSceneObject("alderaan", path, side * item[2], -192, item[3], lobbyID, math.rad(side * item[4]))
+			spawnSceneObject("alderaan", path, side * item[2], -192, -item[3], lobbyID, math.rad(180 - side * item[4]))
+		end
+	end
+
 	local furniture = {
 		-- The outer ground-floor ring is lower than the elevator landing.
 		{"object/tangible/furniture/modern/rug_rnd_m_s01.iff", -17, 88.24, -8, 0},
@@ -1045,14 +1076,14 @@ function AlderaCityScreenPlay:spawnImperialBaseMobiles()
 end
 
 function AlderaCityScreenPlay:spawnMobiles()
-	local pDoorman = spawnMobile("alderaan", "aldera_grand_tower_attendant", 60, 1011, 28, -1351, 180, 0)
+	local pDoorman = spawnMobile("alderaan", "aldera_grand_tower_attendant", 60, 11, -192, 2.55, -113, 610000833)
 
 	if (pDoorman ~= nil and SceneObject(pDoorman):isAiAgent()) then
 		CreatureObject(pDoorman):setCustomObjectName("Aldera Grand-Tower Doorman")
 		AiAgent(pDoorman):addObjectFlag(AI_STATIC)
 	end
 
-	local pOperator = spawnMobile("alderaan", "aldera_grand_tower_attendant", 60, -1.6, 88.8, -3.3, -168, 610000834)
+	local pOperator = spawnMobile("alderaan", "aldera_grand_tower_attendant", 60, -1.6, 88.86, -3.3, -168, 610000834)
 
 	if (pOperator ~= nil and SceneObject(pOperator):isAiAgent()) then
 		CreatureObject(pOperator):setCustomObjectName("Elevator Operator")

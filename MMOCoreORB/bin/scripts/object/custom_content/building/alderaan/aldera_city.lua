@@ -13,6 +13,7 @@ local function register(name, source, prototype)
             overrides[key] = value
         end
     end
+    if name == "grand_tower" then overrides.publicStructure = 1 end
     ObjectTemplates:addTemplate(shared:new(overrides), path .. "aldera_" .. name .. ".iff")
 end
 
