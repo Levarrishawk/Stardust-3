@@ -794,3 +794,13 @@ includeFile("groups/wearables/wearables_common.lua")
 includeFile("groups/wearables/wearables_rare.lua")
 includeFile("groups/wearables/wearables_scarce.lua")
 includeFile("groups/wearables/wearables_uncommon.lua")
+
+-- One-time track record deeds
+includeFile("groups/race_tracks/agrilatswamp.lua")
+includeFile("groups/race_tracks/keren_track.lua")
+includeFile("groups/race_tracks/mos_espa.lua")
+includeFile("groups/race_tracks/narmle_track.lua")
+includeFile("groups/race_tracks/lok_track.lua")
+includeFile("groups/race_tracks/nashal_track.lua")
+includeFile("groups/race_tracks/coruscant_lower.lua")
+includeFile("groups/race_tracks/bilbousa.lua")

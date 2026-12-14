@@ -9,6 +9,8 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	SenatePodControl:playerLoggedIn(pPlayer)
 	SenatePlinthTerminal:playerLoggedIn(pPlayer)
 	ImperialSenateGrounds:playerLoggedIn(pPlayer)
+	if coruscant_racetrack_screenplay then coruscant_racetrack_screenplay:endSession(pPlayer) end
+	if bilbousa_circuit_screenplay then bilbousa_circuit_screenplay:endSession(pPlayer) end
 	ServerEventAutomation:playerLoggedIn(pPlayer)
 	BestineElection:playerLoggedIn(pPlayer)
 	MissionJournal:onPlayerLoggedIn(pPlayer)
@@ -37,5 +39,7 @@ function PlayerTriggers:playerLoggedOut(pPlayer)
 		return
 	end
 	if RebelPassenger then RebelPassenger:playerLoggedOut(pPlayer) end
+	if coruscant_racetrack_screenplay then coruscant_racetrack_screenplay:endSession(pPlayer) end
+	if bilbousa_circuit_screenplay then bilbousa_circuit_screenplay:endSession(pPlayer) end
 	ServerEventAutomation:playerLoggedOut(pPlayer)
 end

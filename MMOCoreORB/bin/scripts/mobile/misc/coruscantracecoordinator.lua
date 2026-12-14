@@ -1,5 +1,8 @@
 coruscant_race_coordinator = Creature:new {
-	objectName = "@event_perk:name_race_droid",
+	objectName = "",
+	customName = "Level 1312 Race Coordinator",
+	randomNameType = NAME_TAG, randomNameTag = false,
+	mobType = MOB_DROID,
 	socialGroup = "",
 	faction = "",
 	level = 100,
@@ -22,15 +25,14 @@ coruscant_race_coordinator = Creature:new {
 	ferocity = 0,
 	pvpBitmask = NONE,
 	creatureBitmask = NONE,
-	optionsBitmask = INVULNERABLE + CONVERSABLE,
+	optionsBitmask = INVULNERABLE + CONVERSABLE + INTERESTING,
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/3po_protocol_droid.iff"},
 	lootGroups = {},
-	weapons = {},
 	conversationTemplate = "coruscant_conversationtemplate",
-	attacks = {
-	}
+	primaryWeapon = "unarmed", secondaryWeapon = "none",
+	primaryAttacks = {}, secondaryAttacks = {}
 }
 
 CreatureTemplates:addCreatureTemplate(coruscant_race_coordinator, "coruscant_race_coordinator")

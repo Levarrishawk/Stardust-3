@@ -1,5 +1,8 @@
 hutta_race_coordinator = Creature:new {
-	objectName = "@event_perk:name_race_droid",
+	objectName = "",
+	customName = "Bilbousa Circuit Race Coordinator",
+	randomNameType = NAME_TAG, randomNameTag = false,
+	mobType = MOB_DROID,
 	socialGroup = "",
 	faction = "",
 	level = 100,
@@ -22,15 +25,14 @@ hutta_race_coordinator = Creature:new {
 	ferocity = 0,
 	pvpBitmask = NONE,
 	creatureBitmask = NONE,
-	optionsBitmask = INVULNERABLE + CONVERSABLE,
+	optionsBitmask = INVULNERABLE + CONVERSABLE + INTERESTING,
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/3po_protocol_droid.iff"},
 	lootGroups = {},
-	weapons = {},
 	conversationTemplate = "hutta_conversationtemplate",
-	attacks = {
-	}
+	primaryWeapon = "unarmed", secondaryWeapon = "none",
+	primaryAttacks = {}, secondaryAttacks = {}
 }
 
 CreatureTemplates:addCreatureTemplate(hutta_race_coordinator, "hutta_race_coordinator")

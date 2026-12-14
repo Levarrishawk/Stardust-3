@@ -93,8 +93,8 @@ function RaceTrack:getLaptime(pObject)
 end
 
 
-function RaceTrack:checkPersonalTime(pPlayer)
-	local seconds = self:getLaptime(pPlayer)
+function RaceTrack:checkPersonalTime(pPlayer, elapsed)
+	local seconds = elapsed or self:getLaptime(pPlayer)
 	CreatureObject(pPlayer):sendSystemMessage("@theme_park/racing/racing:finish_message")
 	CreatureObject(pPlayer):sendSystemMessage("Time " .. self:roundNumber(seconds/1000) .. "s")
 	local personalTime = tonumber(readScreenPlayData(pPlayer, self.trackConfig.trackName ..".STATS", "PersonalRecordTime"))
@@ -109,7 +109,41 @@ function RaceTrack:checkPersonalTime(pPlayer)
 	end
 end
 
-function RaceTrack:checkServerRecordTime(pPlayer)
+-- Stardust 2 awarded one deed with each track's first record badge.
+-- Keep the receipt with the personal best, outside the temporary lap data.
+function RaceTrack:collectRecordDeed(pPlayer)
+	local cfg = self.trackConfig
+	local stats = cfg.trackName .. ".STATS"
+	if not cfg.lootGroup or readScreenPlayData(pPlayer, stats, "recordDeed") ~= "pending" then return end
+
+	local inventory = CreatureObject(pPlayer):getSlottedObject("inventory")
+	if inventory and not SceneObject(inventory):isContainerFullRecursive() then
+		local deed = createLoot(inventory, cfg.lootGroup, 0, true)
+		if deed and deed > 0 then
+			writeScreenPlayData(pPlayer, stats, "recordDeed", "issued")
+			CreatureObject(pPlayer):sendSystemMessage("Your track record earned you a vehicle deed. Check your inventory.")
+			return
+		end
+	end
+	CreatureObject(pPlayer):sendSystemMessage("Your race deed is being held. Free an inventory slot and ask this coordinator for your personal best to collect it.")
+end
+
+function RaceTrack:awardRecord(pPlayer, pGhost)
+	local cfg = self.trackConfig
+	local badge = cfg.badgeToAward
+	if not badge or PlayerObject(pGhost):hasBadge(badge) then return end
+
+	PlayerObject(pGhost):awardBadge(badge)
+	if cfg.lootGroup and PlayerObject(pGhost):hasBadge(badge) then
+		local stats = cfg.trackName .. ".STATS"
+		if readScreenPlayData(pPlayer, stats, "recordDeed") == "" then
+			writeScreenPlayData(pPlayer, stats, "recordDeed", "pending")
+		end
+		self:collectRecordDeed(pPlayer)
+	end
+end
+
+function RaceTrack:checkServerRecordTime(pPlayer, elapsed)
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
 
 	if (pGhost == nil) then
@@ -117,7 +151,7 @@ function RaceTrack:checkServerRecordTime(pPlayer)
 	end
 
 	local resPos =0
-	local seconds = self:getLaptime(pPlayer)
+	local seconds = elapsed or self:getLaptime(pPlayer)
 	for lc = 1, 5 , 1 do
 		local recordTime = readSharedMemory(self.trackConfig.trackName ..".recordtime."..lc)
 		if recordTime == 0 then
@@ -135,15 +169,11 @@ function RaceTrack:checkServerRecordTime(pPlayer)
 
 	if resPos>0 then
 		self:adjustResultPositions(resPos, CreatureObject(pPlayer):getFirstName(),seconds)
-		if resPos==1 and PlayerObject(pGhost):hasBadge(self.trackConfig.badgeToAward) == false then
+		if resPos == 1 then
 			CreatureObject(pPlayer):sendSystemMessage("@theme_park/racing/racing:beat_the_record")
-			PlayerObject(pGhost):awardBadge(self.trackConfig.badgeToAward)
+			self:awardRecord(pPlayer, pGhost)
 		else
-			if resPos==1 then
-				CreatureObject(pPlayer):sendSystemMessage("@theme_park/racing/racing:beat_the_record")
-			else
-				CreatureObject(pPlayer):sendSystemMessage("Congratulations! You have beaten position ".. resPos .. " for this track! Record saved")
-			end
+			CreatureObject(pPlayer):sendSystemMessage("Congratulations! You have beaten position ".. resPos .. " for this track! Record saved")
 		end
 	end
 end
@@ -176,6 +206,7 @@ function RaceTrack:getWaypointIndex(pActiveArea)
 end
 
 function RaceTrack:displayPersonalBestTime(pObject,trackConfig)
+	self:collectRecordDeed(pObject)
 	local personalTime = tonumber(readScreenPlayData(pObject, self.trackConfig.trackName ..".STATS", "PersonalRecordTime"))
 	CreatureObject(pObject):sendSystemMessage("@theme_park/racing/racing:whats_my_time")
 	if personalTime == nil then
