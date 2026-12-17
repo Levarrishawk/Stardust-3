@@ -86,6 +86,7 @@ Luna<LuaPlayerObject>::RegType LuaPlayerObject::Register[] = {
 		{ "getEventPerkCount", &LuaPlayerObject::getEventPerkCount},
 		{ "hasEventPerk", &LuaPlayerObject::hasEventPerk},
 		{ "getCharacterAgeInDays", &LuaPlayerObject::getCharacterAgeInDays},
+		{ "getStarterProfession", &LuaPlayerObject::getStarterProfession },
 		{ "hasGodMode", &LuaPlayerObject::hasGodMode},
 		{ "isPrivileged", &LuaPlayerObject::isPrivileged},
 		{ "closeSuiWindowType", &LuaPlayerObject::closeSuiWindowType},
@@ -786,6 +787,12 @@ int LuaPlayerObject::addEventPerk(lua_State* L) {
 
 int LuaPlayerObject::getCharacterAgeInDays(lua_State* L) {
 	lua_pushinteger(L, realObject->getCharacterAgeInDays());
+
+	return 1;
+}
+
+int LuaPlayerObject::getStarterProfession(lua_State* L) {
+	lua_pushstring(L, realObject->getStarterProfession().toCharArray());
 
 	return 1;
 }

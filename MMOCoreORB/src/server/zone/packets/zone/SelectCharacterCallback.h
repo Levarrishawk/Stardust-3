@@ -15,6 +15,7 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/reaction/ReactionManager.h"
 #include "server/zone/packets/creature/CreatureObjectDeltaMessage6.h"
+#include "server/zone/objects/building/TutorialBuildingObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/player/sessions/ImageDesignSession.h"
@@ -109,6 +110,13 @@ public:
 
 		player->removeAllSkillModsOfType(SkillModManager::VENDORIMAGEDESIGN, false);
 
+		auto playerManager = zoneServer->getPlayerManager();
+
+		if (playerManager == nullptr) {
+			client->sendMessage(new ErrorMessage("Login Error", "Player manager unavailable. Please try again.", 0));
+			return;
+		}
+
 		// Tie client to player object
 		player->setClient(client);
 		client->setPlayer(player);
@@ -140,8 +148,8 @@ public:
 			return;
 		}
 
-		if (!zoneServer->getPlayerManager()->increaseOnlineCharCountIfPossible(client)) {
-			auto maxOnline = zoneServer->getPlayerManager()->getOnlineCharactersPerAccount();
+		if (!playerManager->increaseOnlineCharCountIfPossible(client)) {
+			auto maxOnline = playerManager->getOnlineCharactersPerAccount();
 			StringBuffer msg;
 			String plural = maxOnline > 1 ? "s" : "";
 
@@ -266,8 +274,57 @@ public:
 		bool unloadedInParent = (playerParent != nullptr && currentParent == nullptr);
 		bool currentParentNull = (currentParent == nullptr);
 
-		// Lets branch for Ships First, player must still be LD in the game world or they should be sent back to their launch position. - Ship, Pilot Chair, Operatios Chair, Ship Turret.
-		if (!currentParentNull && playerParent != nullptr && ((!unloadedInParent && currentParent->isValidJtlParent()) ||
+		// Tutorial terrain has no playable exterior. Restore the cell before sending the first scene.
+		if (zoneName == "tutorial") {
+			if (currentParent != nullptr)
+				playerParent = currentParent;
+
+			bool restored = false;
+
+			if (playerParent != nullptr && playerParent->isCellObject()) {
+				ManagedReference<SceneObject*> hall = playerParent->getRootParent();
+
+				if (hall != nullptr && hall->isBuildingObject()) {
+					// The delayed tutorial cleanup task also locks the hall.
+					Locker hallLocker(hall, player);
+					auto tutorial = hall.castTo<TutorialBuildingObject*>();
+					bool validHall = ghost->isTutorialParticipant()
+						? tutorial != nullptr && tutorial->getTutorialOwnerID() == player->getObjectID()
+						: hall->getServerObjectCRC() == STRING_HASHCODE("object/building/general/newbie_hall_skipped.iff");
+
+					if (validHall && hall->getZone() == zone && playerParent->getParent().get() == hall.get()) {
+						restored = player->getParent().get() == playerParent.get() || playerParent->transferObject(player, -1, true);
+
+						if (restored)
+							player->sendToOwner(true);
+					}
+				}
+			}
+
+			if (!restored) {
+				uint64 previousParentID = player->getParentID();
+				player->removeAllSkillModsOfType(SkillModManager::STRUCTURE);
+
+				if (ghost->isTutorialParticipant())
+					playerManager->createTutorialBuilding(player);
+				else
+					playerManager->insertIntoSkippedTutorialBuilding(player);
+
+				playerParent = player->getParent().get();
+
+				if (playerParent == nullptr || !playerParent->isCellObject() || player->getZone() != zone ||
+					playerParent->getObjectID() == previousParentID) {
+					player->error() << "Failed to restore tutorial cell for player " << characterID;
+					client->sendMessage(new ErrorMessage("Login Error", "Unable to enter the tutorial station. Please try again.", 0));
+					player->setClient(nullptr);
+					client->setPlayer(nullptr);
+					return;
+				}
+			}
+
+			ghost->setSavedParentID(playerParent->getObjectID());
+		// Player is still aboard a ship or in a ship station.
+		} else if (!currentParentNull && playerParent != nullptr && ((!unloadedInParent && currentParent->isValidJtlParent()) ||
 			(currentParent->isCellObject() && rootParent != nullptr && rootParent->isPobShip() && rootParent->getLocalZone() != nullptr))) {
 
 #ifdef DEBUG_SELECT_CHAR_CALLBACK
@@ -368,43 +425,6 @@ public:
 			}
 
 			zone->transferObject(player, -1, true);
-
-			// Handle re-creating the new player tutorial, this exception will put players back into a new tutorial building.
-			if (zoneName == "tutorial") {
-				Reference<CreatureObject*> playerRef = player;
-
-				Core::getTaskManager()->scheduleTask([playerRef]() {
-					if (playerRef == nullptr) {
-						return;
-					}
-
-					auto zoneServer = playerRef->getZoneServer();
-
-					if (zoneServer == nullptr) {
-						return;
-					}
-
-					auto playerManager = zoneServer->getPlayerManager();
-
-					if (playerManager == nullptr) {
-						return;
-					}
-
-					Locker locker(playerRef);
-
-					auto ghost = playerRef->getPlayerObject();
-
-					if (ghost != nullptr && !ghost->isTutorialParticipant()) {
-						// playerRef->info(true) << " sending player into a skipped tutorial building";
-
-						playerManager->insertIntoSkippedTutorialBuilding(playerRef);
-					} else {
-						// playerRef->info(true) << " sending player into a new tutorial";
-
-						playerManager->createTutorialBuilding(playerRef);
-					}
-				}, "ReinsertTutorialLambda", 500, zoneName.toCharArray());
-			}
 		}
 
 		// Player does not have a parent, clear the saved parent.
@@ -423,11 +443,7 @@ public:
 			chatManager->loadMail(player);
 		}
 
-		auto playerManager = zoneServer->getPlayerManager();
-
-		if (playerManager != nullptr) {
-			playerManager->sendLoginMessage(player);
-		}
+		playerManager->sendLoginMessage(player);
 
 		auto reactionManager = zoneServer->getReactionManager();
 

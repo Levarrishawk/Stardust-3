@@ -17,18 +17,13 @@ TutorialScreenPlay = ScreenPlay:new {
 
 registerScreenPlay("TutorialScreenPlay", false);
 
--- Function triggered by StartTutorialTask when player zones in to unique tutorial instance
+-- Called on clientReady for the owner of a private tutorial hall.
 function TutorialScreenPlay:start(pPlayer)
 	if (pPlayer == nil) then
 		return
 	end
 
 	local playerID = CreatureObject(pPlayer):getObjectID()
-
-	--Check if the tutorial has already been started for the player
-	if (readData(playerID .. ":tutorialStarted") == 1) then
-		return
-	end
 
 	--Ensure that player is actually inside
 	if CreatureObject(pPlayer):getParentID() == 0 then
@@ -37,33 +32,64 @@ function TutorialScreenPlay:start(pPlayer)
 
 	local pBuilding = self:getTutorialBuilding(pPlayer)
 
-	if (pBuilding == nil or BuildingObject(pBuilding):getServerObjectCRC() ~= 3369536646) then
+	if (pBuilding == nil or not SceneObject(pBuilding):isBuildingObject() or SceneObject(pBuilding):getServerObjectCRC() ~= 3369536646) then
 		return
 	end
 
-	createObserver(EXITEDBUILDING, "TutorialScreenPlay", "onExitTutorial", pBuilding)
-	writeData(SceneObject(pBuilding):getObjectID() .. ":ownerID", playerID)
+	-- Logging out also fires EXITEDBUILDING. The owner may have returned to the same hall.
+	local ownerKey = SceneObject(pBuilding):getObjectID() .. ":ownerID"
+	local returning = readData(ownerKey) == playerID
+
+	if (returning) then
+		cancelEvent("TutorialScreenPlay", "clearPlayers", pBuilding)
+		cancelEvent("TutorialScreenPlay", "destroyTutorial", pBuilding)
+	else
+		writeData(ownerKey, playerID)
+	end
+
+	if (not hasObserver(EXITEDBUILDING, "TutorialScreenPlay", "onExitTutorial", pBuilding)) then
+		createObserver(EXITEDBUILDING, "TutorialScreenPlay", "onExitTutorial", pBuilding)
+	end
+
+	if (not hasObserver(PARENTCHANGED, "TutorialScreenPlay", "changedRoomEvent", pPlayer)) then
+		createObserver(PARENTCHANGED, "TutorialScreenPlay", "changedRoomEvent", pPlayer)
+	end
 
 	self:initializeHudElements(pPlayer)
 
-	self:spawnObjects(pPlayer)
+	if (not returning) then
+		self:spawnObjects(pPlayer)
 
-	-- Remove their novice skill so that they can use the skill trainer in R9 and re-learn it
-	local playerProfession = self:getPlayerProfession(pPlayer)
-
-	if (playerProfession ~= "") then
-		CreatureObject(pPlayer):surrenderSkill(playerProfession .. "_novice")
+		-- A replacement hall must not take a skill already relearned in room nine.
+		local playerProfession = self:getPlayerProfession(pPlayer)
+		if (playerProfession ~= "" and not self:isRoomComplete(pPlayer, "r8")) then
+			CreatureObject(pPlayer):surrenderSkill(playerProfession .. "_novice")
+		end
 	end
 
-	-- Monitor player cell changes
-	createObserver(PARENTCHANGED, "TutorialScreenPlay", "changedRoomEvent", pPlayer)
-
-	writeData(playerID .. ":tutorialStarted", 1)
-	createEvent(2000, "TutorialScreenPlay", "handleRoomOne", pPlayer, "")
+	-- A room timer can expire during logout, and one-shot client requests need reissuing.
+	if (not self:isRoomComplete(pPlayer, "r1")) then
+		cancelEvent("TutorialScreenPlay", "handleRoomOne", pPlayer)
+		if (hasObserver(CHAT, "TutorialScreenPlay", "chatEvent", pPlayer)) then
+			CreatureObject(pPlayer):sendNewbieTutorialEnableHudElement("chatbox", 1, 0)
+			CreatureObject(pPlayer):sendNewbieTutorialRequest("chatbox")
+		elseif (hasObserver(NEWBIETUTORIALHOLOCRON, "TutorialScreenPlay", "holocronEvent", pPlayer)) then
+			CreatureObject(pPlayer):sendOpenHolocronToPageMessage("WelcomeToSWG")
+			CreatureObject(pPlayer):sendNewbieTutorialRequest("closeHolocron")
+		else
+			createEvent(2000, "TutorialScreenPlay", "handleRoomOne", pPlayer, "")
+		end
+	elseif (returning and not self:isRoomComplete(pPlayer, "r2")) then
+		if (hasObserver(NEWBIEOPENINVENTORY, "TutorialScreenPlay", "openInventoryEvent", pPlayer)) then
+			CreatureObject(pPlayer):sendNewbieTutorialRequest("openInventory")
+		elseif (hasObserver(NEWBIECLOSEINVENTORY, "TutorialScreenPlay", "closeInventoryEvent", pPlayer)) then
+			CreatureObject(pPlayer):sendNewbieTutorialRequest("closeInventory")
+		end
+	end
 end
 
 function TutorialScreenPlay:onExitTutorial(pBuilding, pPlayer)
-	if pBuilding == nil or not SceneObject(pPlayer):isPlayerCreature() then
+	if pBuilding == nil or pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature() then
 		return 0
 	end
 
@@ -73,15 +99,28 @@ function TutorialScreenPlay:onExitTutorial(pBuilding, pPlayer)
 		return 0
 	end
 
+	cancelEvent("TutorialScreenPlay", "clearPlayers", pBuilding)
+	cancelEvent("TutorialScreenPlay", "destroyTutorial", pBuilding)
 	createEvent(10000, "TutorialScreenPlay", "clearPlayers", pBuilding, "")
 	createEvent(20000, "TutorialScreenPlay", "destroyTutorial", pBuilding, "")
 
-	return 1
+	return 0
+end
+
+-- A reconnect can restore the cell before the client sends clientReady.
+function TutorialScreenPlay:canCleanUp(pBuilding)
+	local ownerID = readData(SceneObject(pBuilding):getObjectID() .. ":ownerID")
+	if (ownerID == 0) then
+		return false
+	end
+
+	local pOwner = getSceneObject(ownerID)
+	return pOwner == nil or SceneObject(pOwner):getRootParent() ~= pBuilding
 end
 
 -- In case any admins had teleported in, as any players in the building when it is destroyed will get a client crash
 function TutorialScreenPlay:clearPlayers(pBuilding)
-	if (pBuilding == nil) then
+	if (pBuilding == nil or not self:canCleanUp(pBuilding)) then
 		return
 	end
 
@@ -102,12 +141,58 @@ function TutorialScreenPlay:clearPlayers(pBuilding)
 end
 
 function TutorialScreenPlay:destroyTutorial(pBuilding)
-	if (pBuilding == nil) then
+	if (pBuilding == nil or not self:canCleanUp(pBuilding)) then
 		return
 	end
 
-	deleteData(SceneObject(pBuilding):getObjectID() .. ":ownerID")
-	SceneObject(pBuilding):destroyObjectFromWorld()
+	local buildingID = SceneObject(pBuilding):getObjectID()
+	local ownerID = readData(buildingID .. ":ownerID")
+	deleteData(buildingID .. ":ownerID")
+
+	if (SceneObject(pBuilding):getZoneName() == "tutorial") then
+		-- Only restore items issued with this hall and still in its drum at cleanup.
+		local pDrum = getSceneObject(readData(ownerID .. ":tutorial:roomTwoDrum"))
+		if (pDrum ~= nil and SceneObject(pDrum):getRootParent() == pBuilding) then
+			local issued = {}
+			for _, id in ipairs(readStringVectorSharedMemory(buildingID .. ":starterIDs")) do
+				issued[id] = true
+			end
+
+			local remaining = {}
+			for i = 0, SceneObject(pDrum):getContainerObjectsSize() - 1 do
+				local pItem = SceneObject(pDrum):getContainerObject(i)
+				if (pItem ~= nil and issued[tostring(SceneObject(pItem):getObjectID())]) then
+					table.insert(remaining, SceneObject(pItem):getTemplateObjectPath())
+				end
+			end
+			writeStringVectorSharedMemory(ownerID .. ":tutorial:remainingItems", remaining)
+			deleteData(SceneObject(pDrum):getObjectID() .. ":playerOwnerID")
+		end
+		SceneObject(pBuilding):destroyObjectFromWorld()
+	end
+	deleteStringVectorSharedMemory(buildingID .. ":starterIDs")
+end
+
+function TutorialScreenPlay:stockDrum(pPlayer, pBuilding, pDrum)
+	local playerID = SceneObject(pPlayer):getObjectID()
+	local key = playerID .. ":tutorial:remainingItems"
+	if (readData(playerID .. ":tutorial:roomTwoDrum") ~= 0) then
+		for _, template in ipairs(readStringVectorSharedMemory(key)) do
+			giveItem(pDrum, template, -1)
+		end
+		deleteStringVectorSharedMemory(key)
+	elseif (not self:isRoomComplete(pPlayer, "r2")) then
+		addStartingItemsInto(pPlayer, pDrum)
+	end
+
+	local ids = {}
+	for i = 0, SceneObject(pDrum):getContainerObjectsSize() - 1 do
+		local pItem = SceneObject(pDrum):getContainerObject(i)
+		if (pItem ~= nil) then
+			table.insert(ids, tostring(SceneObject(pItem):getObjectID()))
+		end
+	end
+	writeStringVectorSharedMemory(SceneObject(pBuilding):getObjectID() .. ":starterIDs", ids)
 end
 
 -- Spawn all tutorial mobiles and sceneobjects
@@ -176,9 +261,9 @@ function TutorialScreenPlay:spawnObjects(pPlayer)
 			SceneObject(pDrum):setContainerInheritPermissionsFromParent(false)
 			SceneObject(pDrum):setContainerComponent("tutorialItemDrumContainerComponent")
 
+			self:stockDrum(pPlayer, pBuilding, pDrum)
 			writeData(playerID .. ":tutorial:roomTwoDrum", SceneObject(pDrum):getObjectID())
 			writeData(SceneObject(pDrum):getObjectID() .. ":playerOwnerID", playerID)
-			addStartingItemsInto(pPlayer, pDrum)
 		end
 	end
 
@@ -1970,14 +2055,23 @@ function TutorialScreenPlay:getPlayerTrainer(pPlayer)
 
 	local playerProfession = self:getPlayerProfession(pPlayer)
 
+	-- The first hall surrendered the novice skill before the player disconnected.
 	if (playerProfession == "") then
-		return "trainer_marksman"
+		local pGhost = CreatureObject(pPlayer):getPlayerObject()
+		if (pGhost ~= nil) then
+			playerProfession = PlayerObject(pGhost):getStarterProfession()
+		end
 	end
 
-	local tokenizer = {}
-	for word in playerProfession:gmatch("%w+") do table.insert(tokenizer, word) end
-
-	return "trainer_" .. tokenizer[2]
+	local trainers = {
+		combat_brawler = "trainer_brawler",
+		combat_marksman = "trainer_marksman",
+		outdoors_scout = "trainer_scout",
+		science_medic = "trainer_medic",
+		social_entertainer = "trainer_entertainer",
+		crafting_artisan = "trainer_artisan"
+	}
+	return trainers[playerProfession] or "trainer_marksman"
 end
 
 -- Gets player's profession based on novice skill
