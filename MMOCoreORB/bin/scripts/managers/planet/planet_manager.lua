@@ -700,7 +700,7 @@ coruscant = { -- 24
     jtlLaunchPoint = {"space_coruscant", -5369, 1521, 548},
     
     badgeAreas = { 
-      {"coruscant_imperial_palace", -120,3311,0,30,146},   
+      {"coruscant_imperial_palace", -120,3311,0,30,154},
   }
 }
 
@@ -713,7 +713,7 @@ moraband = { -- 25
     },
     
     badgeAreas = {   
-      {"moraband_valley", -1626,-669,0,20,148}, 
+      {"moraband_valley", -1626,-669,0,20,155},
       {"moraband_dreshdae", 1091,-5328,0,90,149}, 
   }
 }
@@ -728,9 +728,9 @@ chandrila = { -- 21
     },
     
     badgeAreas = {
-     {"chandrila_mon_mothma_house",2469,2307,0,30,140},
-     {"chandrila_jedi_tomb",4339,-4287,0,30,141},
-     {"chandrila_state_park",-5013,4089,0,30,142},
+     {"chandrila_mon_mothma_house",2469,2307,0,30,151},
+     {"chandrila_jedi_tomb",4339,-4287,0,30,152},
+     {"chandrila_state_park",-5013,4089,0,30,153},
   },
   
   navAreas = {
