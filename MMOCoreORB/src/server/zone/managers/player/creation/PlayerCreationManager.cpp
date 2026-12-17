@@ -269,6 +269,11 @@ void PlayerCreationManager::loadLuaConfig() {
 	skillPoints = lua->getGlobalInt("skillPoints");
 	freeGodMode = lua->getGlobalByte("freeGodMode");
 
+	welcomeMail.load(lua, "welcomeMail");
+	freelanceMail.load(lua, "freelanceMail");
+	resistanceMail.load(lua, "resistanceMail");
+	imperialMail.load(lua, "imperialMail");
+
 	loadLuaStartingItems(lua);
 
 	delete lua;
@@ -610,11 +615,12 @@ bool PlayerCreationManager::createCharacter(ClientCreateCharacterCallback* callb
 
 	JediManager::instance()->onPlayerCreated(playerCreature);
 
-	// Welcome Mail
-	chatManager->sendMail("system", "@newbie_tutorial/newbie_mail:welcome_subject", "@newbie_tutorial/newbie_mail:welcome_body", playerCreature->getFirstName());
+	if (welcomeMail.isComplete()) {
+		chatManager->sendMail(welcomeMail.sender, welcomeMail.subject, welcomeMail.body, playerCreature->getFirstName());
+	}
 
 	// Schedule Task to send out JTL Recruitment Mail
-	SendJtlRecruitment* jtlMailTask = new SendJtlRecruitment(playerCreature);
+	SendJtlRecruitment* jtlMailTask = new SendJtlRecruitment(playerCreature, freelanceMail, resistanceMail, imperialMail);
 
 	if (jtlMailTask != nullptr) {
 		jtlMailTask->schedule(10000);

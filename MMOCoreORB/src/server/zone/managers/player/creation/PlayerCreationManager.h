@@ -55,6 +55,22 @@ class RacialCreationData;
 class HairStyleInfo;
 class ProfessionDefaultsInfo;
 
+struct CharacterCreationMail {
+	String sender;
+	UnicodeString subject;
+	UnicodeString body;
+
+	void load(Lua* lua, const String& prefix) {
+		sender = lua->getGlobalString(prefix + "Sender");
+		subject = lua->getGlobalString(prefix + "Subject");
+		body = lua->getGlobalString(prefix + "Body");
+	}
+
+	bool isComplete() const {
+		return !sender.isEmpty() && !subject.isEmpty() && !body.isEmpty();
+	}
+};
+
 class PlayerCreationManager : public Singleton<PlayerCreationManager>, public Logger, public Object {
 	ManagedReference<ZoneServer*> zoneServer;
 
@@ -67,6 +83,11 @@ class PlayerCreationManager : public Singleton<PlayerCreationManager>, public Lo
 	 * Vector containing starting items common for all races and professions.
 	 */
 	Vector<String> commonStartingItems;
+
+	CharacterCreationMail welcomeMail;
+	CharacterCreationMail freelanceMail;
+	CharacterCreationMail resistanceMail;
+	CharacterCreationMail imperialMail;
 
 	int startingCash;
 	int startingBank;

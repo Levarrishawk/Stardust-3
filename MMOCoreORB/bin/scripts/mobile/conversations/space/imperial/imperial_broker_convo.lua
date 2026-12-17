@@ -184,7 +184,7 @@ imperial_broker_convo_template:addScreen(recruiting_neutral);
 
 no_just_checking = ConvoScreen:new {
 	id = "no_just_checking",
-	leftDialog = "@conversation/imperial_broker:s_2a4c66e4", -- Come see me if you change your mind.  Someone has to stand up to the Rebel Alliance and maintain order in the galaxy.
+	customDialogText = "Come see me if you change your mind. Every convoy we escort is one less prize for the pirates.",
 	stopConversation = "true",
 	options = {}
 }
@@ -243,7 +243,7 @@ imperial_broker_convo_template:addScreen(something_else_female);
 
 black_epsilon_male = ConvoScreen:new {
 	id = "black_epsilon_male",
-	leftDialog = "@conversation/imperial_broker:s_772c81dd", -- Yes, sir.  Black Epsilon is stationed at the Imperial Base on Talus, as Corellia itself is officially neutral... for now.  There are reports of considerable Rebel activity in the area, as you can imagine.  They could really use more pilots there, sir.
+	customDialogText = "Yes, sir. Black Epsilon is stationed at the Imperial Base on Talus. Smugglers are moving weapons through the Corellian system. We need more pilots to intercept them, sir.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/imperial_broker:s_70f18874", "not_interested_be_male"}, -- I'm not interested in that.
@@ -276,7 +276,7 @@ imperial_broker_convo_template:addScreen(not_interested_be_male);
 
 black_epsilon_female = ConvoScreen:new {
 	id = "black_epsilon_female",
-	leftDialog = "@conversation/imperial_broker:s_c2c89e35", -- Yes, ma'am.  Black Epsilon is stationed at the Imperial Base on Talus, as Corellia itself is officially neutral... for now.  There are reports of considerable Rebel activity in the area, as you can imagine.  They could really use more pilots there, ma'am.
+	customDialogText = "Yes, ma'am. Black Epsilon is stationed at the Imperial Base on Talus. Smugglers are moving weapons through the Corellian system. We need more pilots to intercept them, ma'am.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/imperial_broker:s_70f18874", "not_interested_be_female"}, -- I'm not interested in that.
@@ -309,7 +309,7 @@ imperial_broker_convo_template:addScreen(not_interested_be_female);
 
 black_epsilon_neutral = ConvoScreen:new {
 	id = "black_epsilon_neutral",
-	leftDialog = "@conversation/imperial_broker:s_86cb9899", -- Yes.  Black Epsilon is stationed at the Imperial Base on Talus, as Corellia itself is officially neutral... for now.  There are reports of considerable Rebel activity in the area.
+	customDialogText = "Yes. Black Epsilon is stationed at the Imperial Base on Talus. Smugglers are moving weapons through the Corellian system. We need more pilots to intercept them.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/imperial_broker:s_70f18874", "epsilon_neutral_no_interest"}, -- I'm not interested in that.
@@ -535,19 +535,19 @@ imperial_broker_convo_template:addScreen(more_inquisition_neutral);
 
 neutral_wookiee = ConvoScreen:new {
 	id = "neutral_wookiee",
-	leftDialog = "@conversation/imperial_broker:s_6e2d55ee", -- HAHAHAHA!
+	customDialogText = "Imperial regulations prohibit the enlistment of Wookiees. I can close this inquiry without taking your name. I suggest you leave while I still have that discretion.",
 	stopConversation = "true",
 	options = {}
 }
 imperial_broker_convo_template:addScreen(neutral_wookiee);
 
-neutral_female = ConvoScreen:new {
-	id = "neutral_female",
-	leftDialog = "@conversation/imperial_broker:s_fb390611", -- Do you need directions or something, dear?  The bazaar terminals are near the starport.
+wookiee_dismissal = ConvoScreen:new {
+	id = "wookiee_dismissal",
+	customDialogText = "Your previous visit is on record. If I have to open this file again, the garrison will take custody of you. Move along.",
 	stopConversation = "true",
 	options = {}
 }
-imperial_broker_convo_template:addScreen(neutral_female);
+imperial_broker_convo_template:addScreen(wookiee_dismissal);
 
 get_lost_ = ConvoScreen:new {
 	id = "get_lost_",
@@ -616,29 +616,20 @@ imperial_broker_convo_template:addScreen(stop_bothering);
 -- Wookiee wants to be pilot
 pilot_wookiee = ConvoScreen:new {
 	id = "pilot_wookiee",
-	leftDialog = "@conversation/imperial_broker:s_b19ac578", -- HAHAHAHAHA!  Imagine that!  A big fur-ball like you flying a ship for the Empire!  Oh that is RICH!
+	customDialogText = "Application denied. Wookiees are ineligible for naval service. You may appeal to Imperial Security. They will detain you while they verify your authorization to leave Kashyyyk.",
 	stopConversation = "true",
 	options = {}
 }
 imperial_broker_convo_template:addScreen(pilot_wookiee);
 
--- Rebel male wants to be pilot
+-- Rebel applicant
 pilot_rebel = ConvoScreen:new {
 	id = "pilot_rebel",
-	leftDialog = "@conversation/imperial_broker:s_3bbddad5", -- Sir, I don't intend any disrespect, but the Imperial Pilots are the finest in the Galaxy.  You don't look like the sort of person who could last one week in the cadet academy, let alone pilot any sort of Imperial craft.  Now I think you should leave.  I am very busy.
+	customDialogText = "The Navy requires a security clearance. Given your known associations, your application is denied. Dismissed.",
 	stopConversation = "true",
 	options = {}
 }
 imperial_broker_convo_template:addScreen(pilot_rebel);
-
--- Rebel female wants to be pilot
-pilot_female = ConvoScreen:new {
-	id = "pilot_female",
-	leftDialog = "@conversation/imperial_broker:s_99e09eaf", -- Ma'am, you wouldn't last one nano-second as an Imperial pilot.  It's a strenuous, demanding profession that requires the utmost dedication.  Not to mention the fact that females are notoriously bad pilots!  Now if you will excuse me, good day!
-	stopConversation = "true",
-	options = {}
-}
-imperial_broker_convo_template:addScreen(pilot_female);
 
 no_never_mind = ConvoScreen:new {
 	id = "no_never_mind",

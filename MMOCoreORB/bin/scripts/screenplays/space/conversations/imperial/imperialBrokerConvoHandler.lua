@@ -25,6 +25,10 @@ function imperialBrokerConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplat
 		if (readData(playerID .. ":ImperialBroker:rebel:") == 1) then
 			CreatureObject(pNpc):doAnimation("wave_on_dismissing")
 
+			if (CreatureObject(pPlayer):getSpecies() == SPECIES_WOOKIEE) then
+				return convoTemplate:getScreen("wookiee_dismissal")
+			end
+
 			return convoTemplate:getScreen("get_lost_")
 		else
 			return convoTemplate:getScreen("rebel_player")
@@ -56,14 +60,9 @@ function imperialBrokerConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplat
 			return convoTemplate:getScreen("greet_female_imp")
 		end
 
-	-- Neutral Female
-	elseif (faction == FACTIONNEUTRAL and playerGender == 1) then
-		CreatureObject(pNpc):doAnimation("point_away")
-
-		return convoTemplate:getScreen("neutral_female")
 	-- Neutral Wookiee
 	elseif (CreatureObject(pPlayer):getSpecies() == SPECIES_WOOKIEE) then
-		CreatureObject(pNpc):doAnimation("belly_laugh")
+		CreatureObject(pNpc):doAnimation("wave_finger_warning")
 
 		return convoTemplate:getScreen("neutral_wookiee")
 	end
@@ -170,23 +169,16 @@ function imperialBrokerConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pN
 		if (CreatureObject(pPlayer):getSpecies() == SPECIES_WOOKIEE) then
 			-- Wookiee wants to be pilot
 			clonedConversation:addOption("@conversation/imperial_broker:s_61a663b2", "pilot_wookiee")
-		elseif (playerGender == 0) then
-			-- Rebel male wants to be pilot
-			clonedConversation:addOption("@conversation/imperial_broker:s_61a663b2", "pilot_rebel")
 		else
-			-- Rebel female wants to be pilot
-			clonedConversation:addOption("@conversation/imperial_broker:s_61a663b2", "pilot_female")
+			clonedConversation:addOption("@conversation/imperial_broker:s_61a663b2", "pilot_rebel")
 		end
 	elseif (screenID == "stop_bothering") then
 		CreatureObject(pNpc):doAnimation("wave_on_dismissing")
 		imperialBrokerConvoHandler:setRebelBrokerStatus(pPlayer)
 	elseif (screenID == "pilot_wookiee") then
-		CreatureObject(pNpc):doAnimation("belly_laugh")
+		CreatureObject(pNpc):doAnimation("wave_finger_warning")
 		imperialBrokerConvoHandler:setRebelBrokerStatus(pPlayer)
 	elseif (screenID == "pilot_rebel") then
-		CreatureObject(pNpc):doAnimation("slow_down")
-		imperialBrokerConvoHandler:setRebelBrokerStatus(pPlayer)
-	elseif (screenID == "pilot_female") then
 		CreatureObject(pNpc):doAnimation("slow_down")
 		imperialBrokerConvoHandler:setRebelBrokerStatus(pPlayer)
 

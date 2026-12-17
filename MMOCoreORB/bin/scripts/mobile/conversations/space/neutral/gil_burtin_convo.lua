@@ -86,14 +86,14 @@ yes__ = ConvoScreen:new {
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_169df3bb", "never_mind"}, -- Never mind.
-		{"@conversation/privateer_broker:s_f6dbaaf2", "ive_come_to_join"}, -- I've come to join the Pilots Guild.
+		{"I heard you can help me find work as a pilot.", "ive_come_to_join"},
 	}
 }
 gil_burtin_convo_template:addScreen(yes__);
 
 ive_come_to_join = ConvoScreen:new {
 	id = "ive_come_to_join",
-	leftDialog = "@conversation/privateer_broker:s_2d7a0d3", -- Indeed? Well, shame about that. We've had some trouble you see...
+	customDialogText = "That depends on who's asking. The Guild's been in a bit of trouble with the Emperor.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_562906b3", "what_trouble"}, -- What trouble?
@@ -118,8 +118,7 @@ what_is_the = ConvoScreen:new {
 	leftDialog = "@conversation/privateer_broker:s_d3a7e09", -- Oh, handy book, that. Explained all an aspiring pilot needs to know about piloting privately-owned starships. Travel routes, where to go to get private contracts, how to get certified by the necessary authorities to engage in commerce... you know, all that sort of stuff.
 	stopConversation = "false",
 	options = {
-		{"@conversation/privateer_broker:s_ce87b83e", "what_is_the"}, -- What is 'The Basics of Space Flight'?
-		{"@conversation/privateer_broker:s_f90d3de4", "why_dont_you_1"}, -- Why don't you get permission to distribute it then?
+		{"@conversation/privateer_broker:s_f90d3de4", "why_dont_you"}, -- Why don't you get permission to distribute it then?
 		{"@conversation/privateer_broker:s_61657d0f", "i_see"}, -- I see.
 	}
 }
@@ -130,8 +129,7 @@ why_dont_you_1 = ConvoScreen:new {
 	leftDialog = "@conversation/privateer_broker:s_bad24bb9", -- On a case-by-case basis? Impossible! Do you have any idea how many pilots there are in the galaxy? Thousands! Hundreds of thousands! Millions!
 	stopConversation = "false",
 	options = {
-		{"@conversation/privateer_broker:s_ce87b83e", "what_is_the_6"}, -- What is 'The Basics of Space Flight'?
-		{"@conversation/privateer_broker:s_f90d3de4", "why_dont_you_1"}, -- Why don't you get permission to distribute it then?
+		{"@conversation/privateer_broker:s_ce87b83e", "what_is_the"}, -- What is 'The Basics of Space Flight'?
 		{"@conversation/privateer_broker:s_61657d0f", "i_see"}, -- I see.
 	}
 }
@@ -150,7 +148,7 @@ gil_burtin_convo_template:addScreen(i_see);
 
 so_where_is = ConvoScreen:new {
 	id = "so_where_is",
-	leftDialog = "@conversation/privateer_broker:s_d1caa227", -- You mean you actually WANT to fly for the Empire? There's a war on, you know. It's very dangerous.
+	customDialogText = "The pirates out here are flying surplus fighters from the Clone Wars. You really want to chase them around in a TIE?",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_3269c6d", "not_really"}, -- Not really.
@@ -161,7 +159,7 @@ gil_burtin_convo_template:addScreen(so_where_is);
 
 not_really = ConvoScreen:new {
 	id = "not_really",
-	leftDialog = "@conversation/privateer_broker:s_e6455de", -- I don't blame you for not wanting to fly for the Empire. It's dangerous what with the Rebel Alliance and all. Do you have any idea what the kill ratio of X-wings to TIE Fighters is?
+	customDialogText = "Can't say I blame you. Do you know the life expectancy of a new Navy pilot on pirate patrol?",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_da0b2f54", "no_what_is"}, -- No, what is it?
@@ -175,7 +173,6 @@ no_what_is = ConvoScreen:new {
 	leftDialog = "@conversation/privateer_broker:s_80d6e310", -- Well... I don't actually know, but I bet it isn't very good.
 	stopConversation = "false",
 	options = {
-		{"@conversation/privateer_broker:s_da0b2f54", "no_what_is"}, -- No, what is it?
 		{"@conversation/privateer_broker:s_7f3a602f", "where_else_can"}, -- Where else can I learn to be a pilot?
 	}
 }
@@ -183,13 +180,13 @@ gil_burtin_convo_template:addScreen(no_what_is);
 
 where_else_can = ConvoScreen:new {
 	id = "where_else_can",
-	leftDialog = "@conversation/privateer_broker:s_4cc40305", -- Lots of places! Look, CorSec off on Corellia is a prime example. They're always looking for new recruits. And there's the RSF on Naboo, as well. Not to mention work you could get right here in the Outer Rim. Or even the Rebel Alliance, if you don't mind getting executed. What sort of piloting are you interested in?
+	customDialogText = "CorSec on Corellia and the RSF on Naboo are both hiring. There's plenty of work right here on Tatooine. I know a few pilots who fly under the Empire's nose, too. You didn't hear that from me.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_fd3512f0", "corsec"}, -- CorSec?
 		{"@conversation/privateer_broker:s_83c3a855", "rsf"}, -- RSF?
 		{"@conversation/privateer_broker:s_2c417dde", "tatooine"}, -- Tatooine?
-		{"@conversation/privateer_broker:s_6ea276b4", "rebel_alliance"}, -- Rebel Alliance?
+		{"Who flies under the Empire's nose?", "rebel_alliance"},
 	}
 }
 gil_burtin_convo_template:addScreen(where_else_can);
@@ -199,7 +196,7 @@ gil_burtin_convo_template:addScreen(where_else_can);
 
 corsec = ConvoScreen:new {
 	id = "corsec",
-	leftDialog = "@conversation/privateer_broker:s_8c645195", -- That's right. Corellian Security. Since Corellia is officially neutral in this whole Empire versus the Alliance business, they've got to provide for their own defense. Some of the best pilots in the galaxy come from Corellia, you know?
+	customDialogText = "That's right. Corellian Security. Think of all the freighters coming and going from those shipyards. Someone has to keep the pirates off them. Some of the best pilots in the galaxy got their start there.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_159911f5", "tell_me_more_corsec"}, -- Tell me more.
@@ -214,7 +211,7 @@ tell_me_more_corsec = ConvoScreen:new {
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_e4c89252", "thanks_bye"}, -- Thanks. Bye!
-		{"@conversation/privateer_broker:s_f51c795", "on_second_thought_37"}, -- On second thought... never mind.
+		{"@conversation/privateer_broker:s_f51c795", "im_not_interested_corsec"}, -- On second thought... never mind.
 	}
 }
 gil_burtin_convo_template:addScreen(tell_me_more_corsec);
@@ -227,7 +224,7 @@ im_not_interested_corsec = ConvoScreen:new {
 		{"@conversation/privateer_broker:s_fd3512f0", "corsec"}, -- CorSec?
 		{"@conversation/privateer_broker:s_83c3a855", "rsf"}, -- RSF?
 		{"@conversation/privateer_broker:s_2c417dde", "tatooine"}, -- Tatooine?
-		{"@conversation/privateer_broker:s_6ea276b4", "rebel_alliance"}, -- Rebel Alliance?
+		{"Who flies under the Empire's nose?", "rebel_alliance"},
 	}
 }
 gil_burtin_convo_template:addScreen(im_not_interested_corsec);
@@ -264,7 +261,7 @@ not_interested_rsf = ConvoScreen:new {
 		{"@conversation/privateer_broker:s_fd3512f0", "corsec"}, -- CorSec?
 		{"@conversation/privateer_broker:s_83c3a855", "rsf"}, -- RSF?
 		{"@conversation/privateer_broker:s_2c417dde", "tatooine"}, -- Tatooine?
-		{"@conversation/privateer_broker:s_6ea276b4", "rebel_alliance"}, -- Rebel Alliance?
+		{"Who flies under the Empire's nose?", "rebel_alliance"},
 	}
 }
 gil_burtin_convo_template:addScreen(not_interested_rsf);
@@ -301,31 +298,31 @@ not_interested_tatooine = ConvoScreen:new {
 		{"@conversation/privateer_broker:s_fd3512f0", "corsec"}, -- CorSec?
 		{"@conversation/privateer_broker:s_83c3a855", "rsf"}, -- RSF?
 		{"@conversation/privateer_broker:s_2c417dde", "tatooine"}, -- Tatooine?
-		{"@conversation/privateer_broker:s_6ea276b4", "rebel_alliance"}, -- Rebel Alliance?
+		{"Who flies under the Empire's nose?", "rebel_alliance"},
 	}
 }
 gil_burtin_convo_template:addScreen(not_interested_tatooine);
 
--- Rebel Alliance
+-- Resistance contact
 
 rebel_alliance = ConvoScreen:new {
 	id = "rebel_alliance",
-	leftDialog = "@conversation/privateer_broker:s_a5fd1ad3", -- Say, that's pretty dangerous. Going up against the Empire's huge fleet with nothing but whatever ragtag bunch you can get to oppose them? Still, I suppose the Empire DID destroy Alderaan...
+	customDialogText = "People who'll get a shipment through when the Navy says it stays on the ground. Sometimes it's food. Sometimes it's medicine. Either way, the penalty's the same. Still interested?",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_159911f5", "tell_me_more_rebel"}, -- Tell me more.
-		{"@conversation/privateer_broker:s_e3ec2640", "not_interested_rebel"}, -- I'm not interested.
+		{"@conversation/privateer_broker:s_e3ec2640", "where_else_can"}, -- I'm not interested.
 	}
 }
 gil_burtin_convo_template:addScreen(rebel_alliance);
 
 tell_me_more_rebel = ConvoScreen:new {
 	id = "tell_me_more_rebel",
-	leftDialog = "@conversation/privateer_broker:s_fdea49b9", -- Ok, but you didn't hear this from me... Meet this fellow in the park in front of the Tyrena Starport. He can tell you where to go from there.
+	customDialogText = "Look for J'pai Brek in the park across from the starport in Tyrena, on Corellia. Say you heard the break in the Navy transmission. I'll mark the park on your datapad.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/privateer_broker:s_e4c89252", "thanks_bye"}, -- Thanks. Bye!
-		{"@conversation/privateer_broker:s_f51c795", "not_interested_tatooine"}, -- On second thought... never mind.
+		{"@conversation/privateer_broker:s_f51c795", "where_else_can"}, -- On second thought... never mind.
 	}
 }
 gil_burtin_convo_template:addScreen(tell_me_more_rebel);

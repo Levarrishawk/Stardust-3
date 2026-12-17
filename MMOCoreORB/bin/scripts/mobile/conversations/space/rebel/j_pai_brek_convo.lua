@@ -45,7 +45,7 @@ yes_imp = ConvoScreen:new {
 	leftDialog = "@conversation/rebel_broker:s_ef21d878", -- And what would that be?
 	stopConversation = "false",
 	options = {
-		{"@conversation/rebel_broker:s_c2a4c0b1", "are_you_recruiting"}, -- Are you recruiting pilots for the Rebel Alliance?
+		{"Are you recruiting pilots to run Imperial blockades?", "are_you_recruiting"},
 		{"@conversation/rebel_broker:s_169df3bb", "nice_meeting"}, -- Never mind.
 	}
 }
@@ -105,14 +105,14 @@ become_pilot = ConvoScreen:new {
 	leftDialog = "@conversation/rebel_broker:s_1adbb986", -- I see. Well, that does sound very exciting. But what makes you think I can help you with that?
 	stopConversation = "false",
 	options = {
-		{"@conversation/rebel_broker:s_c0dd7feb", "rebel_transmission"}, -- I received a transmission from the Rebel Alliance
+		{"I heard the break in the Navy transmission.", "rebel_transmission"},
 	}
 }
 j_pai_brek_convo_template:addScreen(become_pilot);
 
 rebel_transmission = ConvoScreen:new {
 	id = "rebel_transmission",
-	leftDialog = "@conversation/rebel_broker:s_3bde39e1", -- In that case, yes, I can direct you to a unit in need of volunteers. Do you have a preference for duty anywhere in particular?
+	customDialogText = "Keep your voice down. I know a few people who could use a pilot. They each run their own operation. Where would you like to fly?",
 	stopConversation = "false",
 	options = {
 		{"@conversation/rebel_broker:s_63cd6ccb", "naboo_rebel"}, -- Naboo.
@@ -124,7 +124,7 @@ j_pai_brek_convo_template:addScreen(rebel_transmission);
 
 no_interest_naboo = ConvoScreen:new {
 	id = "no_interest_naboo",
-	leftDialog = "@conversation/rebel_broker:s_84d6bcaa", -- I don't blame you. The Empire has been absolutely ruthless in its war against the Alliance. What about Corellia or Tatooine?
+	customDialogText = "I don't blame you. The Navy watches every ship coming out of Moenia. What about Corellia or Tatooine?",
 	stopConversation = "false",
 	options = {
 		{"@conversation/rebel_broker:s_63cd6ccb", "naboo_rebel"}, -- Naboo.
@@ -162,7 +162,7 @@ j_pai_brek_convo_template:addScreen(no_interest_tatooine);
 
 naboo_rebel = ConvoScreen:new {
 	id = "naboo_rebel",
-	leftDialog = "@conversation/rebel_broker:s_3714bdfe", -- Now that's quite a dangerous assignment! We have managed to install an Alliance Trainer droid in the city of Moenia. The Empire is quite strong in the Naboo system, but Moenia belongs to Borvo the Hutt... and he's indifferent to the Rebellion - so long as we stay out of his way.
+	customDialogText = "Naboo's a dangerous place to learn. A few pilots in Moenia have a droid that can train you. Borvo the Hutt looks the other way as long as they stay out of his business.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/rebel_broker:s_159911f5", "vortex_location"}, -- Tell me more.
@@ -175,7 +175,7 @@ j_pai_brek_convo_template:addScreen(naboo_rebel);
 
 corellia_rebel = ConvoScreen:new {
 	id = "corellia_rebel",
-	leftDialog = "@conversation/rebel_broker:s_98a75031", -- Corellia's official stance is to remain neutral in the war against the Empire, but that has made it a useful place for us to marshal our forces.
+	customDialogText = "There's so much traffic around the Corellian shipyards that a good pilot can slip past a patrol in plain sight. I can put you in touch with someone right here in Tyrena.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/rebel_broker:s_159911f5", "arkon_location"}, -- Tell me more.
@@ -205,10 +205,10 @@ j_pai_brek_convo_template:addScreen(tatooine_rebel);
 
 hello_rebel_pilot = ConvoScreen:new {
 	id = "hello_rebel_pilot",
-	leftDialog = "@conversation/rebel_broker:s_b8e72ced", -- Hello, friend. It's always good to see that another skilled pilot has joined the ranks of the Alliance. What can I do for you?
+	customDialogText = "Good to see you, pilot. What can I do for you?",
 	stopConversation = "false",
 	options = {
-		{"@conversation/rebel_broker:s_fc2710b9", "request_retire"}, -- I would like to retire as a Rebel Pilot.
+		{"I'd like to retire as a pilot.", "request_retire"},
 		{"@conversation/rebel_broker:s_3fd213c", "nothing_really"}, -- Nothing, really.
 	}
 }
@@ -216,7 +216,7 @@ j_pai_brek_convo_template:addScreen(hello_rebel_pilot);
 
 request_retire = ConvoScreen:new {
 	id = "request_retire",
-	leftDialog = "@conversation/rebel_broker:s_b42be0ca", -- Wow, that's quite a bombshell. Are you sure? If you retire, you will lose all of your pilot skills and your mission logs will be erased. If you join up with the Alliance again, you will start out as a new recruit.
+	customDialogText = "Are you sure? If you retire, you will lose all of your pilot skills and your mission logs will be erased. If you fly with us again, you'll have to start from the beginning.",
 	stopConversation = "false",
 	options = {
 		{"@conversation/rebel_broker:s_658b5a75", "want_retirement"}, -- Yes, I want to retire.

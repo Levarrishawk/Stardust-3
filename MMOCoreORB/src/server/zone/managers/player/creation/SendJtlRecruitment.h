@@ -10,12 +10,17 @@
 
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/chat/ChatManager.h"
+#include "PlayerCreationManager.h"
 
 class SendJtlRecruitment : public Task {
 	ManagedWeakReference<CreatureObject*> weakPlayer;
+	CharacterCreationMail freelanceMail;
+	CharacterCreationMail resistanceMail;
+	CharacterCreationMail imperialMail;
 
 public:
-	SendJtlRecruitment(CreatureObject* player){
+	SendJtlRecruitment(CreatureObject* player, const CharacterCreationMail& freelance, const CharacterCreationMail& resistance, const CharacterCreationMail& imperial)
+			: freelanceMail(freelance), resistanceMail(resistance), imperialMail(imperial) {
 		weakPlayer = player;
 
 		setCustomTaskQueue("slowQueue");
@@ -41,40 +46,30 @@ public:
 		}
 
 		const auto playerName = player->getFirstName();
+		StringIdChatParameterVector stringIdParameters;
 
-		// Neutral Mail
-		ManagedReference<WaypointObject*> neutralWaypoint = zoneServer->createObject(0xc456e788, 0).castTo<WaypointObject*>();
+		if (freelanceMail.isComplete()) {
+			WaypointChatParameterVector waypoints;
+			WaypointChatParameter bestine;
+			bestine.set("@space/space_interaction:neutral_wp_name", -1174, 0, -3647, STRING_HASHCODE("tatooine"));
+			waypoints.add(bestine);
 
-		if (neutralWaypoint != nullptr) {
-			Locker waypointLocker(neutralWaypoint);
-
-			neutralWaypoint->setPlanetCRC(STRING_HASHCODE("tatooine"));
-			neutralWaypoint->setPosition(-1174, 0, -3647);
-
-			neutralWaypoint->setCustomObjectName("@space/space_interaction:neutral_wp_name", false);
-
-			StringIdChatParameter emailBody("space/space_interaction", "email_body_2");
-
-			chatManager->sendMail("@space/space_interaction:email_sender_2", "@space/space_interaction:email_subject_2", emailBody, playerName, neutralWaypoint);
+			chatManager->sendMail(freelanceMail.sender, freelanceMail.subject, freelanceMail.body, playerName, &stringIdParameters, &waypoints);
 		}
 
-		// Rebel Mail
-		ManagedReference<WaypointObject*> rebelWaypoint = zoneServer->createObject(0xc456e788, 0).castTo<WaypointObject*>();
+		if (resistanceMail.isComplete()) {
+			WaypointChatParameterVector waypoints;
+			WaypointChatParameter tyrena;
+			tyrena.set("Tyrena - Starport Park", -5072, 0, -2343, STRING_HASHCODE("corellia"));
+			waypoints.add(tyrena);
 
-		if (rebelWaypoint != nullptr) {
-			Locker waypointLocker(rebelWaypoint);
-
-			rebelWaypoint->setPlanetCRC(STRING_HASHCODE("corellia"));
-			rebelWaypoint->setPosition(-5072, 0, -2343);
-
-			rebelWaypoint->setCustomObjectName("@space/space_interaction:rebel_wp_name", false);
-
-			StringIdChatParameter emailBody("space/space_interaction", "email_body_3");
-
-			chatManager->sendMail("@space/space_interaction:email_sender_3", "@space/space_interaction:email_subject_3", emailBody, playerName, rebelWaypoint);
+			chatManager->sendMail(resistanceMail.sender, resistanceMail.subject, resistanceMail.body, playerName, &stringIdParameters, &waypoints);
 		}
 
-		// Imperial Mail
+		if (!imperialMail.isComplete()) {
+			return;
+		}
+
 		WaypointChatParameterVector impWaypoints;
 
 		// Landau
@@ -95,11 +90,7 @@ public:
 
 		impWaypoints.add(impWaypoint3);
 
-		UnicodeString subject("@space/space_interaction:email_subject_1");
-		UnicodeString emailBody("@space/space_interaction:email_body_1");
-		StringIdChatParameterVector sellerBodyVector;
-
-		chatManager->sendMail("@space/space_interaction:email_sender_1", subject, emailBody, playerName, &sellerBodyVector, &impWaypoints);
+		chatManager->sendMail(imperialMail.sender, imperialMail.subject, imperialMail.body, playerName, &stringIdParameters, &impWaypoints);
 	}
 };
 

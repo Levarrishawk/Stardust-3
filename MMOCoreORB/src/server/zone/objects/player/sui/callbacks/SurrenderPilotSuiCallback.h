@@ -33,7 +33,7 @@ public:
 		Locker locker(waypoint, player);
 
 		if (faction == Factions::FACTIONREBEL) {
-			waypoint->setCustomObjectName("@npc_spawner_n:j_pai_brek", false);
+			waypoint->setCustomObjectName("Tyrena - Starport Park", false);
 
 			waypoint->setPlanetCRC(STRING_HASHCODE("corellia"));
 

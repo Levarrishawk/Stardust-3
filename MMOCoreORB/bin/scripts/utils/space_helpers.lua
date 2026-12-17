@@ -709,7 +709,7 @@ function SpaceHelpers:addRebelPilotWaypoint(pPlayer)
 		return
 	end
 
-	PlayerObject(pGhost):addWaypoint("corellia", "@npc_spawner_n:j_pai_brek", "@npc_spawner_n:j_pai_brek", -5072, 0, -2343, WAYPOINT_BLUE, true, true, 0)
+	PlayerObject(pGhost):addWaypoint("corellia", "Tyrena - Starport Park", "Meet J'pai Brek across from the starport.", -5072, 0, -2343, WAYPOINT_BLUE, true, true, 0)
 end
 
 -- @param pPlayer pointer adds waypoint to the Rebel Vortex Squad Tier1 Trainer

@@ -537,7 +537,7 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 		uint32 faction = Factions::FACTIONNEUTRAL;
 
 		if (skillName.contains("rebel")) {
-			pilotBox->setPromptText("@space/space_interaction:retire_rebel_warning"); // "You cannot manually surrender pilot skills.If you wish to retire from the Rebel Navy, you should speak to the recruiter for the Rebel Alliance on Corellia. If you need a waypoint to the location of your local recruiter, please press the Get Waypoint button below."
+			pilotBox->setPromptText("You cannot manually surrender pilot skills.\n\nTo retire, speak with J'pai Brek in the park across from the starport in Tyrena, Corellia. Select Get Waypoint to mark the park on your datapad.");
 			faction = Factions::FACTIONREBEL;
 
 		} else if (skillName.contains("imperial")) {

@@ -1,5 +1,5 @@
 j_pai_brek = Creature:new {
-	objectName = "@npc_spawner_n:j_pai_brek",
+	customName = "J'pai Brek",
 	socialGroup = "rebel",
 	faction = "rebel",
 	mobType = MOB_NPC,
