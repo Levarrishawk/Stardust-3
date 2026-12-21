@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "mode": "disabled",
+  "mode": "enforced",
   "combat_clear_ms": 60000,
   "switching_cooldown_ms": 900000,
   "initial_selection": "explicit",

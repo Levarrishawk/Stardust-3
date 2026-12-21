@@ -189,7 +189,7 @@ Wire::State SkillManager::professionSnapshot(CreatureObject* actor, const Profes
     result.policy = professionPolicyDigest; result.catalog = professionCatalogDigest;
     result.actor = actor->getObjectID(); result.clientNonce = session.nonce; result.session = session.token;
     result.request = request; result.outcome = outcome; result.reason = reason;
-    result.mode = isProfessionActivationEnforced() ? Wire::Enforced : professionActivationMode ? Wire::Observe : Wire::Disabled;
+    result.mode = professionActivationMode;
     Time now; result.serverNow = now.getMiliTime(); result.combatClearMs = 60000; result.switchingCooldownMs = 900000;
     auto ghost = actor->getPlayerObject();
     ProfessionActivation::State saved;

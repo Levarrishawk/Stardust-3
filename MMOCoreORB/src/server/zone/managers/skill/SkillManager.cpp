@@ -49,7 +49,6 @@ SkillManager::SkillManager()
 
 	apprenticeshipEnabled = false;
 	professionCatalogReady = false;
-	professionActivationMode = 0;
 }
 
 SkillManager::~SkillManager() {
@@ -821,7 +820,8 @@ void SkillManager::awardDraftSchematics(Skill* skill, PlayerObject* ghost, bool 
 
 void SkillManager::loadProfessionActivation() {
 	professionCatalogReady = false;
-	professionActivationMode = 0;
+	professionDigestsReady = false;
+	professionActivationMode = StardustProfessionActivation::Disabled;
 	try {
 		std::ifstream policyFile("conf/profession_activation_policy.json");
 		std::ifstream settingsFile("conf/profession_activation_settings.json");
@@ -836,8 +836,8 @@ void SkillManager::loadProfessionActivation() {
 			settings.at("initial_selection").get<std::string>() != "explicit" || settings.at("new_novice").get<std::string>() != "inactive")
 			throw std::runtime_error("Unsupported profession activation policy/settings");
 		std::string mode = settings.at("mode").get<std::string>();
-		if (mode != "disabled" && mode != "observe")
-			throw std::runtime_error("Profession activation enforcement is unavailable before cleanup, protocol, UI and integrated qualification");
+		if (mode != "disabled" && mode != "observe" && mode != "enforced")
+			throw std::runtime_error("Invalid profession activation mode. Expected disabled, observe or enforced.");
 		ProfessionActivation::Policy policy;
 		const char* stableRoots[] = { "combat_carbine", "combat_pistol", "combat_rifleman", "combat_1hsword",
 			"combat_2hsword", "combat_polearm", "combat_unarmed", "combat_bountyhunter", "combat_commando",
@@ -877,14 +877,24 @@ void SkillManager::loadProfessionActivation() {
 		std::string reason;
 		if (!professionCatalog.reset(rows, policy, reason)) throw std::runtime_error(reason);
 		professionCatalogReady = true;
-		professionActivationMode = mode == "observe" ? 1 : 0;
+		loadProfessionProtocolIdentity();
 		if (!professionCatalog.complete())
 			warning("Profession catalog is older/incomplete; align the local TRE list before enforcement");
-		info("Profession activation P2 authorization/combat tracking loaded; runtime enforcement is unavailable");
+
+		if (mode == "enforced") {
+			if (!professionDigestsReady) {
+				error("Profession activation remains disabled because the policy or skill catalog identity is unavailable");
+				return;
+			}
+			professionActivationMode = StardustProfessionActivation::Enforced;
+		} else if (mode == "observe") {
+			professionActivationMode = StardustProfessionActivation::Observe;
+		}
+
+		info(true) << "Profession activation mode is " << mode.c_str();
 	} catch (std::exception const& exception) {
-		error() << "Profession activation projection unavailable: " << exception.what();
+		error() << "Profession activation remains disabled: " << exception.what();
 	}
-    loadProfessionProtocolIdentity();
 }
 
 void SkillManager::collectLearnedAbilities(CreatureObject* creature, ProfessionActivation::Names& result) const {
@@ -1203,7 +1213,7 @@ bool SkillManager::rebuildProfessionContributions(CreatureObject* creature, bool
 	Vector<ManagedReference<DraftSchematic*>> schematics;
 	SchematicMap::instance()->collectProfessionSchematics(groups, schematics);
 	ghost->replaceProfessionSchematics(schematics, notifyClient);
-	if (professionActivationMode == 1) {
+	if (professionActivationMode == StardustProfessionActivation::Observe) {
 		ProfessionActivation::Projection preview;
 		if (!buildProfessionProjection(creature, preview, true, reason))
 			debug() << "Profession shadow projection requires preparation: " << reason.c_str();

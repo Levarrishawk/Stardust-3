@@ -65,7 +65,7 @@ class SkillManager : public Singleton<SkillManager>, public Logger, public Objec
 	bool apprenticeshipEnabled;
 	ProfessionActivation::Catalog professionCatalog;
 	bool professionCatalogReady;
-	int professionActivationMode;
+	StardustProfessionActivation::Mode professionActivationMode = StardustProfessionActivation::Disabled;
     StardustProfessionActivation::Digest professionPolicyDigest, professionCatalogDigest;
     bool professionDigestsReady = false;
     mutable Mutex professionRecoveryMutex;
@@ -93,7 +93,9 @@ public:
 	void loadSkill(LuaObject* skill);
 	void loadXpLimits();
 	void loadProfessionActivation();
-	bool isProfessionActivationEnforced() const { return false; } // P1-P4 keep enforcement off until cleanup, protocol, UI and qualification are ready.
+	bool isProfessionActivationEnforced() const {
+		return professionActivationMode == StardustProfessionActivation::Enforced && professionDigestsReady;
+	}
 	bool buildProfessionProjection(CreatureObject* creature, ProfessionActivation::Projection& result, bool preview, std::string& error, const String* proposed = nullptr) const;
 	bool collectProfessionModifiers(CreatureObject* creature, VectorMap<String, int>& result) const;
 	bool rebuildProfessionContributions(CreatureObject* creature, bool notifyClient = true, bool completingSwitch = false);
