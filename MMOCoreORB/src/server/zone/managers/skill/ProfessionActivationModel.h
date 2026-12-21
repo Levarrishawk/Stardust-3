@@ -86,7 +86,8 @@ inline std::string encodeState(State const &state) {
     }
     return text;
 }
-inline bool decodeState(std::string const &text, State &result) {
+namespace detail {
+inline bool readStateRecord(std::string const &text, State &result, bool prepareLoadout) {
     if (text.size() != 292 || text.compare(0, 4, "PA1:") != 0) return false;
     uint64_t values[21] = {};
     size_t position = 4;
@@ -108,9 +109,35 @@ inline bool decodeState(std::string const &text, State &result) {
     candidate.flags = static_cast<uint16_t>(values[2]); candidate.selected = static_cast<uint16_t>(values[3]);
     candidate.revision = values[4]; candidate.nextSwitchAt = values[5]; candidate.lastCombatAt = values[6];
     for (unsigned i = 0; i < RestrictedCount; ++i) candidate.generations[i] = values[i + 7];
+    if (prepareLoadout) {
+        // Only a legacy overlap or excess known slots can require a new choice.
+        // Validate every other field, including the original flags, before changing it.
+        if (candidate.selected & 0xc000) return false;
+        if (!validSelection(candidate.selected)) {
+            if (!(candidate.flags & Initialized)) return false;
+            candidate.selected = 0;
+        } else if (!(candidate.flags & LegacyGrantReview)) {
+            return false;
+        }
+        if (!candidate.valid() || candidate.revision >= UINT64_MAX - 1) return false;
+        candidate.selected = 0;
+        candidate.flags &= ~(Initialized | LegacyGrantReview);
+        ++candidate.revision;
+    }
     if (!candidate.valid()) return false;
     result = candidate;
     return true;
+}
+}
+
+inline bool decodeState(std::string const &text, State &result) {
+    return detail::readStateRecord(text, result, false);
+}
+
+// For an enforced login without a switch journal. A normal Apply retires the
+// unselected generations and starts the cooldown only after the player chooses.
+inline bool prepareLoginLoadout(std::string const &text, State &result) {
+    return detail::readStateRecord(text, result, true);
 }
 
 inline State migrateLegacyAbilities(Names const &known, Names const &learned, Names &independent) {

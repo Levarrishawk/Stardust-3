@@ -19,6 +19,7 @@
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/player/sessions/ImageDesignSession.h"
+#include "server/zone/managers/skill/SkillManager.h"
 #include "server/zone/managers/skill/SkillModManager.h"
 #include "server/chat/ChatManager.h"
 #include "server/zone/objects/player/events/DisconnectClientEvent.h"
@@ -161,6 +162,12 @@ public:
 
 			return;
 		}
+
+		// Reconnects can reuse an in-memory character without a database load.
+		// Reconcile cached commands and skill modifiers before owner baselines.
+		auto skillManager = SkillManager::instance();
+		if (skillManager->isProfessionActivationEnforced())
+			skillManager->rebuildProfessionContributions(player, false);
 
 		// Set player as teleporing and reset their movement count and timestamp
 		ghost->setTeleporting(true);

@@ -82,6 +82,32 @@ void stateTests() {
     bad = State(); bad.revision = 0; check(!bad.valid(), "zero revision");
     bad = State(); bad.generations[13] = 0; check(!bad.valid(), "zero generation");
     bad = State(); bad.selected = 1; check(!bad.valid(), "uninitialized selection");
+    State legacy, reset;
+    legacy.flags = LegacyGrantReview;
+    legacy.nextSwitchAt = 75000;
+    legacy.lastCombatAt = 9000;
+    legacy.generations[2] = 7;
+    check(prepareLoginLoadout(encodeState(legacy), reset) && !reset.selected && !reset.flags &&
+        reset.revision == 2 && reset.generations[2] == 7 && reset.nextSwitchAt == 75000 &&
+        reset.lastCombatAt == 9000, "login requires a choice without changing timers or generations");
+    check(!prepareLoginLoadout(encodeState(reset), reset) && reset.revision == 2, "relogin does not repeat recovery");
+    check(!reset.select(1, 1, 74999, 900000) && !reset.select(8, 7, 75000, 900000) &&
+        reset.select(3, 7, 75000, 900000) && reset.generations[2] == 8 && reset.nextSwitchAt == 975000,
+        "recovery keeps cooldown, ownership, and first-selection cleanup");
+    check(!prepareLoginLoadout(encodeState(reset), reset) && reset.selected == 3, "valid saved loadout retained");
+    legacy.flags = Initialized;
+    std::string original = encodeState(legacy);
+    check(!prepareLoginLoadout(original, reset), "confirmed empty loadout retained");
+    std::string excess = original;
+    excess.replace(16, 4, "0f00");
+    check(!decodeState(excess, reset) && prepareLoginLoadout(excess, reset) && !reset.flags && !reset.selected &&
+        reset.revision == 2 && reset.nextSwitchAt == 75000 && reset.generations[2] == 7, "only login can recover excess slots");
+    check(!prepareLoginLoadout(excess.substr(0, 291), reset) &&
+        !prepareLoginLoadout(std::string(excess).replace(16, 4, "0fc0"), reset) &&
+        !prepareLoginLoadout(std::string(excess).replace(12, 4, "0500"), reset) &&
+        !prepareLoginLoadout(std::string(excess).replace(20, 16, "ffffffffffffffff"), reset) &&
+        !prepareLoginLoadout(std::string(excess).replace(68, 16, "0000000000000000"), reset) &&
+        reset.revision == 2, "unknown slots, corruption and exhausted revisions stay blocked");
     for (unsigned mask = 0; mask < 65536; ++mask) {
         unsigned bits = 0; for (unsigned v = mask; v; v >>= 1) bits += v & 1;
         check(validSelection(static_cast<uint16_t>(mask)) == (!(mask & 0xc000) && bits <= 3), "all selection bit masks");

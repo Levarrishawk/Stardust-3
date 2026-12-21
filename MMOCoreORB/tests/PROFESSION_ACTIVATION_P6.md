@@ -114,3 +114,15 @@ These results do not include the new Engine3 serialization gtest, an actual copi
 Production enforcement must remain off. Passing model fixtures does not authorize a live enforcement change. Enforced-path qualification needs an isolated test harness/build and test population reviewed before any such test; this local work does not change the gate to conduct those checks. Verify the Jedi exemption through fixtures first; no live Jedi death test is authorized here.
 
 No server deployment, live DB access, game launch, asset packaging, commit, push or remote change is performed. Full P6 and P7 remain open until the above evidence exists.
+
+## Enforced login loadout (follow-up to the original P6 rehearsal)
+
+For the enforced test build, start Core3 normally. The temporary `CORE3_TEST_LEGACY_SKILL_OVERLAPS` option has been removed. The offline migration tool still reports ambiguous records for review.
+
+1. Log in with an older character who has learned at least four restricted Novice boxes and has unresolved legacy ability overlaps. Look for `Profession loadout selection required for creature` on the first repair. The matching client opens Active Professions when eligible. Restricted professions have no active slots until the player confirms. Recorded independent grants and unrestricted sources remain effective.
+2. Choose Carbineer, Bounty Hunter and Doctor. Verify a fourth choice fails. Clear Choices and reconnect before applying. The prompt should return with no automatic selection or new cooldown.
+3. Confirm the three choices. Check the commands, modifiers and retained learned boxes, then reconnect and restart. The confirmed loadout must stay in place and the original 15-minute cooldown must continue. On a separate character, confirm an empty loadout and verify it stays empty without another prompt.
+4. Test excess slots using isolated fixtures. An otherwise valid record with four known slots and no journal must require a fresh choice while preserving its deadlines. A verified journal controls recovery. Never reset a conflicting or unreadable journal, unknown policy, unknown slot bit or corrupt record.
+5. Check an in-memory reconnect with stale command or modifier caches. Core3 rebuilds them before owner baselines. A valid saved loadout stays in place. A player in combat or waiting for the 60-second clear interval can still use the HUD while the prompt is deferred.
+
+An unrecorded duplicate grant follows the learned skill sources. This procedure does not classify legacy effects, change the verified Doctor pharmaceutical exception, or qualify a production rollout.

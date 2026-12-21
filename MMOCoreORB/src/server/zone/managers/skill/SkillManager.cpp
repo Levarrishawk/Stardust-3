@@ -15,7 +15,6 @@
 #include "ProfessionSwitchJournal.h"
 #include <fstream>
 #include <algorithm>
-#include <cstdlib>
 #include <stdexcept>
 #include "engine/util/json_utils.h"
 #include "server/zone/objects/creature/variables/SkillModList.h"
@@ -820,7 +819,6 @@ void SkillManager::awardDraftSchematics(Skill* skill, PlayerObject* ghost, bool 
 
 
 void SkillManager::loadProfessionActivation() {
-	testLegacySkillOverlaps = false;
 	professionCatalogReady = false;
 	professionDigestsReady = false;
 	professionActivationMode = StardustProfessionActivation::Disabled;
@@ -889,10 +887,6 @@ void SkillManager::loadProfessionActivation() {
 				return;
 			}
 			professionActivationMode = StardustProfessionActivation::Enforced;
-			const char* testOverlaps = std::getenv("CORE3_TEST_LEGACY_SKILL_OVERLAPS");
-			testLegacySkillOverlaps = testOverlaps != nullptr && std::string(testOverlaps) == "1";
-			if (testLegacySkillOverlaps)
-				warning("Test server migration enabled. Unmarked legacy overlaps will follow learned skills before first selection.");
 		} else if (mode == "observe") {
 			professionActivationMode = StardustProfessionActivation::Observe;
 		}
@@ -1159,42 +1153,34 @@ bool SkillManager::collectProfessionModifiers(CreatureObject* creature, VectorMa
 	return true;
 }
 
-// Called only from a failed enforced rebuild with the creature locked. Queries
-// and previews must never migrate a character or change a journal decision.
-bool SkillManager::tryResolveInitialSkillOverlaps(CreatureObject* actor, PlayerObject* ghost, ProfessionActivation::Projection& projection, std::string& reason) const {
+// The actor is locked. No query, preview or recovery of an existing decision
+// may choose a loadout or discard a pending switch.
+bool SkillManager::tryPrepareLoginLoadout(CreatureObject* actor, PlayerObject* ghost, ProfessionActivation::Projection& projection, std::string& reason) const {
 	Locker ghostLock(ghost);
+	if (ghost->getParentID() != actor->getObjectID() || ghost->_isMarkedForDeletion())
+		return false;
+
 	ProfessionActivation::State state;
-	if (!ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state))
-		return false;
-
-	if (!(state.flags & ProfessionActivation::LegacyGrantReview))
-		return false;
-
-	reason = "Legacy ability grants require review";
-	if (!testLegacySkillOverlaps || (state.flags & ProfessionActivation::Initialized) ||
-		state.revision == UINT64_MAX || ghost->getParentID() != actor->getObjectID() || ghost->_isMarkedForDeletion())
+	if (!ProfessionActivation::prepareLoginLoadout(ghost->getProfessionActivationState().toCharArray(), state))
 		return false;
 
 	ProfessionTransactions::Journal journal;
 	if (ProfessionSwitchJournal::instance().read(actor->getObjectID(), ghost->getObjectID(), journal) != ProfessionSwitchJournal::Missing) {
-		reason = "Legacy review requires a verified absence of a switch journal";
+		reason = "Cannot prepare a new loadout while switch authority is unresolved";
 		return false;
 	}
 
-	// Only unmarked overlaps follow the skill. Recorded independent grants and
-	// explicit revocations are already accounted for by the normal projection.
-	state.flags &= ~ProfessionActivation::LegacyGrantReview;
-	++state.revision;
+	// Project unrestricted skills and recorded independent grants only. Learned
+	// boxes remain intact. The first Apply performs the normal cleanup and commit.
 	String candidate(ProfessionActivation::encodeState(state).c_str());
 	if (!buildProfessionProjection(actor, projection, true, reason, &candidate))
 		return false;
-
 	if (!ghost->storeProfessionActivationState(candidate)) {
-		reason = "Could not save the initial legacy ability review";
+		reason = "Could not persist the required profession selection";
 		return false;
 	}
 
-	info(true) << "Resolved test-server legacy skill overlaps for creature " << actor->getObjectID();
+	info(true) << "Profession loadout selection required for creature " << actor->getObjectID();
 	return true;
 }
 
@@ -1203,13 +1189,14 @@ bool SkillManager::rebuildProfessionContributions(CreatureObject* creature, bool
 	Locker ownerLock(creature);
 	auto ghost = creature->getPlayerObject();
 	if (ghost == nullptr) return false;
-	if (!ghost->initializeProfessionActivationState())
+	const bool validRecord = ghost->initializeProfessionActivationState();
+	if (!validRecord && !isProfessionActivationEnforced())
 		warning("Invalid saved profession state retained for review; legacy mode remains available");
 	ProfessionActivation::Projection projection;
 	std::string reason;
 	bool projected = buildProfessionProjection(creature, projection, completingSwitch && isProfessionActivationEnforced(), reason);
 	if (!projected && isProfessionActivationEnforced() && !completingSwitch)
-		projected = tryResolveInitialSkillOverlaps(creature, ghost, projection, reason);
+		projected = tryPrepareLoginLoadout(creature, ghost, projection, reason);
 
 	if (!projected) {
 		if (isProfessionActivationEnforced()) {

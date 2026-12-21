@@ -1302,7 +1302,14 @@ bool PlayerObjectImplementation::storeProfessionActivationState(const String& en
     if (status == ProfessionSwitchJournal::Failed || status == ProfessionSwitchJournal::Uncertain) return false;
     ProfessionActivation::State current;
     String authoritative = ProfessionSwitchJournal::instance().authority(getParentID(), asPlayerObject()->getObjectID(), professionActivationState);
-    if (!ProfessionActivation::decodeState(authoritative.toCharArray(), current) || state.revision < current.revision) return false;
+    if (!ProfessionActivation::decodeState(authoritative.toCharArray(), current)) {
+        // A malformed record normally cannot be overwritten. An excess slot mask
+        // permits only its exact, validated reset to an unconfirmed selection.
+        if (status != ProfessionSwitchJournal::Missing || !SkillManager::instance()->isProfessionActivationEnforced() ||
+            !ProfessionActivation::prepareLoginLoadout(authoritative.toCharArray(), current) ||
+            ProfessionActivation::encodeState(current) != encoded.toCharArray()) return false;
+    }
+    if (state.revision < current.revision) return false;
     if (status == ProfessionSwitchJournal::Ready &&
         (!ProfessionTransactions::sameAuthority(state, journal.after) || state.revision < journal.after.revision ||
          (journal.phase == ProfessionTransactions::Pending && state.revision != journal.after.revision))) return false;

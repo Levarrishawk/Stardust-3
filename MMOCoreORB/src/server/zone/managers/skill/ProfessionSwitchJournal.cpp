@@ -98,7 +98,16 @@ String ProfessionSwitchJournal::authority(uint64 actor, uint64 ghost, const Stri
     if (status == Failed) return "PA1:INVALID";
     ProfessionActivation::State saved, authoritative;
     if (mirror.isEmpty()) saved = journal.before;
-    else if (!ProfessionActivation::decodeState(mirror.toCharArray(), saved)) return "PA1:INVALID";
+    else if (!ProfessionActivation::decodeState(mirror.toCharArray(), saved)) {
+        // An older mirror with excess slots cannot supersede a durable decision.
+        // Use the journal itself, never a new selection or a fabricated deadline.
+        if (status != Ready || !ProfessionActivation::prepareLoginLoadout(mirror.toCharArray(), saved) ||
+            saved.revision - 1 > journal.after.revision || saved.nextSwitchAt > journal.after.nextSwitchAt ||
+            saved.lastCombatAt > journal.after.lastCombatAt) return "PA1:INVALID";
+        for (unsigned i = 0; i < ProfessionActivation::RestrictedCount; ++i)
+            if (saved.generations[i] > journal.after.generations[i]) return "PA1:INVALID";
+        saved = journal.after;
+    }
     if (!journal.reconcile(saved, authoritative)) return "PA1:INVALID";
     return ProfessionActivation::encodeState(authoritative).c_str();
 }
