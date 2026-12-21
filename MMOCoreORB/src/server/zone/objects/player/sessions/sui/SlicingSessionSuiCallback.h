@@ -7,6 +7,7 @@
 
 #ifndef SLICINGSESSIONCALLBACK_H_
 #define SLICINGSESSIONCALLBACK_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/player/sui/SuiCallback.h"
 #include "server/zone/objects/player/sessions/SlicingSession.h"
@@ -45,6 +46,7 @@ public:
 			return;
 		}
 
+		if (SkillManager::instance()->isProfessionActivationEnforced() && !player->hasEffectiveSkill("combat_smuggler_novice")) { session->cancelSession(); return; }
 		int idx = Integer::valueOf(args->get(0).toString());
 
 		SuiListBox* box = cast<SuiListBox*>( suiBox);

@@ -5,6 +5,8 @@
  *      Author: victor
  */
 
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "CombatManager.h"
 #include "CreatureAttackData.h"
 #include "DefenderHitList.h"
@@ -953,7 +955,7 @@ void CombatManager::handleCityAuthorityIncapacitation(TangibleObject* source, Cr
 
 // Sets attackers mainDefender and puts both in combat
 bool CombatManager::startCombat(CreatureObject* attacker, TangibleObject* defender, bool lockDefender, bool allowIncapTarget) const {
-	if (attacker == defender) {
+	if (attacker == nullptr || defender == nullptr || attacker == defender) {
 		return false;
 	}
 
@@ -993,6 +995,8 @@ bool CombatManager::startCombat(CreatureObject* attacker, TangibleObject* defend
 	if (incapacitatedTarget && !allowIncapTarget)
 		return false;
 
+	SkillManager::instance()->recordProfessionCombat(attacker, false, true);
+	if (creo != nullptr) SkillManager::instance()->recordProfessionCombat(creo, false, true);
 	attacker->clearState(CreatureState::PEACE);
 	if (attacker->isPlayerCreature() && !attacker->checkCooldownRecovery(cityAuthoritySurrender))
 		attacker->updateCooldownTimer(cityAuthoritySurrender);
@@ -1138,6 +1142,8 @@ void CombatManager::forcePeace(CreatureObject* attacker) const {
 */
 
 int CombatManager::doCombatAction(CreatureObject* attacker, WeaponObject* weapon, TangibleObject* defenderObject, const CreatureAttackData& data) const {
+	if (!SkillManager::instance()->isProfessionCommandAuthorized(attacker, data.getCommand())) return -3;
+    ProfessionEffectContext professionEffects(attacker, data.getCommand());
 	debug("entering doCombat action with data");
 
 	if (data.getCommand() == nullptr)
@@ -1281,6 +1287,8 @@ int CombatManager::doCombatAction(CreatureObject* attacker, WeaponObject* weapon
 */
 
 int CombatManager::doTargetCombatAction(CreatureObject* attacker, WeaponObject* weapon, TangibleObject* tano, SortedVector<DefenderHitList*>* targetDefenders, const CreatureAttackData& data, bool* shouldGcwCrackdownTef, bool* shouldGcwTef, bool* shouldBhTef) const {
+    ProfessionEffectContext professionEffects(attacker, data.getCommand());
+	if (!SkillManager::instance()->isProfessionCommandAuthorized(attacker, data.getCommand())) return -3;
 	int damage = 0;
 
 	Locker clocker(tano, attacker);
@@ -1371,6 +1379,7 @@ int CombatManager::doTargetCombatAction(CreatureObject* attacker, WeaponObject* 
 */
 
 int CombatManager::creoTargetCombatAction(CreatureObject* attacker, WeaponObject* weapon, CreatureObject* defender, DefenderHitList* targetHitList, const CreatureAttackData& data, bool* shouldGcwCrackdownTef, bool* shouldGcwTef, bool* shouldBhTef) const {
+	if (!SkillManager::instance()->isProfessionCommandAuthorized(attacker, data.getCommand())) return -3;
 	if (targetHitList == nullptr) {
 		return 0;
 	}
@@ -1469,6 +1478,8 @@ int CombatManager::creoTargetCombatAction(CreatureObject* attacker, WeaponObject
 */
 
 int CombatManager::doCombatAction(TangibleObject* attacker, WeaponObject* weapon, TangibleObject* defender, const CombatQueueCommand* command) const {
+	if (attacker == nullptr || defender == nullptr) return -3;
+	if (attacker->isCreatureObject() && !SkillManager::instance()->isProfessionCommandAuthorized(attacker->asCreatureObject(), command)) return -3;
 	if (command == nullptr)
 		return -3;
 
@@ -1510,6 +1521,9 @@ int CombatManager::doCombatAction(TangibleObject* attacker, WeaponObject* weapon
 */
 
 int CombatManager::doTargetCombatAction(TangibleObject* attacker, WeaponObject* weapon, TangibleObject* tano, SortedVector<DefenderHitList*>* targetDefenders, const CreatureAttackData& data) const {
+    ProfessionEffectContext professionEffects(attacker == nullptr || !attacker->isCreatureObject() ? nullptr : attacker->asCreatureObject(), data.getCommand());
+	if (attacker == nullptr || tano == nullptr) return -3;
+	if (attacker->isCreatureObject() && !SkillManager::instance()->isProfessionCommandAuthorized(attacker->asCreatureObject(), data.getCommand())) return -3;
 	int damage = 0;
 
 	Locker clocker(tano, attacker);
@@ -2657,6 +2671,7 @@ void CombatManager::woundCreatureTarget(CreatureObject* defender, WeaponObject* 
 */
 
 void CombatManager::applyDots(CreatureObject* attacker, CreatureObject* defender, const CreatureAttackData& data, int appliedDamage, int unmitDamage, int poolsToDamage) const {
+    ProfessionEffectContext professionEffects(attacker, data.getCommand());
 	const Vector<DotEffect>* dotEffects = data.getDotEffects();
 
 	if (defender->isInvulnerable())
@@ -3925,6 +3940,7 @@ bool CombatManager::applySpecialAttackCost(CreatureObject* attacker, WeaponObjec
 
 // Apply States
 void CombatManager::applyStates(CreatureObject* creature, CreatureObject* targetCreature, DefenderHitList* hitList, const CreatureAttackData& data) const {
+    ProfessionEffectContext professionEffects(creature, data.getCommand());
 	const VectorMap<uint8, StateEffect>* stateEffects = data.getStateEffects();
 	int stateAccuracyBonus = data.getStateAccuracyBonus();
 

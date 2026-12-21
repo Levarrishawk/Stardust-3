@@ -1,6 +1,8 @@
 
 #ifndef TAMECREATURETASK_H_
 #define TAMECREATURETASK_H_
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 
 #include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/managers/creature/PetManager.h"
@@ -19,6 +21,8 @@ private:
 	ManagedWeakReference<CreatureObject*> play;
 	bool force;
 	bool adult;
+    String effectToken;
+    ManagedReference<PlayerObject*> effectSource;
 
 public:
 	TameCreatureTask(Creature* cre, CreatureObject* playo, int pvpMask, bool forced, bool adults) : Task() {
@@ -28,6 +32,8 @@ public:
 		originalMask = pvpMask;
 		force = forced;
 		adult = adults;
+        ProfessionEffectContext professionEffects(playo, String("tame"));
+        ProfessionEffectContext::snapshot(effectToken, effectSource);
 	}
 
 	void run() {
@@ -42,6 +48,9 @@ public:
 		Locker _clocker(player, creature);
 
 		player->removePendingTask("tame_pet");
+		if (!force && SkillManager::instance()->isProfessionActivationEnforced() &&
+			(!player->hasEffectiveSkill("outdoors_creaturehandler_novice") ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) { resetStatus(); return; }
 
 		if (force) {
 			success(adult);

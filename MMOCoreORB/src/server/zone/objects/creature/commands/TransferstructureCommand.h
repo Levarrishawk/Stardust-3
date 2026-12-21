@@ -110,7 +110,7 @@ public:
 
 		const String& abilityRequired = tmpl->getAbilityRequired();
 
-		if (abilityRequired != "" && !ghost->hasAbility(abilityRequired)) {
+		if (abilityRequired != "" && !ghost->hasEffectiveAbility(abilityRequired)) {
 			StringIdChatParameter params("@player_structure:not_able_to_own"); //%NT is not able to own this structure.
 			params.setTT(targetCreature->getObjectID());
 			creature->sendSystemMessage(params);

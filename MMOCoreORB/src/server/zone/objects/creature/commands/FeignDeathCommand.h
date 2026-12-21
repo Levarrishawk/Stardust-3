@@ -5,6 +5,8 @@
 #ifndef FEIGNDEATHCOMMAND_H_
 #define FEIGNDEATHCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/scene/SceneObject.h"
 
 class FeignDeathCommand : public QueueCommand {
@@ -13,6 +15,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const override {
+        ProfessionEffectContext professionEffects(creature, this);
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;
 

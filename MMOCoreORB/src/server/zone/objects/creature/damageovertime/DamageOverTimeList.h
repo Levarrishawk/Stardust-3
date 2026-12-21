@@ -17,7 +17,7 @@
 class DamageOverTimeList : private VectorMap<uint64, Vector<DamageOverTime>>, public Logger {
 protected:
 	Time nextTick;
-	Mutex guard;
+	mutable Mutex guard;
 
 public:
 	DamageOverTimeList() {
@@ -55,6 +55,7 @@ public:
 		return VectorMap<uint64, Vector<DamageOverTime>>::parseFromBinaryStream(stream);
 	}
 
+    void reconcileProfessionEffects(CreatureObject* victim, PlayerObject* changing = nullptr, const String& candidate = "");
 	uint64 activateDots(CreatureObject* victim);
 	uint32 addDot(CreatureObject* victim, CreatureObject* attacker, uint64 parentObjectID, uint32 duration, uint64 dotType, uint8 pool, uint32 strength, float potency, uint32 defense, int secondaryStrength = 0);
 	uint8 getRandomPool(uint64 dotType);

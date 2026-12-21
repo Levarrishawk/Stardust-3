@@ -9,6 +9,7 @@ include engine.core.ManagedObject;
 import engine.log.Logger;
 import engine.util.Facade;
 import server.zone.objects.creature.CreatureObject;
+import server.zone.objects.player.PlayerObject;
 import server.zone.objects.tangible.TangibleObject;
 include server.zone.objects.tangible.weapon.WeaponObject;
 include server.zone.objects.player.sui.listbox.SuiListBox;
@@ -59,6 +60,8 @@ class SlicingSession extends Facade {
 	public int clearSession() {
 		player = null;
 		tangibleObject = null;
+        professionEffectProvenance = "";
+        professionEffectSource = null;
 
 		return 0;
 	}
@@ -135,4 +138,6 @@ class SlicingSession extends Facade {
 
 	private native void handleContainerSlice();
 
+    protected string professionEffectProvenance;
+    protected PlayerObject professionEffectSource;
 }

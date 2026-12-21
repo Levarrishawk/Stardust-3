@@ -11,6 +11,7 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/mission/MissionManager.h"
 #include "server/zone/Zone.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 
 namespace server {
 namespace zone {
@@ -29,6 +30,8 @@ class FindTargetTask : public Task, public Logger {
 	bool arakyd;
 	int trackingsLeft;
 	String zoneName;
+    String effectToken;
+    ManagedReference<PlayerObject*> effectSource;
 
 	enum states { Init, DroidSent, Searching, Tracking, Completed };
 
@@ -122,6 +125,9 @@ class FindTargetTask : public Task, public Logger {
 		}
 
 		Locker locker(player);
+        if (!SkillManager::instance()->validateProfessionEffect(effectSource, effectToken)) return false;
+		if (!player->hasEffectiveSkill("combat_bountyhunter_investigation_01") ||
+			(track && !player->hasEffectiveSkill("combat_bountyhunter_investigation_03"))) return false;
 
 		if (objective->getPlayerOwner() == nullptr) {
 			return false;
@@ -301,6 +307,8 @@ public:
 		weakDroid = droid;
 		weakPlayer = player;
 		weakObjective = objective;
+        ProfessionEffectContext professionEffects(player, String(track ? "droid_track" : "droid_find"));
+        ProfessionEffectContext::snapshot(effectToken, effectSource);
 		this->track = track;
 		this->arakyd = arakyd;
 		state = Init;
@@ -336,6 +344,11 @@ public:
 			return;
 		}
 
+        if (!SkillManager::instance()->validateProfessionEffect(effectSource, effectToken)) {
+            Locker objectiveLock(objective);
+            if (arakyd) objective->setArakydDroid(nullptr);
+            state = Completed; return;
+        }
 		if (state != Init && !arakyd && player->getZone() != nullptr && player->getZone()->getZoneName() != zoneName) {
 			//Fail seekers if player leaves zone.
 			success = false;

@@ -5,6 +5,8 @@
 #ifndef ENRAGEPETSCOMMAND_H_
 #define ENRAGEPETSCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
@@ -19,6 +21,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* player, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(player, this);
 
 		int cooldownMilli = 300000; // 5 min
 		int durationSec =  60; // 1 min

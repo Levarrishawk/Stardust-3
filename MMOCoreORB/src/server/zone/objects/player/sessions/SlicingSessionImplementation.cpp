@@ -6,6 +6,8 @@
  */
 
 #include "server/zone/objects/player/sessions/SlicingSession.h"
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/objects/player/sui/SuiWindowType.h"
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
 #include "server/zone/objects/tangible/tool/smuggler/SlicingTool.h"
@@ -50,12 +52,15 @@ int SlicingSessionImplementation::initializeSession() {
 void SlicingSessionImplementation::initalizeSlicingMenu(CreatureObject* pl, TangibleObject* obj) {
 	player = pl;
 	tangibleObject = obj;
+    ProfessionEffectContext professionEffects(pl, String("skill:combat_smuggler_novice"));
+    ProfessionEffectContext::snapshot(professionEffectProvenance, professionEffectSource);
 
 	ManagedReference<CreatureObject*> player = pl;
 	ManagedReference<TangibleObject*> tangibleObject = obj;
 
 	if (player == nullptr || tangibleObject == nullptr)
 		return;
+	if (SkillManager::instance()->isProfessionActivationEnforced() && !player->hasEffectiveSkill("combat_smuggler_novice")) return;
 
 	if (!tangibleObject->isSliceable() && !isBaseSlice() && !isKeypadSlice())
 		return;
@@ -71,6 +76,7 @@ void SlicingSessionImplementation::initalizeSlicingMenu(CreatureObject* pl, Tang
 	}
 
 	//bugfix 814,819
+    if (!SkillManager::instance()->validateProfessionEffect(professionEffectSource, professionEffectProvenance)) { cancelSession(); return; }
 	ManagedReference<SceneObject*> inventory = player->getSlottedObject("inventory");
 	if (inventory == nullptr)
 		return;
@@ -160,6 +166,8 @@ void SlicingSessionImplementation::handleMenuSelect(CreatureObject* pl, byte men
 
 	if (tangibleObject == nullptr || player == nullptr || player != pl)
 		return;
+	if (SkillManager::instance()->isProfessionActivationEnforced() && !player->hasEffectiveSkill("combat_smuggler_novice")) { cancelSession(); return; }
+    if (!SkillManager::instance()->validateProfessionEffect(professionEffectSource, professionEffectProvenance)) { cancelSession(); return; }
 
 	ManagedReference<SceneObject*> inventory = player->getSlottedObject("inventory");
 	if (inventory == nullptr)
@@ -248,17 +256,17 @@ int SlicingSessionImplementation::getSlicingSkill(CreatureObject* slicer) {
 	String skill4 = "combat_smuggler_slicing_04";
 	String skill5 = "combat_smuggler_master";
 
-	if (slicer->hasSkill(skill5))
+	if (slicer->hasEffectiveSkill(skill5))
 		return 5;
-	else if (slicer->hasSkill(skill4))
+	else if (slicer->hasEffectiveSkill(skill4))
 		return 4;
-	else if (slicer->hasSkill(skill3))
+	else if (slicer->hasEffectiveSkill(skill3))
 		return 3;
-	else if (slicer->hasSkill(skill2))
+	else if (slicer->hasEffectiveSkill(skill2))
 		return 2;
-	else if (slicer->hasSkill(skill1))
+	else if (slicer->hasEffectiveSkill(skill1))
 		return 1;
-	else if (slicer->hasSkill(skill0))
+	else if (slicer->hasEffectiveSkill(skill0))
 		return 0;
 
 	return -1;
@@ -446,6 +454,8 @@ void SlicingSessionImplementation::handleUseFlowAnalyzer() {
 }
 
 void SlicingSessionImplementation::handleSlice(SuiListBox* suiBox) {
+	auto actor = this->player.get();
+	if (actor == nullptr || (SkillManager::instance()->isProfessionActivationEnforced() && !actor->hasEffectiveSkill("combat_smuggler_novice"))) { cancelSession(); return; }
 	ManagedReference<CreatureObject*> player = this->player.get();
 	ManagedReference<TangibleObject*> tangibleObject = this->tangibleObject.get();
 
@@ -454,6 +464,8 @@ void SlicingSessionImplementation::handleSlice(SuiListBox* suiBox) {
 
 	Locker locker(player);
 	Locker clocker(tangibleObject, player);
+    if (!SkillManager::instance()->validateProfessionEffect(professionEffectSource, professionEffectProvenance)) { cancelSession(); return; }
+    ProfessionEffectContext professionEffects(professionEffectSource, professionEffectProvenance);
 
 	PlayerManager* playerManager = player->getZoneServer()->getPlayerManager();
 

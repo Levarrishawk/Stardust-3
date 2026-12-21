@@ -227,6 +227,7 @@ void ZoneClientSessionImplementation::setPlayer(CreatureObject* playerCreature) 
 	ManagedReference<CreatureObject*> player = this->player.get();
 
 	if (playerCreature != player) {
+        professionActivationSession.reset();
 		if (playerCreature == nullptr && player != nullptr) {
 			// TODO: find a proper way to acqure zone server
 			ZoneServer* zoneServer = player->getZoneServer();

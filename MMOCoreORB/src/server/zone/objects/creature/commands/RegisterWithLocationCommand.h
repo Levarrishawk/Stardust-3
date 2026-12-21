@@ -74,7 +74,7 @@ public:
 	}
 
 	bool isNoviceDoctor(CreatureObject* player) const {
-		return player->hasSkill("science_doctor_novice");
+		return player->hasEffectiveSkill("science_doctor_novice");
 	}
 
 	bool isNoviceEntertainer(CreatureObject* player) const {

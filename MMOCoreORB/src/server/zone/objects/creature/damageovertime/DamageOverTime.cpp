@@ -8,10 +8,16 @@
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/creature/commands/effect/CommandEffect.h"
 #include "DamageOverTime.h"
+#include "server/zone/objects/player/PlayerObject.h"
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionCombatState.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/managers/combat/CombatManager.h"
 
 // #define DEBUG_DOTS
+
+DamageOverTime::~DamageOverTime() {}
 
 DamageOverTime::DamageOverTime() {
 	setAttackerID(0);
@@ -27,8 +33,8 @@ DamageOverTime::DamageOverTime() {
 }
 
 DamageOverTime::DamageOverTime(CreatureObject* attacker, uint64 tp, uint8 attrib, uint32 str, uint32 dur, int secondaryStrength) {
-	if (attacker != nullptr)
-		setAttackerID(attacker->getObjectID());
+	setAttackerID(attacker != nullptr ? attacker->getObjectID() : 0);
+    ProfessionEffectContext::snapshot(professionEffectProvenance, professionEffectSource);
 
 	setType(tp);
 	setAttribute(attrib);
@@ -55,6 +61,13 @@ DamageOverTime::DamageOverTime(const DamageOverTime& dot) : Object(), Serializab
 	expires = dot.expires;
 	nextTick = dot.nextTick;
 	secondaryStrength = dot.secondaryStrength;
+    professionEffectLifetime = dot.professionEffectLifetime;
+    professionEffectProvenance = dot.professionEffectProvenance;
+    professionEffectSource = dot.professionEffectSource;
+    professionEffectRecipient = dot.professionEffectRecipient;
+    professionEffectRegistered = dot.professionEffectRegistered;
+	professionCombatLease = dot.professionCombatLease;
+	professionCombatPlayers = dot.professionCombatPlayers;
 
 	setLoggingName("DamageOverTime");
 }
@@ -72,6 +85,13 @@ DamageOverTime& DamageOverTime::operator=(const DamageOverTime& dot) {
 	expires = dot.expires;
 	nextTick = dot.nextTick;
 	secondaryStrength = dot.secondaryStrength;
+    professionEffectLifetime = dot.professionEffectLifetime;
+    professionEffectProvenance = dot.professionEffectProvenance;
+    professionEffectSource = dot.professionEffectSource;
+    professionEffectRecipient = dot.professionEffectRecipient;
+    professionEffectRegistered = dot.professionEffectRegistered;
+	professionCombatLease = dot.professionCombatLease;
+	professionCombatPlayers = dot.professionCombatPlayers;
 
 	return *this;
 }
@@ -86,6 +106,10 @@ void DamageOverTime::addSerializableVariables() {
 	addSerializableVariable("expires", &expires);
 	addSerializableVariable("nextTick", &nextTick);
 	addSerializableVariable("secondaryStrength", &secondaryStrength);
+    addSerializableVariable("professionEffectProvenance", &professionEffectProvenance);
+    addSerializableVariable("professionEffectSource", &professionEffectSource);
+	addSerializableVariable("professionCombatLease", &professionCombatLease);
+	addSerializableVariable("professionCombatPlayers", &professionCombatPlayers);
 }
 
 void to_json(nlohmann::json& j, const DamageOverTime& t) {
@@ -98,6 +122,64 @@ void to_json(nlohmann::json& j, const DamageOverTime& t) {
 	j["expires"] = t.expires;
 	j["nextTick"] = t.nextTick;
 	j["secondaryStrength"] = t.secondaryStrength;
+    j["professionEffectProvenance"] = t.professionEffectProvenance;
+    j["professionEffectSource"] = t.professionEffectSource;
+	j["professionCombatLease"] = t.professionCombatLease;
+	j["professionCombatPlayers"] = t.professionCombatPlayers;
+}
+
+void DamageOverTime::beginProfessionCombat(CreatureObject* victim, CreatureObject* attacker) {
+	if (victim == nullptr) return;
+    registerProfessionEffect(victim);
+    if (!professionCombatLease.isEmpty()) return;
+	auto manager = SkillManager::instance();
+	manager->collectProfessionCombatPlayers(victim, professionCombatPlayers);
+	manager->collectProfessionCombatPlayers(attacker, professionCombatPlayers);
+	if (professionCombatPlayers.isEmpty()) return;
+	static AtomicLong sequence;
+	// Victim/DOT locks serialize applications. Avoid a saved key after a clock rollback/restart.
+	bool collision;
+	do {
+		StringBuffer key;
+		key << "dot:" << victim->getObjectID() << ":" << applied.getMiliTime() << ":" << sequence.increment();
+		professionCombatLease = key.toString();
+		collision = false;
+		for (int i = 0; i < professionCombatPlayers.size(); ++i) {
+			ProfessionCombat::State state;
+			auto player = professionCombatPlayers.get(i);
+			if (player != nullptr && ProfessionCombat::decode(player->getProfessionCombatState().toCharArray(), state) &&
+				state.leases.count(professionCombatLease.toCharArray())) collision = true;
+		}
+	} while (collision);
+	refreshProfessionCombat();
+}
+
+void DamageOverTime::refreshProfessionCombat() {
+	if (professionCombatLease.isEmpty()) return;
+	for (int i = 0; i < professionCombatPlayers.size(); ++i) {
+		auto player = professionCombatPlayers.get(i);
+		if (player != nullptr && !player->_isMarkedForDeletion()) player->updateProfessionCombatLease(professionCombatLease, expires.getMiliTime(), false);
+	}
+}
+
+void DamageOverTime::finishProfessionCombat(bool revokePending) {
+    if (revokePending) professionEffectLifetime.revoke();
+    if (professionEffectRegistered) {
+        SkillManager::instance()->releaseProfessionEffect(professionEffectSource, professionEffectRecipient.get());
+        professionEffectRegistered = false;
+    }
+	if (professionCombatLease.isEmpty()) return;
+	for (int i = 0; i < professionCombatPlayers.size(); ++i) {
+		auto player = professionCombatPlayers.get(i);
+		if (player != nullptr && !player->_isMarkedForDeletion()) player->updateProfessionCombatLease(professionCombatLease, 0, true);
+	}
+	professionCombatLease = "";
+	professionCombatPlayers.removeAll();
+}
+
+void DamageOverTime::expireTick() {
+	expires.updateToCurrentTime();
+	finishProfessionCombat();
 }
 
 void DamageOverTime::activate() {
@@ -114,6 +196,7 @@ uint32 DamageOverTime::applyDot(CreatureObject* victim) {
 	info(true) << "applyDot called " << victim->getFirstName() << " ID: " << victim->getObjectID() << " Type: " << type;
 #endif
 
+    if (!isProfessionEffectValid()) { expireTick(); return 0; }
 	auto zoneServer = victim->getZoneServer();
 
 	if (zoneServer == nullptr) {
@@ -130,6 +213,15 @@ uint32 DamageOverTime::applyDot(CreatureObject* victim) {
 		return 0;
 	}
 
+	// Old DOTs are attributed when possible; P6 must resolve untraceable legacy sources.
+	if (professionCombatLease.isEmpty()) {
+		auto source = zoneServer->getObject(attackerID).castTo<CreatureObject*>();
+		beginProfessionCombat(victim, source);
+	}
+	for (int i = 0; i < professionCombatPlayers.size(); ++i) {
+		auto player = professionCombatPlayers.get(i);
+		if (player != nullptr && !player->_isMarkedForDeletion()) player->noteProfessionCombat(0, false);
+	}
 	bool reschedule = true;
 
 	if (expires.isPast()) {
@@ -248,10 +340,17 @@ uint32 DamageOverTime::doBleedingTick(CreatureObject* victim, CreatureObject* at
 	Reference<CreatureObject*> attackerRef = attacker;
 	Reference<CreatureObject*> victimRef = victim;
 
-	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage] () {
+    auto effectSource = professionEffectSource;
+    auto effectToken = professionEffectProvenance;
+    auto effectLifetime = professionEffectLifetime;
+	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
 
 		Locker crossLocker(attackerRef, victimRef);
+        if (SkillManager::instance()->isProfessionActivationEnforced() &&
+            (effectLifetime.revoked() ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) return;
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		victimRef->inflictDamage(attackerRef, attribute, damage, false, "dotDMG", true, false);
 
@@ -294,10 +393,17 @@ uint32 DamageOverTime::doFireTick(CreatureObject* victim, CreatureObject* attack
 	Reference<CreatureObject*> victimRef = victim;
 	auto secondaryStrength = this->secondaryStrength;
 
-	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, woundsToApply, secondaryStrength, damage] () {
+    auto effectSource = professionEffectSource;
+    auto effectToken = professionEffectProvenance;
+    auto effectLifetime = professionEffectLifetime;
+	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, woundsToApply, secondaryStrength, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
 
 		Locker crossLocker(attackerRef, victimRef);
+        if (SkillManager::instance()->isProfessionActivationEnforced() &&
+            (effectLifetime.revoked() ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) return;
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		if (woundsToApply > 0) {
 			// need to do damage to account for wounds first, or it will possibly get
@@ -359,10 +465,17 @@ uint32 DamageOverTime::doPoisonTick(CreatureObject* victim, CreatureObject* atta
 	Reference<CreatureObject*> attackerRef = attacker;
 	Reference<CreatureObject*> victimRef = victim;
 
-	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage] () {
+    auto effectSource = professionEffectSource;
+    auto effectToken = professionEffectProvenance;
+    auto effectLifetime = professionEffectLifetime;
+	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
 
 		Locker crossLocker(attackerRef, victimRef);
+        if (SkillManager::instance()->isProfessionActivationEnforced() &&
+            (effectLifetime.revoked() ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) return;
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		victimRef->inflictDamage(attackerRef, attribute, damage, false, "dotDMG", true, false);
 		if (victimRef->hasAttackDelay())
@@ -399,9 +512,16 @@ uint32 DamageOverTime::doDiseaseTick(CreatureObject* victim, CreatureObject* att
 	Reference<CreatureObject*> victimRef = victim;
 	auto strength = this->strength;
 
-	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, strength] () {
+    auto effectSource = professionEffectSource;
+    auto effectToken = professionEffectProvenance;
+    auto effectLifetime = professionEffectLifetime;
+	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, strength, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
 		Locker crossLocker(attackerRef, victimRef);
+        if (SkillManager::instance()->isProfessionActivationEnforced() &&
+            (effectLifetime.revoked() ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) return;
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		int damageInt = (int)damage;
 		int shockWounds = (int)(strength * 0.075f);
@@ -447,10 +567,17 @@ uint32 DamageOverTime::doForceChokeTick(CreatureObject* victim, CreatureObject* 
 	Reference<CreatureObject*> victimRef = victim;
 	auto strength = this->strength;
 
-	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, strength] () {
+    auto effectSource = professionEffectSource;
+    auto effectToken = professionEffectProvenance;
+    auto effectLifetime = professionEffectLifetime;
+	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, strength, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
 
 		Locker crossLocker(attackerRef, victimRef);
+        if (SkillManager::instance()->isProfessionActivationEnforced() &&
+            (effectLifetime.revoked() ||
+             !SkillManager::instance()->validateProfessionEffect(effectSource, effectToken))) return;
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		uint32 chokeDam = strength;
 
@@ -534,5 +661,15 @@ void DamageOverTime::multiplyDuration(float multiplier) {
 	uint64 timeToAdd = (expires.getMiliTime() - newTime.getMiliTime()) * multiplier;
 	newTime.addMiliTime(timeToAdd);
 	expires = newTime;
+	refreshProfessionCombat();
 
+}
+
+bool DamageOverTime::isProfessionEffectValid(PlayerObject* changing, const String& candidate) const {
+    return SkillManager::instance()->validateProfessionEffect(professionEffectSource, professionEffectProvenance, changing, candidate);
+}
+void DamageOverTime::registerProfessionEffect(CreatureObject* recipient) {
+    if (professionEffectRegistered || recipient == nullptr || professionEffectSource == nullptr) return;
+    SkillManager::instance()->retainProfessionEffect(professionEffectSource, recipient);
+    professionEffectRecipient = recipient; professionEffectRegistered = true;
 }

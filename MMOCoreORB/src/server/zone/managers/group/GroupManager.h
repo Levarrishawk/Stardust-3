@@ -78,7 +78,7 @@ public:
 	void joinGroup(CreatureObject* player);
 
 	void kickFromGroup(ManagedReference<GroupObject*> group, CreatureObject* player, CreatureObject* memberToKick);
-	void leaveGroup(ManagedReference<GroupObject*> group, CreatureObject* player);
+	void leaveGroup(ManagedReference<GroupObject*> group, CreatureObject* player, bool preserveLocks = false);
 	void makeLeader(GroupObject* group, CreatureObject* player, CreatureObject* newLeader);
 
 	void changeLootRule(GroupObject* group, int newRule);

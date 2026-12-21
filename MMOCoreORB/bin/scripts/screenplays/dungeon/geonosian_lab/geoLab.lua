@@ -605,7 +605,7 @@ function GeonosianLab:keypadSuiCallback(pPlayer, pSui, eventIndex, code, pressed
 			CreatureObject(pPlayer):sendSystemMessage("@dungeon/geonosian_madbio:bad_code") --The number that you entered is not a valid code for this door.
 		end
 	elseif (pressedButton == "slice") then
-		if (CreatureObject(pPlayer):hasSkill("combat_smuggler_slicing_01")) then
+		if (CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_slicing_01")) then
 			local pGhost = CreatureObject(pPlayer):getPlayerObject()
 
 			if (pGhost ~= nil) then

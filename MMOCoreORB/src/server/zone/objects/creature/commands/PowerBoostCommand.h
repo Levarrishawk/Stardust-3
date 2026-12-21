@@ -5,6 +5,8 @@
 #ifndef POWERBOOSTCOMMAND_H_
 #define POWERBOOSTCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "templates/params/creature/CreatureAttribute.h"
 #include "server/zone/objects/creature/buffs/PowerBoostBuff.h"
 
@@ -19,6 +21,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

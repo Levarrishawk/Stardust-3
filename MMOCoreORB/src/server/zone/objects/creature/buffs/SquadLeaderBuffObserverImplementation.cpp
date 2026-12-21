@@ -37,7 +37,7 @@ int SquadLeaderBuffObserverImplementation::notifyObserverEvent(unsigned int even
 		Core::getTaskManager()->executeTask([=] () {
 			Locker locker(player);
 			Locker clocker(strongBuff, player);
-			player->removeBuff(strongBuff->getBuffCRC());
+			player->removeBuff(strongBuff);
 		}, "SquadLeaderObserverRemoveBuffLambda");
 		return 1;
 	}
@@ -58,6 +58,7 @@ void SquadLeaderBuffObserverImplementation::handleObserverEvent(CreatureObject* 
 	if (player->getBuff(slBuff->getBuffCRC()) != slBuff)
 		return;
 
+    if (!slBuff->isProfessionEffectValid()) { player->removeBuff(slBuff); return; }
 	if (slBuff->qualifiesForActivation()) {
 		if (!slBuff->isActive()) {
 			slBuff->doActivate(false);

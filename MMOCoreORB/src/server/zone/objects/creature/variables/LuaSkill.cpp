@@ -39,7 +39,7 @@ int LuaSkill::getMoneyRequired(lua_State* L) {
 }
 
 int LuaSkill::getSkillPointsRequired(lua_State* L) {
-	int amount = realObject->getSkillPointsRequired();
+	int amount = realObject->getTrainingPointCost();
 	lua_pushinteger(L, amount);
 	return 1;
 }

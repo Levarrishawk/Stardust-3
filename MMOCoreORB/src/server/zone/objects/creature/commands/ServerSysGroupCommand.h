@@ -21,6 +21,7 @@ public:
 		if (!checkInvalidLocomotions(creature))
 			return INVALIDLOCOMOTION;
 
+		if (!checkProfessionPermission(creature, "sysgroup")) return INSUFFICIENTPERMISSION;
 		if (creature->isPlayerCreature()) {
 			ManagedReference<CreatureObject*> player = creature;
 			ManagedReference<GroupObject*> group = player->getGroup();

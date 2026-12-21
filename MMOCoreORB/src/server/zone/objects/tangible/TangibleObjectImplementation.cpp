@@ -1423,7 +1423,7 @@ void TangibleObjectImplementation::repair(CreatureObject* player, RepairTool * r
 	int repairChance = roll;
 
 	/// Profession Bonus
-	if (player->hasSkill(repairTemplate->getSkill()))
+	if (player->hasEffectiveSkill(repairTemplate->getSkill()))
 		repairChance += 35;
 
 	/// Get Skill mods

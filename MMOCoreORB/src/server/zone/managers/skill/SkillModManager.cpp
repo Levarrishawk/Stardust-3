@@ -4,6 +4,7 @@
 */
 
 #include "SkillModManager.h"
+#include "SkillManager.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/tangible/TangibleObject.h"
@@ -387,30 +388,9 @@ void SkillModManager::verifySkillBoxSkillMods(CreatureObject* creature) {
 	mods.setAllowOverwriteInsertPlan();
 	mods.setNullValue(0);
 
-	const SkillList* skillList = creature->getSkillList();
-
-	for (int i = 0; i < skillList->size(); i++) {
-		Reference<Skill*> skill = skillList->get(i);
-		auto skillMods = skill->getSkillModifiers();
-
-#ifdef DEBUG_SKILL_MOD
-		info(true) << "Skill: " << skill->getSkillName() << " Total Mods: " << skillMods->size();
-#endif // DEBUG_SKILL_MOD
-
-		for (int j = 0; j < skillMods->size(); j++) {
-			const String& name = skillMods->elementAt(j).getKey();
-			int value = skillMods->get(name);
-
-			if (mods.contains(name)) {
-				value += mods.get(name);
-			}
-
-#ifdef DEBUG_SKILL_MOD
-			info(true) << "Skill Modifier: " << name << " Value: " << value;
-#endif // DEBUG_SKILL_MOD
-
-			mods.put(name, value);
-		}
+	if (!SkillManager::instance()->collectProfessionModifiers(creature, mods)) {
+		warning("Unable to verify the effective skill-box projection");
+		return;
 	}
 
 	if (!compareMods(mods, creature, SkillModManager::SKILLBOX)) {

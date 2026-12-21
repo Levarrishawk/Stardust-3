@@ -318,6 +318,9 @@ public:
 	 * Returns the number of skill points required for the skill.
 	 * @return the number of skill points required for the skill.
 	 */
+	// Raw metadata remains available for Jedi power and legacy administrative resets.
+	inline int getTrainingPointCost() const { return 0; }
+
 	inline int getSkillPointsRequired() const {
 		return pointsRequired;
 	}

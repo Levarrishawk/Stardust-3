@@ -813,22 +813,22 @@ void ContrabandScanSessionImplementation::removeFineSuiWindow(CreatureObject* pl
 
 static int getSmugglerAvoidanceChance(CreatureObject* creature) {
 	int avoidanceChance = 0;
-	if (creature->hasSkill("combat_smuggler_novice")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_novice")) {
 		avoidanceChance += 15;
 	}
-	if (creature->hasSkill("combat_smuggler_underworld_01")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_underworld_01")) {
 		avoidanceChance += 15;
 	}
-	if (creature->hasSkill("combat_smuggler_underworld_02")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_underworld_02")) {
 		avoidanceChance += 15;
 	}
-	if (creature->hasSkill("combat_smuggler_underworld_03")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_underworld_03")) {
 		avoidanceChance += 15;
 	}
-	if (creature->hasSkill("combat_smuggler_underworld_04")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_underworld_04")) {
 		avoidanceChance += 15;
 	}
-	if (creature->hasSkill("combat_smuggler_master")) {
+	if (creature->hasEffectiveSkill("combat_smuggler_master")) {
 		avoidanceChance += 20;
 	}
 	return avoidanceChance;

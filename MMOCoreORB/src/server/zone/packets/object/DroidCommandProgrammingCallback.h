@@ -176,7 +176,8 @@ public:
 			player->info(true) << "Attempting to Add Command #" << i << " Name: " << command;
 #endif // DEBUG_DROID_COMMAND
 
-			if (command.isEmpty() || !ghost->hasAbility(command)) {
+			if (command.isEmpty() || !ghost->hasAbility(command) ||
+				(skillManager->isProfessionActivationEnforced() && (!skillManager->isProfessionDroidProgram(command) || !ghost->hasEffectiveAbility(command)))) {
 				continue;
 			}
 
@@ -216,6 +217,7 @@ public:
 				continue;
 			}
 
+			if (skillManager->isProfessionActivationEnforced() && !skillManager->isProfessionDroidProgram(programmedModule->getItemIdentifier())) continue;
 			if (hasCommand(datapad, programmedModule->getItemIdentifier())) {
 				player->sendSystemMessage("@space/droid_commands:droid_command_programmed_already"); // "This program is already programmed, and cannot be loaded a second time."
 				continue;

@@ -22,6 +22,7 @@ class StateBuff extends Buff {
 
 	@preLocked
 	public void activate(boolean applyModifiers) {
+        if (!isProfessionEffectValid()) return;
 		super.activate(applyModifiers);
 
 		super.creature.setState(stateApplied);

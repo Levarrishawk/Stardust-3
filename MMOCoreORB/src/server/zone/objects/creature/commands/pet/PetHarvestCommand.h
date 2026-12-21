@@ -1,6 +1,7 @@
 
 #ifndef PETHARVESTCOMMAND_H_
 #define PETHARVESTCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
@@ -12,6 +13,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& targetID, const UnicodeString& arguments) const {
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, nullptr, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		ManagedReference<PetControlDevice*> controlDevice = creature->getControlDevice().get().castTo<PetControlDevice*>();
 		if (controlDevice == nullptr)
 			return GENERALERROR;

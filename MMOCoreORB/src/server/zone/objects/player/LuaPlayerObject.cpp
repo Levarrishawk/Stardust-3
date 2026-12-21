@@ -79,6 +79,7 @@ Luna<LuaPlayerObject>::RegType LuaPlayerObject::Register[] = {
 		{ "setCompletedQuestsBit", &LuaPlayerObject::setCompletedQuestsBit },
 		{ "clearCompletedQuestsBit", &LuaPlayerObject::clearCompletedQuestsBit },
 		{ "hasAbility", &LuaPlayerObject::hasAbility},
+		{ "hasEffectiveAbility", &LuaPlayerObject::hasEffectiveAbility},
 		{ "addAbility", &LuaPlayerObject::addAbility},
 		{ "removeAbility", &LuaPlayerObject::removeAbility},
 		{ "getExperience", &LuaPlayerObject::getExperience },
@@ -694,6 +695,12 @@ int LuaPlayerObject::canActivateQuest(lua_State* L) {
 }
 
 
+int LuaPlayerObject::hasEffectiveAbility(lua_State* L) {
+	String value = lua_tostring(L, -1);
+	lua_pushboolean(L, realObject->hasEffectiveAbility(value));
+	return 1;
+}
+
 int LuaPlayerObject::hasAbility(lua_State* L) {
 	String value = lua_tostring(L, -1);
 
@@ -709,8 +716,9 @@ int LuaPlayerObject::addAbility(lua_State* L) {
 
 	SkillManager* skillManager = SkillManager::instance();
 
-	if (!realObject->hasAbility(value))
-		skillManager->addAbility(realObject, value);
+	Locker locker(realObject);
+	// Record an independent grant even when a learned skill already supplies it.
+	skillManager->addAbility(realObject, value);
 
 	return 1;
 }

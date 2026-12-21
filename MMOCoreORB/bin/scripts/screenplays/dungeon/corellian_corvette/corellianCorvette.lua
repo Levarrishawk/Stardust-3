@@ -1233,19 +1233,19 @@ function CorellianCorvette:checkSlicingSkill(pPlayer)
 
 	local slicingSkill = 0
 
-	if (not CreatureObject(pPlayer):hasSkill("combat_smuggler_novice")) then
+	if (not CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_novice")) then
 		return slicingSkill
 	end
 
 	slicingSkill = 1
 
 	for i = 1, 4, 1 do
-		if (CreatureObject(pPlayer):hasSkill("combat_smuggler_slicing_0" .. i)) then
+		if (CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_slicing_0" .. i)) then
 			slicingSkill = slicingSkill + 1
 		end
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_smuggler_slicing_master")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_slicing_master")) then
 		slicingSkill = slicingSkill + 1;
 	end
 

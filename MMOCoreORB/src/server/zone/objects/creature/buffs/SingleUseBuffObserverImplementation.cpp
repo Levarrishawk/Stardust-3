@@ -12,6 +12,7 @@
 #include "server/zone/ZoneServer.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 
 int SingleUseBuffObserverImplementation::notifyObserverEvent(unsigned int eventType, Observable* observable, ManagedObject* arg1, int64 arg2) {
 	ManagedReference<SingleUseBuff* > buff = this->buff.get();
@@ -34,6 +35,11 @@ int SingleUseBuffObserverImplementation::notifyObserverEvent(unsigned int eventT
 	unsigned int commandCRC = buff->getCommandCRC();
 	const QueueCommand* queueCommand = objectController->getQueueCommand(commandCRC);
 
+    Locker playerLock(player);
+    Locker buffLock(buff, player);
+    if (queueCommand == nullptr || player->getBuff(buff->getBuffCRC()) != buff) return 1;
+    if (!buff->isProfessionEffectValid()) { player->removeBuff(buff); return 1; }
+    ProfessionEffectContext professionEffects(buff->getProfessionEffectSource(), buff->getProfessionEffectProvenance());
 	SceneObject* creature = cast<SceneObject*>(observable);
 
 	queueCommand->handleBuff(creature, arg1, (int)arg2);

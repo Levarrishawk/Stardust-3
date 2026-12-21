@@ -9,12 +9,16 @@
 #define SECURITYSLICETASK_H_
 
 #include "server/zone/managers/gcw/GCWManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+#include "server/zone/managers/skill/SkillManager.h"
 
 class SecuritySliceTask : public Task {
 
 	ManagedReference<TangibleObject*> terminal;
 	ManagedReference<GCWManager*> gcwManager;
 	ManagedReference<CreatureObject*> creature;
+    String effectToken;
+    ManagedReference<PlayerObject*> effectSource;
 
 public:
 
@@ -22,6 +26,8 @@ public:
 		gcwManager = gcwMan;
 		terminal = term;
 		creature = player;
+        ProfessionEffectContext professionEffects(player, String("skill:combat_smuggler_slicing_01"));
+        ProfessionEffectContext::snapshot(effectToken, effectSource);
 	}
 
 	void run() {
@@ -29,6 +35,9 @@ public:
 		if (terminal == nullptr || gcwManager == nullptr  )
 			return;
 
+        if (creature == nullptr) return;
+        Locker actorLock(creature);
+        if (!SkillManager::instance()->validateProfessionEffect(effectSource, effectToken)) return;
 		gcwManager->completeSecuritySlice(creature, terminal);
 
 	}

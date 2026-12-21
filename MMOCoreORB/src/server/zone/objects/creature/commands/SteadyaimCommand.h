@@ -5,6 +5,8 @@
 #ifndef STEADYAIMCOMMAND_H_
 #define STEADYAIMCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "SquadLeaderCommand.h"
 
 class SteadyaimCommand : public SquadLeaderCommand {
@@ -15,6 +17,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

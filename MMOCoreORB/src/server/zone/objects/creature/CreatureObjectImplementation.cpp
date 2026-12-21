@@ -11,6 +11,7 @@
 #include "server/zone/managers/object/ObjectManager.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/combat/CombatManager.h"
 #include "server/zone/managers/mission/MissionManager.h"
@@ -100,6 +101,8 @@ float CreatureObjectImplementation::DEFAULTRUNSPEED = 5.376f;
 
 void CreatureObjectImplementation::initializeTransientMembers() {
 	TangibleObjectImplementation::initializeTransientMembers();
+    professionRegisteredStates.removeAll();
+    professionStateSources.setNullValue(nullptr);
 	wearablesVector.clearAppearance();
 	wearablesVector.setHiddenContainers(Vector<uint64>());
 	appearanceRestoreQueued = false;
@@ -902,11 +905,19 @@ void CreatureObjectImplementation::removeMountedCombatSlow(bool showEndMessage) 
 	}
 }
 
+bool CreatureObjectImplementation::hasEffectiveSkill(const String& skillName) const {
+	if (!hasSkill(skillName)) return false;
+	if (!isPlayerCreature()) return true;
+	auto manager = SkillManager::instance();
+	return manager->isProfessionSkillEffective(const_cast<CreatureObjectImplementation*>(this)->asCreatureObject(), manager->getSkill(skillName));
+}
+
 void CreatureObjectImplementation::setCombatState() {
 	//lastCombatAction.update();
 
 	if (!(stateBitmask & CreatureState::COMBAT)) {
 		stateBitmask |= CreatureState::COMBAT;
+		SkillManager::instance()->recordProfessionCombat(asCreatureObject(), true);
 
 		lastSuccessfulCombatAction.updateToCurrentTime();
 
@@ -946,6 +957,7 @@ void CreatureObjectImplementation::clearCombatState(bool removedefenders) {
 			stateBitmask &= ~CreatureState::PEACE;
 
 		stateBitmask &= ~CreatureState::COMBAT;
+		SkillManager::instance()->recordProfessionCombat(asCreatureObject(), false);
 
 		CreatureObjectDeltaMessage3* dcreo3 = new CreatureObjectDeltaMessage3(asCreatureObject());
 		dcreo3->updateCreatureBitmask(getOptionsBitmask());
@@ -981,8 +993,11 @@ void CreatureObjectImplementation::setAlternateAppearance(const String& appearan
 }
 
 bool CreatureObjectImplementation::setState(uint64 state, bool notifyClient) {
+    if (!(stateBitmask & state) && (state == CreatureState::ALERT || state == CreatureState::FEIGNDEATH))
+        captureProfessionState(state);
 	if (!(stateBitmask & state)) {
 		stateBitmask |= state;
+		if (state & CreatureState::COMBAT) SkillManager::instance()->recordProfessionCombat(asCreatureObject(), true);
 
 		if (notifyClient) {
 			if (state == CreatureState::SITTINGONCHAIR) {
@@ -1130,7 +1145,15 @@ bool CreatureObjectImplementation::clearState(uint64 state, bool notifyClient) {
 		return false;
 	}
 
+    if (professionStateProvenance.contains(state)) {
+        if (professionRegisteredStates.contains(state)) {
+            SkillManager::instance()->releaseProfessionEffect(professionStateSources.get(state), asCreatureObject());
+            professionRegisteredStates.drop(state);
+        }
+        professionStateProvenance.drop(state); professionStateSources.drop(state);
+    }
 	stateBitmask &= ~state;
+	if (state & CreatureState::COMBAT) SkillManager::instance()->recordProfessionCombat(asCreatureObject(), false);
 
 	if (notifyClient) {
 		CreatureObjectDeltaMessage3* dcreo3 = new CreatureObjectDeltaMessage3(asCreatureObject());
@@ -1252,6 +1275,11 @@ int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int da
 	if ((isIncapacitated() && !isFeigningDeath()) || this->isDead() || isInvulnerable() || damage == 0)
 		return 0;
 
+	if (damage > 0 && (attacker != asCreatureObject() || isCombatAction)) {
+		SkillManager::instance()->recordProfessionCombat(asCreatureObject(), false, true);
+		if (attacker != nullptr && attacker != asCreatureObject() && attacker->isCreatureObject())
+			SkillManager::instance()->recordProfessionCombat(attacker->asCreatureObject(), false, true);
+	}
 	int currentValue = hamList.get(damageType);
 
 	int action = getHAM(CreatureAttribute::ACTION);
@@ -1381,6 +1409,8 @@ int CreatureObjectImplementation::healDamage(TangibleObject* healer, int damageT
 		newValue = 0;
 
 	setHAM(damageType, newValue, notifyClient);
+	if (returnValue > 0 && healer != nullptr && healer->isCreatureObject())
+		SkillManager::instance()->recordProfessionAssistance(healer->asCreatureObject(), asCreatureObject());
 
 	if(healer != nullptr && notifyObservers) {
 		asCreatureObject()->notifyObservers(ObserverEventType::HEALINGRECEIVED, healer, returnValue);
@@ -1408,6 +1438,8 @@ int CreatureObjectImplementation::healWound(TangibleObject* healer,
 	int returnValue = currentValue - newValue; //How many wounds we had minus how many we now have = how much was healed.
 
 	setWounds(damageType, newValue, notifyClient);
+	if (returnValue > 0 && healer != nullptr && healer->isCreatureObject())
+		SkillManager::instance()->recordProfessionAssistance(healer->asCreatureObject(), asCreatureObject());
 
 	if (healer != nullptr && notifyObservers) {
 		asCreatureObject()->notifyObservers(ObserverEventType::WOUNDHEALINGRECEIVED, healer, returnValue);
@@ -1771,6 +1803,7 @@ void CreatureObjectImplementation::removeAllSkillModsOfType(const int modType, b
 }
 
 int CreatureObjectImplementation::getSkillMod(const String& skillmod) const {
+    ProfessionEffectContext::noteModifier(const_cast<CreatureObjectImplementation*>(this)->asCreatureObject(), skillmod);
 	ReadLocker locker(&skillModMutex);
 
 	return skillModList.getSkillMod(skillmod);
@@ -1873,7 +1906,7 @@ float CreatureObjectImplementation::getSpeedModifier() const {
 		}
 
 		if (hasState(CreatureState::COVER)) {
-			modifier *= hasSkill("combat_rifleman_speed_03") ? 0.5f : 0.f;
+			modifier *= hasEffectiveSkill("combat_rifleman_speed_03") ? 0.5f : 0.f;
 		}
 	}
 
@@ -2382,6 +2415,15 @@ void CreatureObjectImplementation::enqueueCommand(unsigned int actionCRC, unsign
 }
 
 void CreatureObjectImplementation::removeAttackDelay() {
+    const uint64 key = 0x8000000000000000ULL;
+    if (professionStateProvenance.contains(key)) {
+        if (professionRegisteredStates.contains(key)) {
+            SkillManager::instance()->releaseProfessionEffect(professionStateSources.get(key), asCreatureObject());
+            professionRegisteredStates.drop(key);
+        }
+        professionStateProvenance.drop(key); professionStateSources.drop(key);
+        asCreatureObject()->_setUpdated(true);
+    }
 	cooldownTimerMap->updateToCurrentTime("nextAttackDelay");
 }
 
@@ -2501,12 +2543,15 @@ void CreatureObjectImplementation::notifyLoadFromDatabase() {
 		}
 	}
 
+    professionStateSources.setNullValue(nullptr);
+    reconcileProfessionEffects(nullptr, "");
 	for (int i = 0; i < creatureBuffs.getBuffListSize(); ++i) {
 		ManagedReference<Buff*> buff = creatureBuffs.getBuffByIndex(i);
 
 		if (buff != nullptr) {
 			Locker clock(buff, asCreatureObject());
 
+			buff->registerProfessionEffect();
 			buff->loadBuffDurationEvent(asCreatureObject());
 			buff->initializeBuffObservers();
 		}
@@ -2529,7 +2574,7 @@ void CreatureObjectImplementation::notifyLoadFromDatabase() {
 
 		skillManager->awardDraftSchematics(skill, ghost, false);
 
-		totalSkillPointsWasted -= skill->getSkillPointsRequired();
+		totalSkillPointsWasted -= skill->getTrainingPointCost();
 	}
 
 	if (ghost->getSkillPoints() != totalSkillPointsWasted) {
@@ -2537,6 +2582,10 @@ void CreatureObjectImplementation::notifyLoadFromDatabase() {
 		ghost->setSkillPoints(totalSkillPointsWasted);
 	}
 
+	ghost->restoreProfessionCombat();
+    SkillManager::instance()->scheduleProfessionRecovery(asCreatureObject());
+	if (isInCombat()) skillManager->recordProfessionCombat(asCreatureObject(), true);
+	skillManager->rebuildProfessionContributions(asCreatureObject(), false);
 	ghost->getSchematics()->addRewardedSchematics(ghost);
 
 	skillManager->updateXpLimits(ghost);
@@ -2985,6 +3034,7 @@ bool CreatureObjectImplementation::setNextAttackDelay(CreatureObject* attacker, 
 		//del += mod;
 		cooldownTimerMap->updateToCurrentAndAddMili("nextAttackDelay", del * 1000);
 		cooldownTimerMap->updateToCurrentAndAddMili("nextAttackDelayRecovery", 30000 + (del * 1000));
+        captureProfessionState(0x8000000000000000ULL);
 
 		showFlyText("combat_effects", "warcry_hit", 0x00, 0xFF, 0x00);
 
@@ -3031,6 +3081,7 @@ void CreatureObjectImplementation::queueDizzyFallEvent() {
 }
 
 void CreatureObjectImplementation::activateStateRecovery() {
+    if (professionStateProvenance.contains(0x8000000000000000ULL) && !hasAttackDelay()) removeAttackDelay();
 	if (damageOverTimeList.hasDot() && damageOverTimeList.isNextTickPast()) {
 		damageOverTimeList.activateDots(asCreatureObject());
 	}
@@ -3089,6 +3140,7 @@ void CreatureObjectImplementation::renewBuff(uint32 buffCRC, int duration, bool 
 		Locker blocker(buff, creo);
 
 		if (buff->getTimeLeft() < duration) {
+            buff->refreshProfessionEffect();
 			buff->renew(duration);
 
 			if(sendToClient)
@@ -5329,4 +5381,67 @@ bool CreatureObjectImplementation::isMissionRangeObject(const uint64& objectID) 
 	int index = missionRangeObjects.find(objectID);
 
 	return index != -1;
+}
+
+void CreatureObjectImplementation::captureProfessionState(uint64 state) {
+    if (professionStateProvenance.contains(state)) {
+        if (professionRegisteredStates.contains(state)) {
+            SkillManager::instance()->releaseProfessionEffect(professionStateSources.get(state), asCreatureObject());
+            professionRegisteredStates.drop(state);
+        }
+        professionStateProvenance.drop(state); professionStateSources.drop(state);
+    }
+    String token;
+    ManagedReference<PlayerObject*> source;
+    ProfessionEffectContext::snapshot(token, source);
+    professionStateProvenance.put(state, token);
+    professionStateSources.put(state, source);
+    SkillManager::instance()->retainProfessionEffect(source, asCreatureObject());
+    professionRegisteredStates.put(state);
+    asCreatureObject()->_setUpdated(true);
+}
+bool CreatureObjectImplementation::reconcileProfessionEffects(PlayerObject* changing, const String& candidate) {
+    bool complete = true;
+    auto manager = SkillManager::instance();
+    auto device = getControlDevice().get().castTo<PetControlDevice*>();
+    if (device != nullptr) {
+        Locker deviceLock(device, asCreatureObject());
+        device->reconcileProfessionPetOrder(changing, candidate);
+    }
+    for (int i = creatureBuffs.getBuffListSize() - 1; i >= 0; --i) {
+        ManagedReference<Buff*> buff = creatureBuffs.getBuffByIndex(i);
+        if (buff == nullptr) continue;
+        Locker buffLock(buff, asCreatureObject());
+        if (!buff->isProfessionEffectValid(changing, candidate)) {
+            removeBuff(buff);
+            complete = complete && !buff->hasMods() && !buff->isActive() && creatureBuffs.findBuff(buff) == -1;
+        }
+        else buff->registerProfessionEffect();
+    }
+    damageOverTimeList.reconcileProfessionEffects(asCreatureObject(), changing, candidate);
+    for (int i = professionStateProvenance.size() - 1; i >= 0; --i) {
+        uint64 state = professionStateProvenance.elementAt(i).getKey();
+        auto source = professionStateSources.get(state);
+        if (manager->validateProfessionEffect(source, professionStateProvenance.get(state), changing, candidate)) {
+            if (!professionRegisteredStates.contains(state)) {
+                manager->retainProfessionEffect(source, asCreatureObject()); professionRegisteredStates.put(state);
+            }
+            continue;
+        }
+        if (professionRegisteredStates.contains(state)) {
+            manager->releaseProfessionEffect(source, asCreatureObject()); professionRegisteredStates.drop(state);
+        }
+        professionStateProvenance.drop(state); professionStateSources.drop(state);
+        if (state == CreatureState::FEIGNDEATH) removeFeignedDeath();
+        else if (state == CreatureState::ALERT) {
+            // Existing posture observer restores mood and removes the meditation task.
+            setPosture(CreaturePosture::UPRIGHT, true, true);
+            clearState(state);
+            auto task = getPendingTask("meditate");
+            if (task != nullptr) { task->cancel(); removePendingTask("meditate"); }
+        } else if (state == 0x8000000000000000ULL) removeAttackDelay();
+        else clearState(state);
+    }
+    asCreatureObject()->_setUpdated(true);
+    return complete;
 }

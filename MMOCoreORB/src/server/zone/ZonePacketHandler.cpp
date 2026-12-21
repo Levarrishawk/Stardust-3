@@ -74,6 +74,7 @@
 #include "packets/player/GuildRequestCallback.h"
 #include "packets/player/FactionRequestMessageCallback.h"
 #include "packets/player/StardustTargetEffectsRequestCallback.h"
+#include "packets/player/ProfessionActivationCallback.h"
 #include "packets/player/SetWaypointColorMessageCallback.h"
 
 #include "packets/chat/ChatRoomList.h"
@@ -175,6 +176,9 @@ void ZonePacketHandler::registerMessages() {
 	messageCallbackFactory.registerObject<CancelLiveAuctionMessageCallback>(0x3687A4D2);
 	messageCallbackFactory.registerObject<FactionRequestMessageCallback>(0xC1B03B81);
 	messageCallbackFactory.registerObject<StardustTargetEffectsRequestCallback>("StardustTargetEffectsRequest"_hashCode);
+    messageCallbackFactory.registerObject<ProfessionActivationHelloCallback>(0x89fba65b);
+    messageCallbackFactory.registerObject<ProfessionActivationQueryCallback>(0xd39cdce5);
+    messageCallbackFactory.registerObject<ProfessionActivationApplyCallback>(0x9429b557);
 	messageCallbackFactory.registerObject<SetWaypointColorMessageCallback>("SetWaypointColor"_hashCode);
 	messageCallbackFactory.registerObject<ShipUpdateTransformCallback>(0x76026FB9);
 	messageCallbackFactory.registerObject<ChatCreateRoomCallback>(0x35366BED);

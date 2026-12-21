@@ -7,6 +7,7 @@
 
 #ifndef COMBATQUEUECOMMAND_H_
 #define COMBATQUEUECOMMAND_H_
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 
 #include"server/zone/ZoneServer.h"
 #include "server/zone/objects/scene/SceneObject.h"
@@ -162,6 +163,7 @@ public:
 	}
 
 	void applyMovementControl(CreatureObject* creature, CreatureObject* targetCreature, const String& cooldownKey, const String& displayName, int cooldownSeconds, float movementMultiplier, int stateSeconds) const {
+        ProfessionEffectContext professionEffects(creature, this);
 		if (creature == nullptr || targetCreature == nullptr)
 			return;
 
@@ -655,6 +657,7 @@ public:
 
 	// this goes in command in order to allow for overriding for special commands
 	virtual void applyEffect(CreatureObject* attacker, CreatureObject* defender, uint8 effectType, uint32 mod) const {
+        ProfessionEffectContext professionEffects(attacker, this);
 		StateEffect effect = getStateEffect(effectType);
 		Reference<Buff*> buff = nullptr;
 

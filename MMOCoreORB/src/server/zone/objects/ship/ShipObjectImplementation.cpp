@@ -601,7 +601,7 @@ void ShipObjectImplementation::notifyInsert(TreeEntry* object) {
 			// During hyperspace, skip ALL sends and use raw COV puts instead of
 			// addInRangeObject. addInRangeObject unconditionally calls notifyInsert
 			// for new entries, which triggers PlayerSpaceZoneComponent::notifyInsert
-			// → sendTo, sending creates to players BEFORE their CmdStartScene.
+			// â†’ sendTo, sending creates to players BEFORE their CmdStartScene.
 			// Raw COV puts silently add objects without triggering any sends.
 			// After hyperspacing clears, notifyInsertToZone rebuilds COVs properly.
 			bool skipMemberSend = hyperspacing;
@@ -2729,7 +2729,7 @@ bool ShipObjectImplementation::canBePilotedBy(CreatureObject* player) {
 		return false;
 	}
 
-	return (ghost->hasAbility(certificationRequired) || player->hasSkill(certificationRequired));
+	return (ghost->hasEffectiveAbility(certificationRequired) || player->hasEffectiveSkill(certificationRequired));
 }
 
 bool ShipObjectImplementation::hasComponentsInstalled() {

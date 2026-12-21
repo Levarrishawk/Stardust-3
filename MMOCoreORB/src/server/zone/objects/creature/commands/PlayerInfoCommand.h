@@ -102,9 +102,9 @@ public:
 
 		for (int i = 0; i < list->size(); ++i) {
 			Skill* skill = list->get(i);
-			promptText << skill->getSkillName() << " point cost:" << skill->getSkillPointsRequired() << endl;
+			promptText << skill->getSkillName() << " point cost:" << skill->getTrainingPointCost() << endl;
 
-			totalSkillPointsWasted += skill->getSkillPointsRequired();
+			totalSkillPointsWasted += skill->getTrainingPointCost();
 		}
 
 		promptText << endl << "Level: " << targetObject->getLevel() << endl;

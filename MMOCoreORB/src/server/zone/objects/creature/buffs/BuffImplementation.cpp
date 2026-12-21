@@ -7,6 +7,8 @@
 #include "server/zone/objects/creature/buffs/Buff.h"
 #include "server/zone/objects/player/sessions/Inspiration.h"
 #include "BuffDurationEvent.h"
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 
 #include "templates/params/creature/CreatureAttribute.h"
 #include "server/zone/objects/creature/CreatureObject.h"
@@ -24,6 +26,7 @@ void BuffImplementation::init() {
 
 void BuffImplementation::initializeTransientMembers() {
 	ManagedObjectImplementation::initializeTransientMembers();
+    professionEffectRegistered = false;
 
 	attributeModifiers.setNullValue(0);
 	skillModifiers.setNullValue(0);
@@ -60,6 +63,11 @@ void BuffImplementation::notifyLoadFromDatabase() {
 }
 
 void BuffImplementation::renew(float newDuration) {
+    if (!isProfessionEffectValid(nullptr, "")) {
+        auto recipient = creature.get();
+        if (recipient != nullptr) recipient->removeBuff(_this.getReferenceUnsafeStaticCast());
+        return;
+    }
 	if (newDuration > 0)
 		buffDuration = newDuration;
 
@@ -96,6 +104,7 @@ int BuffImplementation::compareTo(const Buff* buff) const {
 }
 
 void BuffImplementation::activate(bool applyModifiers) {
+    if (!isProfessionEffectValid(nullptr, "")) return;
 	debug() << "activating buff with crc " << hex << buffCRC;
 
 	try {
@@ -501,4 +510,34 @@ void BuffImplementation::setEndFlyText(const String& file, const String& aux, ui
 	endFlyRed = red;
 	endFlyGreen = green;
 	endFlyBlue = blue;
+}
+
+void BuffImplementation::captureProfessionEffect() {
+    if (!professionEffectProvenance.isEmpty()) return;
+    ProfessionEffectContext::snapshot(professionEffectProvenance, professionEffectSource);
+}
+void BuffImplementation::registerProfessionEffect() {
+    if (professionEffectRegistered) return;
+    ProfessionEffects::Record record;
+    if (!ProfessionEffects::decode(professionEffectProvenance.toCharArray(), record) || record.kind != ProfessionEffects::Skill) return;
+    auto recipient = creature.get();
+    if (recipient != nullptr && professionEffectSource != nullptr) {
+        SkillManager::instance()->retainProfessionEffect(professionEffectSource, recipient);
+        professionEffectRegistered = true;
+    }
+}
+void BuffImplementation::unregisterProfessionEffect() {
+    if (!professionEffectRegistered) return;
+    SkillManager::instance()->releaseProfessionEffect(professionEffectSource, creature.get());
+    professionEffectRegistered = false;
+}
+bool BuffImplementation::isProfessionEffectValid(PlayerObject* changing, const String& candidate) const {
+    return SkillManager::instance()->validateProfessionEffect(professionEffectSource, professionEffectProvenance, changing, candidate);
+}
+
+void BuffImplementation::refreshProfessionEffect() {
+    if (!ProfessionEffectContext::active()) return;
+    unregisterProfessionEffect();
+    ProfessionEffectContext::snapshot(professionEffectProvenance, professionEffectSource);
+    registerProfessionEffect();
 }

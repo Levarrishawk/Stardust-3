@@ -29,6 +29,15 @@ bool SchematicList::parseFromBinaryStream(ObjectInputStream* stream) {
 	return true;
 }
 
+
+void SchematicList::appendRewardedSchematics(Vector<ManagedReference<DraftSchematic*>>& result) const {
+	for (int i = 0; i < rewardedSchematics.size(); ++i) {
+		DraftSchematic* schematic = rewardedSchematics.elementAt(i).getKey();
+		if (schematic != nullptr && schematic->getDraftSchematicTemplate() != nullptr && !result.contains(schematic))
+			result.add(schematic);
+	}
+}
+
 void SchematicList::addRewardedSchematics(SceneObject* player) {
 	if (player->isPlayerObject()) {
 		PlayerObject* ghost = cast<PlayerObject*>(player);

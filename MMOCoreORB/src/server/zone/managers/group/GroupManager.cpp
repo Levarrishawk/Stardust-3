@@ -376,12 +376,13 @@ void GroupManager::createGroup(CreatureObject* leader, CreatureObject* creature)
 	}
 }
 
-void GroupManager::leaveGroup(ManagedReference<GroupObject*> group, CreatureObject* creature) {
+void GroupManager::leaveGroup(ManagedReference<GroupObject*> group, CreatureObject* creature, bool preserveLocks) {
 	// Pre: player locked
 	// Post: player locked
 	if (group == nullptr)
 		return;
 
+    if (preserveLocks) { E3_ASSERT(group->isLockedByCurrentThread()); E3_ASSERT(creature->isLockedByCurrentThread()); }
 	Locker clocker(group, creature);
 
 	try {
@@ -408,7 +409,7 @@ void GroupManager::leaveGroup(ManagedReference<GroupObject*> group, CreatureObje
 			creature->sendSystemMessage("@group:removed");
 		}
 
-		creature->unlock();
+		if (!preserveLocks) creature->unlock();
 
 		group->removeMember(creature);
 
@@ -425,11 +426,11 @@ void GroupManager::leaveGroup(ManagedReference<GroupObject*> group, CreatureObje
 		System::out << e.getMessage();
 		e.printStackTrace();
 	} catch (...) {
-		creature->wlock();
+		if (!preserveLocks) creature->wlock();
 		throw;
 	}
 
-	creature->wlock();
+	if (!preserveLocks) creature->wlock();
 }
 
 void GroupManager::disbandGroup(ManagedReference<GroupObject*> group, CreatureObject* player) {

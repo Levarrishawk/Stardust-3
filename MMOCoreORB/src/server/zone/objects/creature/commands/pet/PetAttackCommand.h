@@ -1,6 +1,7 @@
 
 #ifndef PETATTACKCOMMAND_H_
 #define PETATTACKCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
@@ -14,6 +15,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, nullptr, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		ManagedReference<PetControlDevice*> controlDevice = creature->getControlDevice().get().castTo<PetControlDevice*>();
 		if (controlDevice == nullptr)
 			return GENERALERROR;
@@ -58,6 +60,7 @@ public:
 
 		if (player == nullptr)
 			return GENERALERROR;
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, player, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 
 		if (player->isSwimming() || pet->isSwimming()) {
 			pet->showFlyText("npc_reaction/flytext", "confused", 204, 0, 0); // "?!!?!?!"

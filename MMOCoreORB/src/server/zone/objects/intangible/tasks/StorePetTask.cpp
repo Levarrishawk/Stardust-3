@@ -9,7 +9,8 @@
 #include "server/zone/managers/group/GroupManager.h"
 #include "server/zone/managers/creature/PetManager.h"
 
-StorePetTask::StorePetTask(CreatureObject* player, AiAgent* pet) {
+StorePetTask::StorePetTask(CreatureObject* player, AiAgent* pet, bool preserveLocks) {
+    this->preserveLocks = preserveLocks;
 	this->play = player;
 	this->pt = pet;
 }
@@ -24,7 +25,7 @@ void StorePetTask::run() {
 	ZoneServer* zoneServer = player->getZoneServer();
 
 	if (zoneServer == nullptr || zoneServer->isServerLoading()) {
-		schedule(10000 + System::random(5000));
+		if (!preserveLocks) schedule(10000 + System::random(5000));
 		return;
 	}
 
@@ -95,6 +96,6 @@ void StorePetTask::run() {
 	locker.release();
 
 	if (group != nullptr)
-		GroupManager::instance()->leaveGroup(group, pet);
+		GroupManager::instance()->leaveGroup(group, pet, preserveLocks);
 
 }

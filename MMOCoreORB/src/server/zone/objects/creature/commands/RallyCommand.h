@@ -5,6 +5,8 @@
 #ifndef RALLYCOMMAND_H_
 #define RALLYCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/scene/SceneObject.h"
 #include "SquadLeaderCommand.h"
 
@@ -16,6 +18,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

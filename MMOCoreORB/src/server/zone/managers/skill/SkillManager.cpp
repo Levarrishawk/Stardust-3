@@ -6,6 +6,18 @@
 #include "SkillManager.h"
 #include "SkillModManager.h"
 #include "PerformanceManager.h"
+#include "server/zone/objects/creature/commands/QueueCommand.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/objects/creature/ai/Creature.h"
+#include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/ZoneServer.h"
+#include "ProfessionCombatState.h"
+#include "ProfessionSwitchJournal.h"
+#include <fstream>
+#include <algorithm>
+#include <stdexcept>
+#include "engine/util/json_utils.h"
+#include "server/zone/objects/creature/variables/SkillModList.h"
 #include "server/zone/objects/creature/variables/Skill.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
@@ -32,6 +44,8 @@ SkillManager::SkillManager()
 	performanceManager = new PerformanceManager();
 
 	apprenticeshipEnabled = false;
+	professionCatalogReady = false;
+	professionActivationMode = 0;
 }
 
 SkillManager::~SkillManager() {
@@ -159,6 +173,7 @@ void SkillManager::loadClientData() {
 		abilityMap.put("startDance+theatrical2", new Ability("startDance+theatrical2"));
 
 	loadXpLimits();
+	loadProfessionActivation();
 
 	info(true) << "Loaded " << skillMap.size() << " skills and " << abilityMap.size() << " abilities.";
 	info(true) << "Loaded " << droidProgramSizes.size() << " Droid Space Command Sizes.";
@@ -263,7 +278,7 @@ void SkillManager::addAbilities(PlayerObject* ghost, const Vector<String>& abili
 			abilities.add(ability);
 	}
 
-	ghost->addAbilities(abilities, notifyClient);
+	ghost->rememberProfessionSkillAbilities(abilities);
 }
 
 void SkillManager::removeAbilities(PlayerObject* ghost, const Vector<String>& abilityNames, bool notifyClient) {
@@ -278,7 +293,7 @@ void SkillManager::removeAbilities(PlayerObject* ghost, const Vector<String>& ab
 
 		Ability* ability = abilityMap.get(abilityName);
 
-		if (ability != nullptr && ghost->hasAbility(abilityName))
+		if (ability != nullptr && ghost->hasAbility(abilityName) && !ghost->hasIndependentProfessionAbility(abilityName))
 			abilities.add(ability);
 	}
 
@@ -301,7 +316,7 @@ void SkillManager::addDroidCommands(PlayerObject* ghost, const Vector<String>& a
 
 		Ability* ability = abilityMap.get(abilityName);
 
-		if (ability == nullptr) {
+		if (ability == nullptr || (isProfessionActivationEnforced() && !isProfessionDroidAbility(abilityName))) {
 			continue;
 		}
 
@@ -324,6 +339,11 @@ void SkillManager::removeDroidCommands(PlayerObject* ghost) {
 }*/
 
 bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature, bool notifyClient, bool awardRequiredSkills, bool noXpRequired) {
+    if (creature != nullptr && creature->isPlayerCreature()) {
+        auto ghost = creature->getPlayerObject();
+        if (ghost != nullptr && ghost->hasPendingProfessionSwitch()) return false;
+    }
+
 	auto skill = skillMap.get(skillName.hashCode());
 
 	if (skill == nullptr)
@@ -360,8 +380,9 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 	ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
 
 	if (ghost != nullptr) {
-		//Withdraw skill points.
-		ghost->addSkillPoints(-skill->getSkillPointsRequired());
+		ghost->initializeProfessionActivationState();
+		// Stardust training consumes zero skill points.
+		ghost->addSkillPoints(-skill->getTrainingPointCost());
 
 		//Witdraw experience.
 		if (!noXpRequired) {
@@ -375,10 +396,11 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 		//Add skill modifiers
 		auto skillModifiers = skill->getSkillModifiers();
 
-		for (int i = 0; i < skillModifiers->size(); ++i) {
-			auto entry = &skillModifiers->elementAt(i);
-			creature->addSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
-
+		if (isProfessionSkillEffective(creature, skill)) {
+			for (int i = 0; i < skillModifiers->size(); ++i) {
+				auto entry = &skillModifiers->elementAt(i);
+				creature->addSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
+			}
 		}
 
 		//Add abilities
@@ -397,7 +419,8 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 
 		//Add draft schematic groups
 		auto schematicsGranted = skill->getSchematicsGranted();
-		SchematicMap::instance()->addSchematics(ghost, *schematicsGranted, notifyClient);
+		if (isProfessionSkillEffective(creature, skill))
+			SchematicMap::instance()->addSchematics(ghost, *schematicsGranted, notifyClient);
 
 		//Update maximum experience.
 		updateXpLimits(ghost);
@@ -429,7 +452,7 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 		for (int i = 0; i < list->size(); ++i) {
 			Skill* skill = list->get(i);
 
-			totalSkillPointsWasted -= skill->getSkillPointsRequired();
+			totalSkillPointsWasted -= skill->getTrainingPointCost();
 		}
 
 		if (ghost->getSkillPoints() != totalSkillPointsWasted) {
@@ -472,6 +495,8 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 	msg4->close();
 	creature->sendMessage(msg4);
 
+	noteProfessionOwnershipChange(creature);
+	rebuildProfessionContributions(creature, notifyClient);
 	SkillModManager::instance()->verifySkillBoxSkillMods(creature);
 
 	return true;
@@ -490,6 +515,11 @@ void SkillManager::removeSkillRelatedMissions(CreatureObject* creature, Skill* s
 }
 
 bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creature, bool notifyClient, bool checkFrs, bool allowPilot) {
+    if (creature != nullptr && creature->isPlayerCreature()) {
+        auto ghost = creature->getPlayerObject();
+        if (ghost != nullptr && ghost->hasPendingProfessionSwitch()) return false;
+    }
+
 	Skill* skill = skillMap.get(skillName.hashCode());
 
 	if (skill == nullptr) {
@@ -562,6 +592,10 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 		return false;
 	}
 
+	if (!canRemoveProfessionSkill(creature, skill)) {
+		creature->sendSystemMessage("Deactivate this profession before surrendering its Novice skill.");
+		return false;
+	}
 	removeSkillRelatedMissions(creature, skill);
 
 	creature->removeSkill(skill, notifyClient);
@@ -569,14 +603,15 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 	//Remove skill modifiers
 	auto skillModifiers = skill->getSkillModifiers();
 
-	for (int i = 0; i < skillModifiers->size(); ++i) {
-		auto entry = &skillModifiers->elementAt(i);
-		creature->removeSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
-
+	if (isProfessionSkillEffective(creature, skill)) {
+		for (int i = 0; i < skillModifiers->size(); ++i) {
+			auto entry = &skillModifiers->elementAt(i);
+			creature->removeSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
+		}
 	}
 
 	//Give the player the used skill points back.
-	ghost->addSkillPoints(skill->getSkillPointsRequired());
+	ghost->addSkillPoints(skill->getTrainingPointCost());
 
 	//Remove abilities but only if the creature doesn't still have a skill that grants the
 	//ability.  Some abilities are granted by multiple skills. For example Dazzle for dancers
@@ -627,7 +662,7 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 		for (int i = 0; i < list->size(); ++i) {
 			Skill* skill = list->get(i);
 
-			totalSkillPointsWasted -= skill->getSkillPointsRequired();
+			totalSkillPointsWasted -= skill->getTrainingPointCost();
 		}
 
 		if (ghost->getSkillPoints() != totalSkillPointsWasted) {
@@ -670,6 +705,8 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 	msg4->close();
 	creature->sendMessage(msg4);
 
+	noteProfessionOwnershipChange(creature);
+	rebuildProfessionContributions(creature, notifyClient);
 	SkillModManager::instance()->verifySkillBoxSkillMods(creature);
 	JediManager::instance()->onSkillRevoked(creature, skill);
 
@@ -680,6 +717,7 @@ void SkillManager::surrenderAllSkills(CreatureObject* creature, bool notifyClien
 	ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
 
 	const SkillList* skillList = creature->getSkillList();
+	int previousSkillCount = skillList->size();
 
 	Vector<String> listOfNames;
 	skillList->getStringList(listOfNames);
@@ -698,6 +736,7 @@ void SkillManager::surrenderAllSkills(CreatureObject* creature, bool notifyClien
 			if (!removeForceProgression and skill->getSkillName().contains("force_"))
 				continue;
 
+			if (!canRemoveProfessionSkill(creature, skill)) continue;
 			removeSkillRelatedMissions(creature, skill);
 
 			creature->removeSkill(skill, notifyClient);
@@ -705,14 +744,16 @@ void SkillManager::surrenderAllSkills(CreatureObject* creature, bool notifyClien
 			//Remove skill modifiers
 			auto skillModifiers = skill->getSkillModifiers();
 
-			for (int i = 0; i < skillModifiers->size(); ++i) {
-				auto entry = &skillModifiers->elementAt(i);
-				creature->removeSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
+			if (isProfessionSkillEffective(creature, skill)) {
+				for (int i = 0; i < skillModifiers->size(); ++i) {
+					auto entry = &skillModifiers->elementAt(i);
+					creature->removeSkillMod(SkillModManager::SKILLBOX, entry->getKey(), entry->getValue(), notifyClient);
+				}
 			}
 
 			if (ghost != nullptr) {
 				//Give the player the used skill points back.
-				ghost->addSkillPoints(skill->getSkillPointsRequired());
+				ghost->addSkillPoints(skill->getTrainingPointCost());
 
 				//Remove abilities
 				auto abilityNames = skill->getAbilities();
@@ -731,6 +772,8 @@ void SkillManager::surrenderAllSkills(CreatureObject* creature, bool notifyClien
 		ghost->resetPilotTier();
 	}
 
+	if (skillList->size() != previousSkillCount) noteProfessionOwnershipChange(creature);
+	rebuildProfessionContributions(creature, notifyClient);
 	SkillModManager::instance()->verifySkillBoxSkillMods(creature);
 
 	if (ghost != nullptr) {
@@ -765,8 +808,403 @@ void SkillManager::awardDraftSchematics(Skill* skill, PlayerObject* ghost, bool 
 	if (ghost != nullptr) {
 		//Add draft schematic groups
 		auto schematicsGranted = skill->getSchematicsGranted();
-		SchematicMap::instance()->addSchematics(ghost, *schematicsGranted, notifyClient);
+		auto owner = ghost->getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+		if (owner != nullptr && isProfessionSkillEffective(owner, skill))
+			SchematicMap::instance()->addSchematics(ghost, *schematicsGranted, notifyClient);
 	}
+}
+
+
+void SkillManager::loadProfessionActivation() {
+	professionCatalogReady = false;
+	professionActivationMode = 0;
+	try {
+		std::ifstream policyFile("conf/profession_activation_policy.json");
+		std::ifstream settingsFile("conf/profession_activation_settings.json");
+		if (!policyFile || !settingsFile)
+			throw std::runtime_error("Profession activation policy/settings are missing");
+		nlohmann::json data, settings;
+		policyFile >> data;
+		settingsFile >> settings;
+		if (data.at("schema_version").get<int>() != 1 || data.at("policy_version").get<int>() != 1 ||
+			data.at("maximum_active").get<int>() != 3 || settings.at("schema_version").get<int>() != 1 ||
+			settings.at("combat_clear_ms").get<int>() != 60000 || settings.at("switching_cooldown_ms").get<int>() != 900000 ||
+			settings.at("initial_selection").get<std::string>() != "explicit" || settings.at("new_novice").get<std::string>() != "inactive")
+			throw std::runtime_error("Unsupported profession activation policy/settings");
+		std::string mode = settings.at("mode").get<std::string>();
+		if (mode != "disabled" && mode != "observe")
+			throw std::runtime_error("Profession activation enforcement is unavailable before cleanup, protocol, UI and integrated qualification");
+		ProfessionActivation::Policy policy;
+		const char* stableRoots[] = { "combat_carbine", "combat_pistol", "combat_rifleman", "combat_1hsword",
+			"combat_2hsword", "combat_polearm", "combat_unarmed", "combat_bountyhunter", "combat_commando",
+			"outdoors_creaturehandler", "combat_smuggler", "science_doctor", "science_combatmedic", "outdoors_squadleader" };
+		for (auto const& entry : data.at("restricted")) {
+			int id = entry.at("id").get<int>();
+			std::string root = entry.at("root").get<std::string>();
+			std::string novice = entry.at("novice").get<std::string>();
+			if (id < 1 || id > 14 || root != stableRoots[id - 1] || novice != root + "_novice" || !policy.add(root, id, novice))
+				throw std::runtime_error("Invalid or remapped v1 restricted profession root/ID");
+		}
+		for (auto const& group : data.at("unrestricted"))
+			for (auto const& name : group)
+				if (!policy.add(name.get<std::string>(), 0)) throw std::runtime_error("Duplicate profession root");
+		for (auto const& name : data.at("non_profession_roots"))
+			policy.nonProfessionRoots.insert(name.get<std::string>());
+		std::vector<ProfessionActivation::Skill> rows;
+		auto iterator = skillMap.iterator();
+		while (iterator.hasNext()) {
+			auto skill = iterator.next();
+			if (skill == nullptr) continue;
+			ProfessionActivation::Skill row;
+			row.name = skill->skillName.toCharArray();
+			row.parent = skill->parentName.toCharArray();
+			row.profession = skill->profession;
+			row.godOnly = skill->godOnly;
+			row.hidden = skill->hidden;
+			for (int i = 0; i < skill->commands.size(); ++i) row.abilities.insert(skill->commands.get(i).toCharArray());
+			for (int i = 0; i < skill->schematicsGranted.size(); ++i) row.schematics.insert(skill->schematicsGranted.get(i).toCharArray());
+			for (int i = 0; i < skill->schematicsRevoked.size(); ++i) row.revokedSchematics.insert(skill->schematicsRevoked.get(i).toCharArray());
+			for (int i = 0; i < skill->skillModifiers.size(); ++i) {
+				auto entry = &skill->skillModifiers.elementAt(i);
+				row.modifiers[entry->getKey().toCharArray()] = entry->getValue();
+			}
+			rows.push_back(row);
+		}
+		std::string reason;
+		if (!professionCatalog.reset(rows, policy, reason)) throw std::runtime_error(reason);
+		professionCatalogReady = true;
+		professionActivationMode = mode == "observe" ? 1 : 0;
+		if (!professionCatalog.complete())
+			warning("Profession catalog is older/incomplete; align the local TRE list before enforcement");
+		info("Profession activation P2 authorization/combat tracking loaded; runtime enforcement is unavailable");
+	} catch (std::exception const& exception) {
+		error() << "Profession activation projection unavailable: " << exception.what();
+	}
+    loadProfessionProtocolIdentity();
+}
+
+void SkillManager::collectLearnedAbilities(CreatureObject* creature, ProfessionActivation::Names& result) const {
+	if (creature == nullptr) return;
+	const SkillList* skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) {
+		Skill* skill = skills->get(i);
+		if (skill == nullptr) continue;
+		auto abilities = skill->getAbilities();
+		for (int j = 0; j < abilities->size(); ++j)
+			result.insert(ProfessionActivation::commandKey(abilities->get(j).toCharArray()));
+	}
+}
+
+bool SkillManager::buildProfessionProjection(CreatureObject* creature, ProfessionActivation::Projection& result, bool preview, std::string& reason, const String* proposed) const {
+	if (!professionCatalogReady || creature == nullptr) { reason = "Profession catalog/player is unavailable"; return false; }
+	auto ghost = creature->getPlayerObject();
+	if (ghost == nullptr) { reason = "No PlayerObject"; return false; }
+	ProfessionActivation::State state;
+	if (!ProfessionActivation::decodeState((proposed == nullptr ? ghost->getProfessionActivationState() : *proposed).toCharArray(), state)) {
+		reason = "Invalid or uninitialized persistent profession record"; return false;
+	}
+	if (!preview && isProfessionActivationEnforced() && ghost->hasPendingProfessionSwitch()) state.selected = 0;
+	ProfessionActivation::Names owned, independent, known;
+	const SkillList* skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr) owned.insert(skills->get(i)->getSkillName().toCharArray());
+	auto external = ghost->getProfessionIndependentAbilities();
+	for (int i = 0; i < external->size(); ++i) independent.insert(external->get(i).toCharArray());
+	auto knowledge = ghost->getProfessionKnownAbilities();
+	for (int i = 0; i < knowledge->size(); ++i)
+		if (knowledge->get(i) != nullptr) known.insert(ProfessionActivation::commandKey(knowledge->get(i)->getAbilityName().toCharArray()));
+	return professionCatalog.project(owned, independent, state, preview || isProfessionActivationEnforced(), result, reason, &known);
+}
+
+bool SkillManager::isProfessionSkillEffective(CreatureObject* creature, Skill* skill) const {
+	if (!isProfessionActivationEnforced() || (creature != nullptr && !creature->isPlayerCreature())) return true;
+	if (!professionCatalogReady || creature == nullptr || skill == nullptr) return false;
+	unsigned id = professionCatalog.professionId(skill->getSkillName().toCharArray());
+	if (id == 0) return true;
+	auto ghost = creature->getPlayerObject();
+	ProfessionActivation::State state;
+	if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state)) return false;
+    if (ghost->hasPendingProfessionSwitch()) state.selected = 0;
+	ProfessionActivation::Names owned;
+	const SkillList* skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr) owned.insert(skills->get(i)->getSkillName().toCharArray());
+	// Contribution removal may run immediately after ownership was surrendered.
+	owned.insert(skill->getSkillName().toCharArray());
+	return professionCatalog.skillEffective(skill->getSkillName().toCharArray(), owned, state);
+}
+
+bool SkillManager::canRemoveProfessionSkill(CreatureObject* creature, Skill* skill) const {
+    if (creature != nullptr && creature->getPlayerObject() != nullptr && creature->getPlayerObject()->hasPendingProfessionSwitch()) return false;
+	if (!isProfessionActivationEnforced() || (creature != nullptr && !creature->isPlayerCreature())) return true;
+	if (creature == nullptr || skill == nullptr || !professionCatalogReady) return false;
+	auto ghost = creature->getPlayerObject();
+	ProfessionActivation::State state;
+	if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state) || state.revision == UINT64_MAX) return false;
+	ProfessionActivation::Names after;
+	auto skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr && skills->get(i) != skill) after.insert(skills->get(i)->getSkillName().toCharArray());
+	return !(state.selected & ~professionCatalog.learnedNovices(after));
+}
+
+void SkillManager::noteProfessionOwnershipChange(CreatureObject* creature) const {
+	if (creature == nullptr) return;
+	auto ghost = creature->getPlayerObject();
+	ProfessionActivation::State state;
+	if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state)) return;
+	if (state.revision == UINT64_MAX) { warning("Profession ownership revision exhausted"); return; }
+	++state.revision;
+	ghost->storeProfessionActivationState(String(ProfessionActivation::encodeState(state).c_str()));
+}
+
+bool SkillManager::isProfessionAbilityEffective(CreatureObject* creature, const String& ability) const {
+	if (creature == nullptr) return false;
+	auto ghost = creature->getPlayerObject();
+	if (ghost == nullptr) return false;
+	if (!isProfessionActivationEnforced()) return ghost->hasAbility(ability);
+	if (!professionCatalogReady || !ghost->getProfessionKnownAbilities()->contains(ability)) return false;
+	ProfessionActivation::Names owned, independent, known;
+	std::string key = ProfessionActivation::commandKey(ability.toCharArray());
+	known.insert(key);
+	if (ghost->hasIndependentProfessionAbility(ability)) independent.insert(key);
+	const SkillList* skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr) owned.insert(skills->get(i)->getSkillName().toCharArray());
+	ProfessionActivation::State state;
+	if (!ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state)) state.version = 0;
+    if (ghost->hasPendingProfessionSwitch()) state.selected = 0;
+	return professionCatalog.abilityEffective(key, owned, independent, known, state);
+}
+
+bool SkillManager::isProfessionCommandAuthorized(CreatureObject* creature, const QueueCommand* command) const {
+    if (creature != nullptr && creature->isPet() && command != nullptr && !isProfessionPetCommandAuthorized(creature, nullptr, command->getQueueCommandName())) return false;
+    if (creature != nullptr && creature->isPlayerCreature()) {
+        auto ghost = creature->getPlayerObject();
+        if (ghost != nullptr && ghost->hasPendingProfessionSwitch() && command != nullptr &&
+            command->getQueueCommandName() != "dismount" && command->getQueueCommandName() != "logout") return false;
+    }
+	if (!isProfessionActivationEnforced()) return true;
+	if (creature == nullptr || command == nullptr) return false;
+	if (!creature->isPlayerCreature()) return isProfessionPetCommandAuthorized(creature, nullptr, command->getQueueCommandName());
+	auto ghost = creature->getPlayerObject();
+	if (ghost == nullptr || !professionCatalogReady) return false;
+	const String& required = command->getCharacterAbility();
+	if (!required.isEmpty() && !ghost->hasEffectiveAbility(required)) return false;
+	const String& name = command->getQueueCommandName();
+	return !professionCatalog.knowsAbility(name.toCharArray()) || ghost->hasEffectiveAbility(name);
+}
+
+bool SkillManager::isProfessionPetCommandAuthorized(CreatureObject* actor, CreatureObject* issuer, const String& command) const {
+    if (actor != nullptr && actor->isPet()) {
+        auto owner = actor->getLinkedCreature().get();
+        ManagedReference<PlayerObject*> ghost = owner == nullptr ? nullptr : owner->getPlayerObject().get();
+        String name = command.toLowerCase();
+        if (ghost != nullptr && ghost->hasPendingProfessionSwitch() && name != "petstore" && name != "petrecover" && name != "petrelease" && name != "petfeed") return false;
+    }
+	if (!isProfessionActivationEnforced() || actor == nullptr || !actor->isPet()) return true;
+	auto device = actor->getControlDevice().get().castTo<PetControlDevice*>();
+	if (device == nullptr) return false;
+	if (device->getPetType() != PetManager::CREATUREPET) return true;
+	String name = command.toLowerCase();
+	if (name == "petstore" || name == "petrecover" || name == "petrelease" || name == "petfeed") return true;
+    if (issuer == nullptr && (!device->isProfessionPetOrderValid() || !device->isProfessionPetCallValid())) return false;
+	auto owner = actor->getLinkedCreature().get();
+	if (owner == nullptr) return false;
+	auto creaturePet = dynamic_cast<Creature*>(actor);
+	bool needsHandler = creaturePet == nullptr || creaturePet->getAdultLevel() > 10 || creaturePet->isVicious();
+	bool basic = name == "attack" || name == "petattack" || name == "petfollow" || name == "petstay";
+	if (!basic) needsHandler = true;
+	auto ghost = owner->getPlayerObject();
+	if (ghost == nullptr) return false;
+	unsigned count = 0;
+	int levels = 0;
+	for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+		auto pet = ghost->getActivePet(i);
+		auto candidate = pet != nullptr ? dynamic_cast<Creature*>(pet) : nullptr;
+		if (candidate != nullptr) { ++count; levels += candidate->getAdultLevel(); }
+	}
+	if (count > 1 || levels > 10) needsHandler = true;
+	if (!needsHandler) return true;
+	if (!owner->hasEffectiveSkill("outdoors_creaturehandler_novice")) return false;
+	if (issuer == nullptr) {
+		auto commander = device->getLastCommander().get();
+		if (commander != nullptr && commander->isPlayerCreature()) issuer = commander->asCreatureObject();
+	}
+	return issuer == nullptr || issuer->hasEffectiveSkill("outdoors_creaturehandler_novice");
+}
+
+void SkillManager::collectProfessionCombatPlayers(CreatureObject* actor, Vector<ManagedReference<PlayerObject*>>& result) const {
+	if (actor == nullptr) return;
+	if (actor->isPlayerCreature()) {
+		auto ghost = actor->getPlayerObject();
+		if (ghost != nullptr && !ghost->_isMarkedForDeletion() && !result.contains(ghost)) result.add(ghost);
+	} else if (actor->isPet()) {
+		auto owner = actor->getLinkedCreature().get();
+		if (owner != nullptr && owner->isPlayerCreature()) collectProfessionCombatPlayers(owner, result);
+		auto device = actor->getControlDevice().get().castTo<PetControlDevice*>();
+		if (device != nullptr) {
+			auto commander = device->getLastCommander().get();
+			if (commander != nullptr && commander->isPlayerCreature()) collectProfessionCombatPlayers(commander->asCreatureObject(), result);
+		}
+	}
+}
+
+void SkillManager::recordProfessionCombat(CreatureObject* actor, bool open, bool pointOnly) const {
+	Vector<ManagedReference<PlayerObject*>> players;
+	collectProfessionCombatPlayers(actor, players);
+	for (int i = 0; i < players.size(); ++i)
+		if (!players.get(i)->noteProfessionCombat(pointOnly ? 0 : actor->getObjectID(), open))
+			warning("Invalid saved profession combat record retained for review");
+}
+
+void SkillManager::recordProfessionAssistance(CreatureObject* helper, CreatureObject* recipient) const {
+	if (helper == nullptr || recipient == nullptr) return;
+	bool relevant = recipient->isInCombat();
+	Vector<ManagedReference<PlayerObject*>> recipients;
+	collectProfessionCombatPlayers(recipient, recipients);
+	Time now;
+	for (int i = 0; !relevant && i < recipients.size(); ++i) {
+		ProfessionCombat::State state;
+		String saved = recipients.get(i)->getProfessionCombatState();
+		uint64_t deadline = 0;
+		relevant = !saved.isEmpty() && (!ProfessionCombat::decode(saved.toCharArray(), state) || !state.ready(now.getMiliTime(), deadline));
+	}
+	if (!relevant) return;
+	recordProfessionCombat(helper, false, true);
+	recordProfessionCombat(recipient, false, true);
+}
+
+bool SkillManager::isProfessionSwitchReady(CreatureObject* creature, uint64& clearAt, uint64& nextSwitchAt, std::string& reason) const {
+	clearAt = nextSwitchAt = 0;
+	if (creature == nullptr || !creature->isPlayerCreature() || creature->isDead() || creature->isIncapacitated() || creature->getZoneServer() == nullptr) {
+		reason = "Character is unavailable"; return false;
+	}
+	auto ghost = creature->getPlayerObject();
+	ProfessionActivation::State selection;
+	if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), selection) || (selection.flags & ProfessionActivation::LegacyGrantReview)) {
+		reason = "Saved activation state requires preparation"; return false;
+	}
+	nextSwitchAt = selection.nextSwitchAt;
+	Time now;
+	if (creature->isInCombat() || creature->getDefenderList()->size() != 0) {
+		recordProfessionCombat(creature, true); reason = "Character is in combat"; return false;
+	}
+	for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+		auto pet = ghost->getActivePet(i);
+		if (pet != nullptr && (pet->isInCombat() || pet->getDefenderList()->size() != 0)) {
+			recordProfessionCombat(pet, true); reason = "Controlled pet is in combat"; return false;
+		}
+	}
+	ProfessionCombat::State combat;
+	String saved = ghost->getProfessionCombatState();
+	if (!saved.isEmpty() && !ProfessionCombat::decode(saved.toCharArray(), combat)) {
+		reason = "Saved combat state requires preparation"; return false;
+	}
+	for (auto source : combat.sources) {
+		auto object = creature->getZoneServer()->getObject(source).castTo<CreatureObject*>();
+		if (object != nullptr && (object->isInCombat() || object->getDefenderList()->size() != 0)) {
+			reason = "Combat source is still active"; return false;
+		}
+		ghost->noteProfessionCombat(source, false);
+	}
+	saved = ghost->getProfessionCombatState();
+	if (!saved.isEmpty() && !ProfessionCombat::decode(saved.toCharArray(), combat)) { reason = "Invalid combat state"; return false; }
+	combat.touch(selection.lastCombatAt);
+	uint64_t deadline = 0;
+	bool ready = combat.ready(now.getMiliTime(), deadline);
+	clearAt = deadline;
+	if (!ready) { reason = "Combat or the continuous combat-clear interval is pending"; return false; }
+	if (now.getMiliTime() < nextSwitchAt) { reason = "Switching cooldown is pending"; return false; }
+	reason.clear(); return true;
+}
+
+bool SkillManager::collectProfessionModifiers(CreatureObject* creature, VectorMap<String, int>& result) const {
+	ProfessionActivation::Projection projection;
+	std::string reason;
+	if (buildProfessionProjection(creature, projection, false, reason)) {
+		for (auto const& entry : projection.modifiers) result.put(String(entry.first.c_str()), entry.second);
+		return true;
+	}
+	if (creature == nullptr || (isProfessionActivationEnforced() && creature->isPlayerCreature())) return false;
+	// Disabled mode retains the old projection even when a local policy/catalog needs alignment.
+	const SkillList* skills = creature->getSkillList();
+	for (int i = 0; i < skills->size(); ++i) {
+		Skill* skill = skills->get(i);
+		if (skill == nullptr) continue;
+		auto mods = skill->getSkillModifiers();
+		for (int j = 0; j < mods->size(); ++j) {
+			auto entry = &mods->elementAt(j);
+			int64 value = int64(result.get(entry->getKey())) + entry->getValue();
+			if (value < INT_MIN || value > INT_MAX) return false;
+			result.put(entry->getKey(), int(value));
+		}
+	}
+	return true;
+}
+
+bool SkillManager::rebuildProfessionContributions(CreatureObject* creature, bool notifyClient, bool completingSwitch) {
+	if (creature == nullptr) return false;
+	Locker ownerLock(creature);
+	auto ghost = creature->getPlayerObject();
+	if (ghost == nullptr) return false;
+	if (!ghost->initializeProfessionActivationState())
+		warning("Invalid saved profession state retained for review; legacy mode remains available");
+	ProfessionActivation::Projection projection;
+	std::string reason;
+	if (!buildProfessionProjection(creature, projection, completingSwitch && isProfessionActivationEnforced(), reason)) {
+		if (isProfessionActivationEnforced()) {
+			warning() << "Profession contribution rebuild deferred: " << reason.c_str();
+			return false;
+		}
+		// A missing catalog or quarantined record must not break legacy training.
+		auto knowledge = ghost->getProfessionKnownAbilities();
+		for (int i = 0; i < knowledge->size(); ++i)
+			if (knowledge->get(i) != nullptr)
+				projection.abilities.insert(ProfessionActivation::commandKey(knowledge->get(i)->getAbilityName().toCharArray()));
+		VectorMap<String, int> modifiers;
+		if (!collectProfessionModifiers(creature, modifiers)) return false;
+		for (int i = 0; i < modifiers.size(); ++i)
+			projection.modifiers[modifiers.elementAt(i).getKey().toCharArray()] = modifiers.get(i);
+		const SkillList* skills = creature->getSkillList();
+		for (int i = 0; i < skills->size(); ++i) {
+			if (skills->get(i) == nullptr) continue;
+			auto groups = skills->get(i)->getSchematicsGranted();
+			for (int j = 0; j < groups->size(); ++j) projection.schematicGroups.insert(groups->get(j).toCharArray());
+		}
+	}
+	Vector<String> abilities, groups;
+	for (auto const& ability : projection.abilities) abilities.add(String(ability.c_str()));
+	for (auto const& group : projection.schematicGroups) groups.add(String(group.c_str()));
+	SkillModGroup current;
+	{
+		Locker modLock(creature->getSkillModMutex());
+		current = *creature->getSkillModList()->getSkillModGroup(SkillModManager::SKILLBOX);
+	}
+	ProfessionActivation::Names modNames;
+	for (int i = 0; i < current.size(); ++i) modNames.insert(current.elementAt(i).getKey().toCharArray());
+	for (auto const& entry : projection.modifiers) modNames.insert(entry.first);
+	VectorMap<String, int> deltas;
+	for (auto const& name : modNames) {
+		String key(name.c_str());
+		auto found = projection.modifiers.find(name);
+		int desired = found == projection.modifiers.end() ? 0 : found->second;
+		int old = current.get(key);
+		int64 delta = int64(desired) - old;
+		if (delta < INT_MIN || delta > INT_MAX) {
+			error("Invalid skill-box modifier delta; refusing integer overflow");
+			return false;
+		}
+		if (delta != 0) deltas.put(key, int(delta));
+	}
+	ghost->reconcileProfessionAbilities(abilities, notifyClient);
+	for (int i = 0; i < deltas.size(); ++i)
+		creature->addSkillMod(SkillModManager::SKILLBOX, deltas.elementAt(i).getKey(), deltas.get(i), notifyClient);
+	Vector<ManagedReference<DraftSchematic*>> schematics;
+	SchematicMap::instance()->collectProfessionSchematics(groups, schematics);
+	ghost->replaceProfessionSchematics(schematics, notifyClient);
+	if (professionActivationMode == 1) {
+		ProfessionActivation::Projection preview;
+		if (!buildProfessionProjection(creature, preview, true, reason))
+			debug() << "Profession shadow projection requires preparation: " << reason.c_str();
+	}
+    return true;
 }
 
 void SkillManager::updateXpLimits(PlayerObject* ghost) {
@@ -820,6 +1258,17 @@ void SkillManager::updateXpLimits(PlayerObject* ghost) {
 }
 
 bool SkillManager::canLearnSkill(const String& skillName, CreatureObject* creature, bool noXpRequired) {
+    if (creature != nullptr && creature->isPlayerCreature()) {
+        auto ghost = creature->getPlayerObject();
+        if (ghost != nullptr && ghost->hasPendingProfessionSwitch()) return false;
+    }
+
+	if (isProfessionActivationEnforced() && creature != nullptr && creature->isPlayerCreature()) {
+		ManagedReference<PlayerObject*> ghost;
+		if (creature != nullptr) ghost = creature->getPlayerObject();
+		ProfessionActivation::State state;
+		if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state) || state.revision == UINT64_MAX) return false;
+	}
 	Skill* skill = skillMap.get(skillName.hashCode());
 
 	if (skill == nullptr) {
@@ -844,10 +1293,7 @@ bool SkillManager::canLearnSkill(const String& skillName, CreatureObject* creatu
 			}
 		}
 
-		//Check if player has enough skill points to learn the skill.
-		if (ghost->getSkillPoints() < skill->getSkillPointsRequired()) {
-			return false;
-		}
+		// Skill points never restrict training. Prerequisites and XP still apply.
 	} else {
 		//Could not retrieve player object.
 		return false;
@@ -975,7 +1421,234 @@ void SkillManager::getPlayerDroidCommands(PlayerObject* ghost, Vector<String>& p
 	}
 
 	for (int i = 0; i < droidCommands.size(); ++i) {
-		if (ghost->hasAbility(droidCommands.get(i)))
+		if (ghost->hasAbility(droidCommands.get(i)) && ghost->hasEffectiveAbility(droidCommands.get(i)))
 			playerDroidCommands.add(droidCommands.get(i));
 	}
+}
+
+void SkillManager::captureProfessionEffect(CreatureObject* actor, const String& ability,
+        ProfessionEffects::Record& record, ManagedReference<PlayerObject*>& source) const {
+    record = ProfessionEffects::Record();
+    source = nullptr;
+    if (actor == nullptr) return;
+    if (!actor->isPlayerCreature()) {
+        auto device = actor->getControlDevice().get().castTo<PetControlDevice*>();
+        auto owner = actor->getLinkedCreature().get();
+        if (actor->isPet() && device != nullptr && device->getPetType() == PetManager::CREATUREPET &&
+            owner != nullptr && professionPetNeedsHandler(owner, actor)) {
+            captureProfessionEffect(owner, String("tame"), record, source);
+            return;
+        }
+        record.kind = ProfessionEffects::Independent;
+        return;
+    }
+    source = actor->getPlayerObject();
+    if (source == nullptr || !professionCatalogReady) return;
+    ProfessionActivation::State state;
+    if (!ProfessionActivation::decodeState(source->getProfessionActivationState().toCharArray(), state)) return;
+    record.kind = ProfessionEffects::Skill;
+    record.actor = actor->getObjectID(); record.ghost = source->getObjectID();
+    for (unsigned i = 0; i < ProfessionActivation::RestrictedCount; ++i) record.generations[i] = state.generations[i];
+    addProfessionEffectAbility(actor, ability, record);
+}
+void SkillManager::addProfessionEffectAbility(CreatureObject* actor, const String& ability, ProfessionEffects::Record& record) const {
+    if (actor == nullptr || ability.isEmpty() || record.kind == ProfessionEffects::Invalid || !actor->isPlayerCreature()) return;
+    if (ability.beginsWith("skill:")) {
+        std::string skill = ability.subString(6).toCharArray();
+        unsigned id = professionCatalog.professionId(skill);
+        if (!professionCatalog.contains(skill) || !actor->hasSkill(skill.c_str()) ||
+            (isProfessionActivationEnforced() && !actor->hasEffectiveSkill(skill.c_str()))) { record.kind = ProfessionEffects::Invalid; return; }
+        if (id) record.required |= static_cast<uint16_t>(1u << (id - 1));
+        return;
+    }
+    // Non-catalog ordinary commands have no profession requirement.
+    if (!professionCatalog.knowsAbility(ability.toCharArray())) return;
+    auto ghost = actor->getPlayerObject();
+    if (ghost == nullptr) { record.kind = ProfessionEffects::Invalid; return; }
+    ProfessionActivation::Names owned, independent, known;
+    const SkillList* skills = actor->getSkillList();
+    for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr) owned.insert(skills->get(i)->getSkillName().toCharArray());
+    std::string key = ProfessionActivation::commandKey(ability.toCharArray());
+    const auto* raw = ghost->getProfessionKnownAbilities();
+    for (int i = 0; i < raw->size(); ++i) if (raw->get(i) != nullptr && ProfessionActivation::commandKey(raw->get(i)->getAbilityName().toCharArray()) == key) known.insert(key);
+    if (ghost->hasIndependentProfessionAbility(ability)) independent.insert(key);
+    ProfessionActivation::State state;
+    if (!ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state)) { record.kind = ProfessionEffects::Invalid; return; }
+    uint16_t mask = 0;
+    if (!professionCatalog.effectAuthorizers(key, owned, independent, known, state, isProfessionActivationEnforced(), mask)) { record.kind = ProfessionEffects::Invalid; return; }
+    if (mask && std::find(record.alternatives.begin(), record.alternatives.end(), mask) == record.alternatives.end()) record.alternatives.push_back(mask);
+}
+void SkillManager::addProfessionEffectModifier(CreatureObject* actor, const String& modifier, ProfessionEffects::Record& record) const {
+    if (actor == nullptr || record.kind != ProfessionEffects::Skill || !actor->isPlayerCreature()) return;
+    ProfessionActivation::Names owned;
+    const SkillList* skills = actor->getSkillList();
+    for (int i = 0; i < skills->size(); ++i) if (skills->get(i) != nullptr) owned.insert(skills->get(i)->getSkillName().toCharArray());
+    ProfessionActivation::State state;
+    auto ghost = actor->getPlayerObject();
+    if (ghost == nullptr || !ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state)) { record.kind = ProfessionEffects::Invalid; return; }
+    record.required |= professionCatalog.effectModifierDependencies(modifier.toCharArray(), owned, state, isProfessionActivationEnforced());
+}
+bool SkillManager::validateProfessionEffect(PlayerObject* source, const String& token, PlayerObject* changing, const String& candidate) const {
+    ProfessionEffects::Record record;
+    bool decoded = ProfessionEffects::decode(token.toCharArray(), record);
+    if (decoded && (record.kind == ProfessionEffects::Independent || record.kind == ProfessionEffects::Pharmaceutical)) return record.permits(nullptr);
+    if (changing != nullptr && source != changing) return true;
+    bool enforce = isProfessionActivationEnforced();
+    if (changing != nullptr) {
+        ProfessionTransactions::Journal committed;
+        if (ProfessionSwitchJournal::instance().read(changing->getParentID(), changing->getObjectID(), committed) == ProfessionSwitchJournal::Ready)
+            enforce = enforce || committed.phase == ProfessionTransactions::Pending;
+    }
+    if (!enforce) {
+        if (source == nullptr) return true;
+        ProfessionTransactions::Journal journal;
+        auto status = ProfessionSwitchJournal::instance().read(source->getParentID(), source->getObjectID(), journal);
+        if (status == ProfessionSwitchJournal::Missing) return true;
+        if (status != ProfessionSwitchJournal::Ready) return false;
+    }
+    if (!decoded) return false;
+    if (source == nullptr || source->_isMarkedForDeletion() || source->getObjectID() != record.ghost || source->getParentID() != record.actor) return false;
+    ProfessionActivation::State state;
+    String saved = source == changing ? candidate : source->getProfessionActivationState();
+    return ProfessionActivation::decodeState(saved.toCharArray(), state) && record.permits(&state, true, enforce);
+}
+
+void SkillManager::retainProfessionEffect(PlayerObject* source, CreatureObject* recipient) const {
+    if (source == nullptr || recipient == nullptr) return;
+    Locker guard(&professionEffectMutex);
+    auto& entry = professionEffectRecipients[source->getObjectID()][recipient->getObjectID()];
+    if (entry.creature.get() != recipient) entry.references = 0;
+    entry.creature = recipient; ++entry.references;
+}
+void SkillManager::releaseProfessionEffect(PlayerObject* source, CreatureObject* recipient) const {
+    if (source == nullptr || recipient == nullptr) return;
+    Locker guard(&professionEffectMutex);
+    auto actor = professionEffectRecipients.find(source->getObjectID());
+    if (actor == professionEffectRecipients.end()) return;
+    auto target = actor->second.find(recipient->getObjectID());
+    if (target != actor->second.end() && (!target->second.references || !--target->second.references)) actor->second.erase(target);
+    if (actor->second.empty()) professionEffectRecipients.erase(actor);
+}
+void SkillManager::collectProfessionEffectRecipients(PlayerObject* source, Vector<ManagedReference<CreatureObject*>>& recipients) const {
+    if (source == nullptr) return;
+    Locker guard(&professionEffectMutex);
+    auto actor = professionEffectRecipients.find(source->getObjectID());
+    if (actor == professionEffectRecipients.end()) return;
+    for (auto target = actor->second.begin(); target != actor->second.end();) {
+        ManagedReference<CreatureObject*> recipient = target->second.creature.get().get();
+        if (recipient == nullptr || recipient->_isMarkedForDeletion()) target = actor->second.erase(target);
+        else { if (!recipients.contains(recipient)) recipients.add(recipient); ++target; }
+    }
+    if (actor->second.empty()) professionEffectRecipients.erase(actor);
+}
+
+bool SkillManager::professionPetNeedsHandler(CreatureObject* owner, CreatureObject* pet) const {
+    if (owner == nullptr || pet == nullptr) return true;
+    auto creature = dynamic_cast<Creature*>(pet);
+    if (creature == nullptr || creature->getAdultLevel() > 10 || creature->isVicious()) return true;
+    auto ghost = owner->getPlayerObject();
+    if (ghost == nullptr) return true;
+    for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+        auto active = ghost->getActivePet(i);
+        if (active == nullptr || active == pet) continue;
+        auto device = active->getControlDevice().get().castTo<PetControlDevice*>();
+        if (device != nullptr && device->getPetType() == PetManager::CREATUREPET) return true;
+    }
+    return false;
+}
+// Caller holds the actor lock. P4 must retain actor/pet/device locks and recheck the plan before commit.
+bool SkillManager::preflightProfessionPets(CreatureObject* actor, Vector<ManagedReference<PetControlDevice*>>& devices, std::string& reason) const {
+    devices.removeAll();
+    if (actor == nullptr || actor->getPlayerObject() == nullptr || actor->getZoneServer() == nullptr ||
+        actor->getZoneServer()->isServerLoading()) { reason = "Pet storage is unavailable"; return false; }
+    if (actor->isRidingMount()) { reason = "Dismount before deactivating Creature Handler"; return false; }
+    auto ghost = actor->getPlayerObject();
+    std::vector<ProfessionEffects::Pet> activePets;
+    for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+        auto pet = ghost->getActivePet(i);
+        if (pet == nullptr) continue;
+        auto device = pet->getControlDevice().get().castTo<PetControlDevice*>();
+        if (device == nullptr) { reason = "Active pet has no control device"; return false; }
+        auto creature = dynamic_cast<Creature*>(pet);
+        activePets.push_back(ProfessionEffects::Pet(pet->getObjectID(), device->getPetType() == PetManager::CREATUREPET,
+            creature == nullptr || creature->isVicious(), creature == nullptr ? 11 : creature->getAdultLevel()));
+    }
+    auto required = ProfessionEffects::petsToStore(activePets);
+    for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+        auto pet = ghost->getActivePet(i);
+        if (pet == nullptr || !required.count(pet->getObjectID())) continue;
+        auto device = pet->getControlDevice().get().castTo<PetControlDevice*>();
+        if (device == nullptr || device->getPetType() != PetManager::CREATUREPET) continue;
+        if (!device->isASubChildOf(actor) || pet->getLinkedCreature().get() != actor ||
+            pet->isInCombat() || pet->getDefenderList()->size() || pet->getZone() == nullptr ||
+            device->getControlledObject() != pet) { reason = "A Creature Handler pet cannot be stored safely"; devices.removeAll(); return false; }
+        devices.add(device);
+    }
+    reason.clear(); return true;
+}
+bool SkillManager::storeProfessionPets(CreatureObject* actor, Vector<ManagedReference<PetControlDevice*>>& devices, std::string& reason) const {
+    if (!isProfessionActivationEnforced()) { reason = "Activation cleanup remains disabled"; return false; }
+    Vector<ManagedReference<PetControlDevice*>> expected;
+    if (!preflightProfessionPets(actor, expected, reason)) return false;
+    if (expected.size() != devices.size()) { reason = "Active pets changed during switching"; return false; }
+    for (int i = 0; i < expected.size(); ++i) if (!devices.contains(expected.get(i))) { reason = "Pet storage plan changed"; return false; }
+    auto ghost = actor->getPlayerObject();
+    for (int i = 0; i < devices.size(); ++i) {
+        auto device = devices.get(i);
+        ManagedReference<AiAgent*> pet = dynamic_cast<AiAgent*>(device->getControlledObject());
+        if (pet == nullptr) { reason = "Pet disappeared before storage"; return false; }
+        Locker petLock(pet, actor);
+        Locker deviceLock(device, actor);
+        device->cancelSpawnObject(actor);
+        if (!device->storeForProfessionSwitch(actor)) { reason = "Creature Handler pet storage did not complete"; return false; }
+        // storeObject returns void and may silently abort/reschedule; verify the real postconditions.
+        if (pet->getZone() != nullptr || pet->getLinkedCreature().get() != nullptr || device->getStatus() != 0) {
+            reason = "Creature Handler pet storage did not complete"; return false;
+        }
+        for (int j = 0; j < ghost->getActivePetsSize(); ++j) if (ghost->getActivePet(j) == pet) {
+            reason = "Stored pet remains active"; return false;
+        }
+        device->setLastCommander(nullptr);
+    }
+    reason.clear(); return true;
+}
+
+bool SkillManager::prepareProfessionDeactivation(CreatureObject* actor, const String& candidate,
+        Vector<ManagedReference<CreatureObject*>>& recipients, Vector<ManagedReference<PetControlDevice*>>& devices, std::string& reason) const {
+    recipients.removeAll(); devices.removeAll();
+    if (actor == nullptr || actor->getPlayerObject() == nullptr) { reason = "Missing activation actor"; return false; }
+    auto ghost = actor->getPlayerObject();
+    ProfessionActivation::State before, after;
+    if (!ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), before) ||
+        !ProfessionActivation::decodeState(candidate.toCharArray(), after) || before.revision == UINT64_MAX || after.revision != before.revision + 1) {
+        reason = "Invalid proposed activation revision"; return false;
+    }
+    uint16_t departed = before.revokedBy(after.selected);
+    for (unsigned i = 0; i < ProfessionActivation::RestrictedCount; ++i) {
+        bool leaves = (departed & (1u << i)) != 0;
+        if ((leaves && before.generations[i] == UINT64_MAX) || after.generations[i] != before.generations[i] + (leaves ? 1 : 0)) {
+            reason = "Invalid proposed revocation generation"; return false;
+        }
+    }
+    collectProfessionEffectRecipients(ghost, recipients);
+    if (!recipients.contains(actor)) recipients.add(actor);
+    if ((departed & (1u << 9)) && !preflightProfessionPets(actor, devices, reason)) return false;
+    reason.clear(); return true;
+}
+bool SkillManager::cleanupProfessionDeactivation(CreatureObject* actor, const String& candidate,
+        Vector<ManagedReference<CreatureObject*>>& recipients, Vector<ManagedReference<PetControlDevice*>>& devices, std::string& reason) const {
+    if (actor == nullptr || actor->getPlayerObject() == nullptr) return false;
+    auto ghost = actor->getPlayerObject();
+    ProfessionActivation::State proposed;
+    ProfessionTransactions::Journal journal;
+    if (ProfessionSwitchJournal::instance().read(actor->getObjectID(), ghost->getObjectID(), journal) != ProfessionSwitchJournal::Ready ||
+        !ProfessionActivation::decodeState(candidate.toCharArray(), proposed) ||
+        !ProfessionTransactions::sameAuthority(journal.after, proposed) || proposed.revision < journal.after.revision) { reason = "No durable switching decision"; return false; }
+    for (int i = 0; i < recipients.size(); ++i) if (!recipients.get(i)->isLockedByCurrentThread()) { reason = "Incomplete recipient lock set"; return false; }
+    for (int i = 0; i < devices.size(); ++i) {
+        auto device = devices.get(i);
+        if (!journal.petBarriers.count(device->getObjectID()) || !device->storeForProfessionSwitch(actor)) { reason = "Pet storage failed"; return false; }
+    }
+    for (int i = 0; i < recipients.size(); ++i) if (!recipients.get(i)->reconcileProfessionEffects(ghost, candidate)) { reason = "Effect cleanup failed"; return false; }
+    reason.clear(); return true;
 }

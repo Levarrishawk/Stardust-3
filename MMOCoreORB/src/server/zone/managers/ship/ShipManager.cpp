@@ -866,7 +866,7 @@ bool ShipManager::createDeedFromChassis(CreatureObject* player, ShipChassisCompo
 		return false;
 
 	// Increase ship cost if player is not certified
-	if (!certification.isEmpty() && !ghost->hasAbility(certification))
+	if (!certification.isEmpty() && !ghost->hasEffectiveAbility(certification))
 		shipCost *= NO_CERT_COST_MULTI;
 
 	// Check player has the cash

@@ -14,6 +14,7 @@ void PowerBoostBuffImplementation::initializeTransientMembers() {
 }
 
 void PowerBoostBuffImplementation::activate(bool applyModifiers) {
+    if (!isProfessionEffectValid(nullptr, "")) return;
 	if (creature.get() != nullptr) {
 		Locker locker(creature.get());
 		Locker lockerX(_this.getReferenceUnsafeStaticCast(), creature.get());

@@ -200,6 +200,18 @@ bool SchematicMap::addSchematics(PlayerObject* playerObject,
 	return false;
 }
 
+
+void SchematicMap::collectProfessionSchematics(const Vector<String>& groups, Vector<ManagedReference<DraftSchematic*>>& result) {
+	for (int i = 0; i < groups.size(); ++i) {
+		DraftSchematicGroup* group = groupMap.get(groups.get(i));
+		if (group == nullptr) continue;
+		for (int j = 0; j < group->size(); ++j) {
+			DraftSchematic* schematic = group->get(j);
+			if (schematic != nullptr && !result.contains(schematic)) result.add(schematic);
+		}
+	}
+}
+
 void SchematicMap::removeSchematics(PlayerObject* playerObject,
 		const Vector<String>& schematicgroups, bool updateClient) {
 

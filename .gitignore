@@ -84,3 +84,9 @@ SWGEmu.exe.planetmap.bin
 /MMOCoreORB/client-extensions
 *.log
 /client-local-tests
+
+# Authored profession migration/rollout tools only; keep other local tools ignored.
+!/MMOCoreORB/tools/
+/MMOCoreORB/tools/*
+!/MMOCoreORB/tools/profession_activation_migration.py
+!/MMOCoreORB/tools/profession_activation_rollout.py

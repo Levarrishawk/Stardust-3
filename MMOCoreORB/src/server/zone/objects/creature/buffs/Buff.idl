@@ -5,6 +5,7 @@
 package server.zone.objects.creature.buffs;
 
 import engine.core.ManagedObject;
+import server.zone.objects.player.PlayerObject;
 import system.util.VectorMap;
 import server.zone.objects.creature.CreatureObject;
 import system.lang.Time;
@@ -79,6 +80,9 @@ class Buff extends ManagedObject implements Logger {
 		buffType = bufftype;
 		fillAttributesOnBuff = false;
 		modsApplied = false;
+        professionEffectProvenance = "";
+        professionEffectSource = null;
+        professionEffectRegistered = false;
 
 		if (secondaryCRC != 0)
 			secondaryBuffCRCs.add(secondaryCRC);
@@ -353,4 +357,38 @@ class Buff extends ManagedObject implements Logger {
 	public abstract boolean isTrapBuff() {
 		return false;
 	}
+    protected string professionEffectProvenance;
+    protected PlayerObject professionEffectSource;
+    protected transient boolean professionEffectRegistered;
+
+    @local
+    @preLocked
+    public native void captureProfessionEffect();
+    @local
+    @preLocked
+    public native void registerProfessionEffect();
+    @local
+    @preLocked
+    public native void unregisterProfessionEffect();
+    @local
+    @read
+    public native boolean isProfessionEffectValid(PlayerObject changing, final string candidate);
+    @local
+    @read
+    public boolean isProfessionEffectValid() { return isProfessionEffectValid(null, ""); }
+    @local
+    @read
+    public string getProfessionEffectProvenance() { return professionEffectProvenance; }
+    @local
+    @read
+    public PlayerObject getProfessionEffectSource() { return professionEffectSource; }
+    @local
+    @preLocked
+    public void setProfessionEffectProvenance(final string token, PlayerObject source) {
+        professionEffectProvenance = token;
+        professionEffectSource = source;
+    }
+    @local
+    @preLocked
+    public native void refreshProfessionEffect();
 }

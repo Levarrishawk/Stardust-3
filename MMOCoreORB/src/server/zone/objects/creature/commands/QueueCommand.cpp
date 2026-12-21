@@ -6,6 +6,7 @@
  */
 
 #include "QueueCommand.h"
+#include "server/zone/managers/skill/SkillManager.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
@@ -60,6 +61,16 @@ void QueueCommand::setInvalidLocomotions(const String& lStr) {
 /*
  * Checks each invalid locomotion with the player's current locomotion
  */
+bool QueueCommand::checkStateMask(CreatureObject* creature) const {
+	return SkillManager::instance()->isProfessionCommandAuthorized(creature, this) && (creature->getStateBitmask() & stateMask) == 0;
+}
+
+bool QueueCommand::checkProfessionPermission(CreatureObject* creature, const String& ability) const {
+	if (!SkillManager::instance()->isProfessionActivationEnforced() || !creature->isPlayerCreature()) return true;
+	auto ghost = creature->getPlayerObject();
+	return ghost != nullptr && ghost->hasEffectiveAbility(ability);
+}
+
 bool QueueCommand::checkInvalidLocomotions(CreatureObject* creature) const {
 	for (int i = 0; i < invalidLocomotion.size(); ++i) {
 		if (invalidLocomotion.get(i) == creature->getLocomotion())
@@ -294,6 +305,7 @@ void QueueCommand::checkForTef(CreatureObject* creature, CreatureObject* target)
 	if (creature == nullptr || target == nullptr)
 		return;
 
+	SkillManager::instance()->recordProfessionAssistance(creature, target);
 	if (!creature->isPlayerCreature() || creature == target) {
 		return;
 	}

@@ -1,6 +1,7 @@
 
 #ifndef PETRANGEDATTACKCOMMAND_H_
 #define PETRANGEDATTACKCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
@@ -13,6 +14,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, nullptr, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		ManagedReference<PetControlDevice*> controlDevice = creature->getControlDevice().get().castTo<PetControlDevice*>();
 		if (controlDevice == nullptr)
 			return GENERALERROR;
@@ -45,6 +47,7 @@ public:
 			return GENERALERROR;
 		}
 
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, player, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		Locker clocker(controlDevice, creature);
 
 		if (controlDevice->getUseRanged()) {

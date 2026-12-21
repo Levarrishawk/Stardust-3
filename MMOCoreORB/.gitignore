@@ -61,3 +61,7 @@ build.out.prev
 bin/screenlog*
 compile_commands.json
 .env*
+!bin/conf/profession_activation_policy.json
+!bin/conf/profession_activation_settings.json
+!bin/conf/profession_activation_migration.json
+!bin/conf/profession_activation_rollout.json

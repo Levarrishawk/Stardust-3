@@ -2511,4 +2511,23 @@ class CreatureObject extends TangibleObject {
 	public native abstract float getOutOfRangeDistance(unsigned long specialRangeObjectID = 0);
 
 	public native boolean isMissionRangeObject(@dereferenced final unsigned long objectID);
+	@local
+	@read
+	public native boolean hasEffectiveSkill(final string skillName);
+
+    @dereferenced
+    protected VectorMap<unsigned long, string> professionStateProvenance;
+    @dereferenced
+    protected VectorMap<unsigned long, PlayerObject> professionStateSources;
+    @dereferenced
+    protected transient SortedVector<unsigned long> professionRegisteredStates;
+    @local
+    @preLocked
+    public native void captureProfessionState(unsigned long state);
+    @local
+    @preLocked
+    public native boolean reconcileProfessionEffects(PlayerObject changing, final string candidate);
+    @local
+    @preLocked
+    public boolean reconcileProfessionEffects() { return reconcileProfessionEffects(null, ""); }
 }

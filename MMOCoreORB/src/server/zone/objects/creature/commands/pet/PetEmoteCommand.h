@@ -7,6 +7,7 @@
 
 #ifndef PETEMOTECOMMAND_H_
 #define PETEMOTECOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
@@ -19,6 +20,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, nullptr, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		// Parse arguments (client arguments from SocialInternalCommand /socialInternal)
 		StringTokenizer tokenizer(arguments.toString());
 		uint64 targetid;

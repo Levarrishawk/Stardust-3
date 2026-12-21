@@ -16,7 +16,7 @@ function JunkDealerConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 
 	if screenID == "ask_for_loot" then
 		if self.isJawa then
-			if not CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_01") then
+			if not CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_01") then
 				CreatureObject(pPlayer):sendSystemMessage("@jawa_trader:cant_understand") -- You do not understand what this Jawa is saying.
 				clonedScreen:setStopConversation(true)
 				return pConvScreen

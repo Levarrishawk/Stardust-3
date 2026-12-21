@@ -28,9 +28,10 @@ using namespace server::zone::objects::creature::ai;
 class StorePetTask : public Task {
 	WeakReference<CreatureObject*> play;
 	WeakReference<AiAgent*> pt;
+    bool preserveLocks;
 
 public:
-	StorePetTask(CreatureObject* player, AiAgent* pet);
+	StorePetTask(CreatureObject* player, AiAgent* pet, bool preserveLocks = false);
 
 	void run();
 };

@@ -4,6 +4,7 @@
 
 #ifndef HEALDAMAGECOMMAND_H_
 #define HEALDAMAGECOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/tangible/pharmaceutical/StimPack.h"
@@ -258,6 +259,7 @@ public:
 	}
 
 	void doAreaMedicActionTarget(CreatureObject* creature, CreatureObject* targetCreature, StimPack* stimPack) const {
+		if (!SkillManager::instance()->isProfessionCommandAuthorized(creature, this)) return;
 		if (stimPack->isRangedStimPack()) {
 			RangedStimPack* rangeStim = cast<RangedStimPack*>(stimPack);
 

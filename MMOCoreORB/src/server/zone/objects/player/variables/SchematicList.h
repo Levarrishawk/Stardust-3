@@ -52,6 +52,7 @@ public:
 	bool addRewardedSchematic(DraftSchematic* schematic, short type, int quantity);
 
 	void addRewardedSchematics(SceneObject* player);
+	void appendRewardedSchematics(Vector<ManagedReference<DraftSchematic*>>& result) const;
 	void removeRewardedSchematic(DraftSchematic* schematic);
 	bool decreaseSchematicUseCount(DraftSchematic* schematic);
 

@@ -1,4 +1,5 @@
 
+#include "server/zone/managers/skill/SkillManager.h"
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/managers/creature/ValidMountScaleRange.h"
@@ -274,10 +275,10 @@ void PetManagerImplementation::handleChat(CreatureObject* speaker, AiAgent* pet,
 		}
 
 		Locker plocker(pcd, speaker);
-		pcd->setLastCommander(speaker);
-
 		if (command != GROUP)
 			pcd->setLastCommand(command);
+
+		pcd->setLastCommander(speaker);
 	}
 }
 
@@ -348,6 +349,8 @@ bool PetManagerImplementation::handleCommandTraining(CreatureObject* speaker, Ai
 
 	Locker locker(pcd);
 
+	if (SkillManager::instance()->isProfessionActivationEnforced() && pcd->getPetType() == CREATUREPET &&
+		!speaker->hasEffectiveSkill("outdoors_creaturehandler_novice")) return false;
 	unsigned int trainingCommand = pcd->getTrainingCommand();
 	int petType = pcd->getPetType();
 
@@ -478,7 +481,7 @@ void PetManagerImplementation::enqueuePetCommand(CreatureObject* player, AiAgent
 	}
 
 	// CreatureObject* pet, uint32 command, const String& args, uint64 target, int priority = -1
-	EnqueuePetCommand* enqueueCommand = new EnqueuePetCommand(pet, command, args, targetID, QueueCommand::NOCOMBATQUEUE);
+	EnqueuePetCommand* enqueueCommand = new EnqueuePetCommand(pet, command, args, targetID, QueueCommand::NOCOMBATQUEUE, player);
 
 	if (enqueueCommand == nullptr) {
 		return;
@@ -498,7 +501,7 @@ void PetManagerImplementation::enqueueOwnerOnlyPetCommand(CreatureObject* player
 		return;
 
 	// CreatureObject* pet, uint32 command, const String& args, uint64 target, int priority = -1
-	EnqueuePetCommand* enqueueCommand = new EnqueuePetCommand(pet, command, args, player->getTargetID(), QueueCommand::NOCOMBATQUEUE);
+	EnqueuePetCommand* enqueueCommand = new EnqueuePetCommand(pet, command, args, player->getTargetID(), QueueCommand::NOCOMBATQUEUE, player);
 	enqueueCommand->schedule(50);
 }
 

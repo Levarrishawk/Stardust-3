@@ -11,6 +11,7 @@
 #include "engine/engine.h"
 
 #include "engine/util/json_utils.h"
+#include "server/zone/managers/skill/ProfessionEffectProvenance.h"
 
 namespace server {
 namespace zone {
@@ -18,11 +19,13 @@ namespace objects {
 namespace creature {
 class CreatureObject;
 }
+namespace player { class PlayerObject; }
 } // namespace objects
 } // namespace zone
 } // namespace server
 
 using namespace server::zone::objects::creature;
+using namespace server::zone::objects::player;
 
 class DamageOverTime : public Serializable, public Logger {
 protected:
@@ -36,9 +39,17 @@ protected:
 	SerializableTime expires;
 	SerializableTime nextTick;
 	int secondaryStrength;
+    ProfessionEffects::Lifetime professionEffectLifetime;
+    String professionEffectProvenance;
+    ManagedReference<PlayerObject*> professionEffectSource;
+    WeakReference<CreatureObject*> professionEffectRecipient;
+    bool professionEffectRegistered = false;
+	String professionCombatLease;
+	Vector<ManagedReference<PlayerObject*>> professionCombatPlayers;
 
 public:
 	DamageOverTime();
+	~DamageOverTime();
 	DamageOverTime(CreatureObject* attacker, uint64 tp, uint8 attrib, uint32 str, uint32 dur, int secondaryStr = 0);
 
 	DamageOverTime(const DamageOverTime& dot);
@@ -58,9 +69,12 @@ public:
 	uint32 initDot(CreatureObject* victim, CreatureObject* attacker);
 	float reduceTick(float reduction);
 
-	void expireTick() {
-		expires.updateToCurrentTime();
-	}
+    bool isProfessionEffectValid(PlayerObject* changing = nullptr, const String& candidate = "") const;
+    void registerProfessionEffect(CreatureObject* recipient);
+	void expireTick();
+	void beginProfessionCombat(CreatureObject* victim, CreatureObject* attacker);
+	void refreshProfessionCombat();
+	void finishProfessionCombat(bool revokePending = true);
 
 	void multiplyDuration(float multiplier);
 
@@ -129,7 +143,7 @@ public:
 		return !expires.isPast();
 	}
 
-	inline bool isPast() {
+	inline bool isPast() const {
 		return expires.isPast();
 	}
 

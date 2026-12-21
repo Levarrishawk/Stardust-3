@@ -5,6 +5,8 @@
 #ifndef MEDITATECOMMAND_H_
 #define MEDITATECOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/events/MeditateTask.h"
 
@@ -17,6 +19,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature)) {
 			creature->sendSystemMessage("@teraskasi:med_fail");

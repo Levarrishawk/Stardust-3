@@ -17,6 +17,7 @@
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/objects/tangible/threat/ThreatMap.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/zone/Zone.h"
@@ -83,6 +84,9 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "setMoodString", &LuaCreatureObject::setMoodString},
 		{ "getMoodString", &LuaCreatureObject::getMoodString},
 		{ "hasSkill", &LuaCreatureObject::hasSkill},
+		{ "hasEffectiveSkill", &LuaCreatureObject::hasEffectiveSkill},
+        { "captureProfessionEffect", &LuaCreatureObject::captureProfessionEffect},
+        { "isProfessionEffectValid", &LuaCreatureObject::isProfessionEffectValid},
 		{ "removeSkill", &LuaCreatureObject::removeSkill},
 		{ "surrenderSkill", &LuaCreatureObject::surrenderSkill},
 		{ "getConversationSession", &LuaCreatureObject::getConversationSession},
@@ -500,6 +504,12 @@ int LuaCreatureObject::sendNewbieTutorialEnableHudElement(lua_State* L) {
 	realObject->sendNewbieTutorialEnableHudElement(ui, enable, blinkCount);
 
 	return 0;
+}
+
+int LuaCreatureObject::hasEffectiveSkill(lua_State* L) {
+	String value = lua_tostring(L, -1);
+	lua_pushboolean(L, realObject->hasEffectiveSkill(value));
+	return 1;
 }
 
 int LuaCreatureObject::hasSkill(lua_State* L) {
@@ -1686,4 +1696,19 @@ int LuaCreatureObject::removeSpaceMissionObject(lua_State* L) {
 	realObject->removeSpaceMissionObject(realObject->getObjectID(), missionObjectID, notifyClient, true);
 
 	return 0;
+}
+
+int LuaCreatureObject::captureProfessionEffect(lua_State* L) {
+    String ability = lua_tostring(L, -1);
+    Locker actorLock(realObject);
+    ProfessionEffectContext context(realObject, ability);
+    String token; ManagedReference<PlayerObject*> source;
+    ProfessionEffectContext::snapshot(token, source);
+    lua_pushstring(L, token.toCharArray()); return 1;
+}
+int LuaCreatureObject::isProfessionEffectValid(lua_State* L) {
+    String token = lua_tostring(L, -1);
+    Locker actorLock(realObject);
+    lua_pushboolean(L, SkillManager::instance()->validateProfessionEffect(realObject->getPlayerObject(), token));
+    return 1;
 }

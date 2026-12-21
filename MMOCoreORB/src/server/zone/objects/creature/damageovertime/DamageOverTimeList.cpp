@@ -51,6 +51,7 @@ uint64 DamageOverTimeList::activateDots(CreatureObject* victim) {
 			if (!dot->isPast()) {
 				states |= dot->getType();
 			} else {
+				dot->finishProfessionCombat(false);
 				if (vector->size() == 1) {
 					vector->remove(j);
 					remove(i);
@@ -76,6 +77,10 @@ uint64 DamageOverTimeList::activateDots(CreatureObject* victim) {
 		victim->clearState(CreatureState::ONFIRE);
 
 	if (nextTick.isPast()) {
+		for (int i = 0; i < size(); ++i) {
+			auto dots = &elementAt(i).getValue();
+			for (int j = 0; j < dots->size(); ++j) dots->elementAt(j).finishProfessionCombat();
+		}
 		removeAll();
 
 		states = 0;
@@ -186,6 +191,7 @@ uint32 DamageOverTimeList::addDot(CreatureObject* victim, CreatureObject* attack
 	}
 
 	DamageOverTime newDot(attacker, dotType, pool, strength, duration, secondaryStrength);
+	if (!newDot.isProfessionEffectValid()) return 0;
 	int dotPower = newDot.initDot(victim, attacker);
 
 	uint64 key = generateKey(dotType, pool, objectID);
@@ -203,11 +209,15 @@ uint32 DamageOverTimeList::addDot(CreatureObject* victim, CreatureObject* attack
 			// removed from the list, so if the dot is expired make sure
 			// to not reset it
 			if (dot.isPast()) {
+				dot.finishProfessionCombat();
+				newDot.beginProfessionCombat(victim, attacker);
 				newVec.add(newDot);
 			} else if (newDot.getStrength() >= dot.getStrength()) {
 				// but we only want to reuse the tick if the old dot has not
 				// expired yet but is being replaced due to strength
 				newDot.setNextTick(dot.getNextTick());
+				dot.finishProfessionCombat();
+				newDot.beginProfessionCombat(victim, attacker);
 				newVec.add(newDot);
 			} else // the new dot has less strength and the old dot hasn't expired
 				newVec.add(dot);
@@ -217,6 +227,7 @@ uint32 DamageOverTimeList::addDot(CreatureObject* victim, CreatureObject* attack
 		}
 	} else {
 		Vector<DamageOverTime> newVector;
+		newDot.beginProfessionCombat(victim, attacker);
 		newVector.add(newDot);
 		put(key, newVector);
 	}
@@ -359,6 +370,7 @@ void DamageOverTimeList::clear(CreatureObject* creature) {
 		for (int j = 0; j < vector->size(); ++j) {
 			DamageOverTime* dot = &vector->elementAt(j);
 
+			dot->finishProfessionCombat();
 			creature->clearState(dot->getType());
 		}
 	}
@@ -376,6 +388,7 @@ void DamageOverTimeList::validateDots(CreatureObject* creature) {
 			DamageOverTime* dot = &vector->elementAt(j);
 
 			if (dot != nullptr && !dot->isActivated()) {
+				dot->finishProfessionCombat();
 				creature->clearState(dot->getType());
 			}
 		}
@@ -490,4 +503,23 @@ void DamageOverTimeList::sendDecreaseMessage(CreatureObject* victim, uint64 type
 		victim->sendSystemMessage("@dot_message:decrease_fire");
 		break;
 	}
+}
+
+void DamageOverTimeList::reconcileProfessionEffects(CreatureObject* victim, PlayerObject* changing, const String& candidate) {
+    Locker locker(&guard);
+    uint64 before = 0, after = 0;
+    for (int i = size() - 1; i >= 0; --i) {
+        auto& dots = elementAt(i).getValue();
+        for (int j = dots.size() - 1; j >= 0; --j) {
+            auto& dot = dots.elementAt(j);
+            before |= dot.getType();
+            if (!dot.isProfessionEffectValid(changing, candidate)) {
+                dot.finishProfessionCombat(); dots.remove(j);
+            } else { dot.registerProfessionEffect(victim); after |= dot.getType(); }
+        }
+        if (dots.isEmpty()) remove(i);
+    }
+    uint64 removed = before & ~after;
+    const uint64 types[] = {CreatureState::BLEEDING, CreatureState::POISONED, CreatureState::DISEASED, CreatureState::ONFIRE};
+    for (unsigned i = 0; i < 4; ++i) if (removed & types[i]) victim->clearState(types[i]);
 }

@@ -8,6 +8,8 @@
 #include "server/zone/managers/object/ObjectManager.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionSwitchJournal.h"
+#include "server/zone/managers/skill/ProfessionCombatState.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "terrain/manager/TerrainManager.h"
 #include "templates/params/creature/CreatureAttribute.h"
@@ -984,7 +986,9 @@ void PlayerObjectImplementation::addAbility(Ability* ability, bool notifyClient)
 		return;
 	}
 
+	initializeProfessionActivationState();
 	const auto abilityName = ability->getAbilityName();
+	professionIndependentAbilities.put(abilityName.toLowerCase());
 
 	if (!abilityList.contains(abilityName)) {
 		abilityList.add(ability);
@@ -1014,6 +1018,10 @@ void PlayerObjectImplementation::addAbility(Ability* ability, bool notifyClient)
 }
 
 void PlayerObjectImplementation::addAbilities(Vector<Ability*>& abilities, bool notifyClient) {
+	initializeProfessionActivationState();
+	for (int i = 0; i < abilities.size(); ++i)
+		if (abilities.get(i) != nullptr)
+			professionIndependentAbilities.put(abilities.get(i)->getAbilityName().toLowerCase());
 	if (abilities.size() == 0) {
 		return;
 	}
@@ -1082,6 +1090,8 @@ void PlayerObjectImplementation::addAbilities(Vector<Ability*>& abilities, bool 
 }
 
 void PlayerObjectImplementation::removeAbility(Ability* ability, bool notifyClient) {
+	if (ability == nullptr) return;
+	professionIndependentAbilities.drop(ability->getAbilityName().toLowerCase());
 	int abilityIndex = abilityList.find(ability);
 	int activeIndex = activeAbilities.find(ability);
 
@@ -1114,57 +1124,18 @@ void PlayerObjectImplementation::removeAbility(Ability* ability, bool notifyClie
 }
 
 void PlayerObjectImplementation::removeAbilities(Vector<Ability*>& abilities, bool notifyClient) {
-	if (abilities.size() == 0) {
-		return;
-	}
-
-	if (notifyClient) {
-		auto initialAbility = abilities.get(0);
-
-		if (initialAbility == nullptr) {
-			return;
-		}
-
-		PlayerObjectDeltaMessage9* delta9 = new PlayerObjectDeltaMessage9(asPlayerObject());
-
-		if (delta9 == nullptr) {
-			return;
-		}
-
-		delta9->startUpdate(0x0);
-
-		abilityList.remove(abilityList.find(initialAbility));
-		activeAbilities.remove(activeAbilities.find(initialAbility), delta9, abilities.size());
-
-		for (int i = 1; i < abilities.size(); ++i) {
-			auto ability = abilities.get(i);
-
-			if (ability == nullptr) {
-				continue;
-			}
-
-			abilityList.remove(abilityList.find(ability));
-			activeAbilities.remove(activeAbilities.find(ability), delta9, 0);
-		}
-
-		delta9->close();
-
-		sendMessage(delta9);
-	} else {
-		for (int i = 0; i < abilities.size(); ++i) {
-			auto ability = abilities.get(i);
-
-			if (ability == nullptr) {
-				continue;
-			}
-
-			abilityList.remove(abilityList.find(ability));
-			activeAbilities.remove(activeAbilities.find(ability));
-		}
-	}
+	for (int i = 0; i < abilities.size(); ++i)
+		if (abilities.get(i) != nullptr) removeAbility(abilities.get(i), notifyClient);
 }
 
 void PlayerObjectImplementation::addDroidCommands(Vector<Ability*>& abilities, bool notifyClient) {
+	auto manager = SkillManager::instance();
+	if (manager->isProfessionActivationEnforced()) {
+		Vector<Ability*> approved;
+		for (int i = 0; i < abilities.size(); ++i)
+			if (abilities.get(i) != nullptr && manager->isProfessionDroidAbility(abilities.get(i)->getAbilityName())) approved.add(abilities.get(i));
+		abilities = approved;
+	}
 	if (abilities.size() == 0) {
 		return;
 	}
@@ -1216,42 +1187,197 @@ void PlayerObjectImplementation::addDroidCommands(Vector<Ability*>& abilities, b
 }
 
 void PlayerObjectImplementation::removeDroidCommands() {
-	if (droidCommandList.size() == 0) {
-		return;
-	}
-
-	auto initialAbility = droidCommandList.get(0);
-
-	if (initialAbility == nullptr) {
-		return;
-	}
-
-	PlayerObjectDeltaMessage9* delta9 = new PlayerObjectDeltaMessage9(asPlayerObject());
-
-	if (delta9 == nullptr) {
-		return;
-	}
-
-	delta9->startUpdate(0x0);
-
-	activeAbilities.remove(activeAbilities.find(initialAbility), delta9, droidCommandList.size());
-
-	for (int i = 1; i < droidCommandList.size(); i++) {
-		auto ability = droidCommandList.get(i);
-
-		if (ability == nullptr) {
-			continue;
-		}
-
-		activeAbilities.remove(activeAbilities.find(ability), delta9, 0);
-	}
-
-	delta9->close();
-
-	sendMessage(delta9);
-
-	// Clear the droid commands
+	if (droidCommandList.size() == 0) return;
 	droidCommandList.removeAll();
+	auto owner = getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+	if (owner != nullptr) {
+		// Rebuild the union: removing a droid must not revoke a shared player command.
+		SkillManager::instance()->rebuildProfessionContributions(owner, true);
+		return;
+	}
+	Vector<String> effective;
+	if (!SkillManager::instance()->isProfessionActivationEnforced()) {
+		for (int i = 0; i < abilityList.size(); ++i)
+			if (abilityList.get(i) != nullptr) effective.add(abilityList.get(i)->getAbilityName());
+	}
+	reconcileProfessionAbilities(effective, true);
+}
+
+namespace {
+bool loadProfessionCombat(const String& saved, const String& activation, ProfessionCombat::State& state) {
+	if (!saved.isEmpty()) return ProfessionCombat::decode(saved.toCharArray(), state);
+	ProfessionActivation::State previous;
+	if (ProfessionActivation::decodeState(activation.toCharArray(), previous)) state.lastAt = previous.lastCombatAt;
+	return true;
+}
+}
+
+String PlayerObjectImplementation::getProfessionCombatState() const {
+	ReadLocker locker(_this.getReferenceUnsafeStaticCast());
+	return professionCombatState;
+}
+
+bool PlayerObjectImplementation::noteProfessionCombat(uint64 sourceID, bool open) {
+	Locker locker(asPlayerObject());
+	if (asPlayerObject()->_isMarkedForDeletion()) return false;
+	ProfessionCombat::State state;
+	if (!loadProfessionCombat(professionCombatState, professionActivationState, state)) return false;
+	Time now; state.expire(now.getMiliTime());
+	state.source(sourceID, open, now.getMiliTime());
+	std::string encoded = ProfessionCombat::encode(state);
+	professionCombatState = encoded.empty() ? "PC1:INVALID" : encoded.c_str();
+	asPlayerObject()->_setUpdated(true);
+	return !encoded.empty();
+}
+
+bool PlayerObjectImplementation::updateProfessionCombatLease(const String& key, uint64 expiry, bool remove) {
+	Locker locker(asPlayerObject());
+	if (asPlayerObject()->_isMarkedForDeletion()) return false;
+	ProfessionCombat::State state;
+	if (!loadProfessionCombat(professionCombatState, professionActivationState, state)) return false;
+	Time now; state.expire(now.getMiliTime());
+	if (remove) state.release(key.toCharArray(), now.getMiliTime());
+	else state.lease(key.toCharArray(), expiry, now.getMiliTime());
+	std::string encoded = ProfessionCombat::encode(state);
+	professionCombatState = encoded.empty() ? "PC1:INVALID" : encoded.c_str();
+	asPlayerObject()->_setUpdated(true);
+	return !encoded.empty();
+}
+
+bool PlayerObjectImplementation::restoreProfessionCombat() {
+	Locker locker(asPlayerObject());
+	if (asPlayerObject()->_isMarkedForDeletion()) return false;
+	ProfessionCombat::State state;
+	if (!loadProfessionCombat(professionCombatState, professionActivationState, state)) return false;
+	Time now; state.restore(now.getMiliTime());
+	professionCombatState = ProfessionCombat::encode(state).c_str();
+	asPlayerObject()->_setUpdated(true);
+	return true;
+}
+
+bool PlayerObjectImplementation::hasEffectiveAbility(const String& ability) const {
+	auto manager = SkillManager::instance();
+	if (!manager->isProfessionActivationEnforced()) return abilityList.contains(ability);
+	if (droidCommandList.contains(ability) && manager->isProfessionDroidAbility(ability)) return true;
+	auto owner = const_cast<PlayerObjectImplementation*>(this)->getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+	return owner != nullptr && manager->isProfessionAbilityEffective(owner, ability);
+}
+
+bool PlayerObjectImplementation::hasIndependentProfessionAbility(const String& ability) const {
+	return professionIndependentAbilities.contains(ability.toLowerCase());
+}
+
+String PlayerObjectImplementation::getProfessionActivationState() const {
+	ReadLocker locker(_this.getReferenceUnsafeStaticCast());
+	return ProfessionSwitchJournal::instance().authority(const_cast<PlayerObjectImplementation*>(this)->getParentID(), _this.getReferenceUnsafeStaticCast()->getObjectID(), professionActivationState);
+}
+
+bool PlayerObjectImplementation::initializeProfessionActivationState() {
+	Locker locker(asPlayerObject());
+	ProfessionActivation::State state;
+	if (!professionActivationState.isEmpty())
+		return ProfessionActivation::decodeState(professionActivationState.toCharArray(), state);
+	auto owner = getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+	if (owner == nullptr) return false;
+	ProfessionActivation::Names learned, known, independent;
+	SkillManager::instance()->collectLearnedAbilities(owner, learned);
+	for (int i = 0; i < professionIndependentAbilities.size(); ++i)
+		independent.insert(professionIndependentAbilities.get(i).toCharArray());
+	for (int i = 0; i < abilityList.size(); ++i)
+		if (abilityList.get(i) != nullptr)
+			known.insert(ProfessionActivation::commandKey(abilityList.get(i)->getAbilityName().toCharArray()));
+	state = ProfessionActivation::migrateLegacyAbilities(known, learned, independent);
+	for (auto const& name : independent) professionIndependentAbilities.put(String(name.c_str()));
+	professionActivationState = ProfessionActivation::encodeState(state).c_str();
+	asPlayerObject()->_setUpdated(true);
+	return true;
+}
+
+bool PlayerObjectImplementation::storeProfessionActivationState(const String& encoded) {
+	Locker locker(asPlayerObject());
+	ProfessionActivation::State state;
+	if (!ProfessionActivation::decodeState(encoded.toCharArray(), state)) return false;
+    ProfessionTransactions::Journal journal;
+    auto status = ProfessionSwitchJournal::instance().read(getParentID(), asPlayerObject()->getObjectID(), journal);
+    if (status == ProfessionSwitchJournal::Failed || status == ProfessionSwitchJournal::Uncertain) return false;
+    ProfessionActivation::State current;
+    String authoritative = ProfessionSwitchJournal::instance().authority(getParentID(), asPlayerObject()->getObjectID(), professionActivationState);
+    if (!ProfessionActivation::decodeState(authoritative.toCharArray(), current) || state.revision < current.revision) return false;
+    if (status == ProfessionSwitchJournal::Ready &&
+        (!ProfessionTransactions::sameAuthority(state, journal.after) || state.revision < journal.after.revision ||
+         (journal.phase == ProfessionTransactions::Pending && state.revision != journal.after.revision))) return false;
+	professionActivationState = encoded;
+	asPlayerObject()->_setUpdated(true);
+	return true;
+}
+
+void PlayerObjectImplementation::rememberProfessionSkillAbilities(Vector<Ability*>& abilities) {
+	for (int i = 0; i < abilities.size(); ++i) {
+		Ability* ability = abilities.get(i);
+		if (ability != nullptr && !abilityList.contains(ability->getAbilityName())) abilityList.add(ability);
+	}
+}
+
+void PlayerObjectImplementation::reconcileProfessionAbilities(Vector<String>& effective, bool notifyClient) {
+	ProfessionActivation::Names wanted;
+	for (int i = 0; i < effective.size(); ++i)
+		wanted.insert(ProfessionActivation::commandKey(effective.get(i).toCharArray()));
+	Vector<Ability*> desired;
+	ProfessionActivation::Names added;
+	for (int i = 0; i < abilityList.size(); ++i) {
+		Ability* ability = abilityList.get(i);
+		if (ability == nullptr) continue;
+		std::string key = ProfessionActivation::commandKey(ability->getAbilityName().toCharArray());
+		if (wanted.count(key) && added.insert(key).second) desired.add(ability);
+	}
+	// Droid commands are an independent transient source, not player skill ownership.
+	for (int i = 0; i < droidCommandList.size(); ++i) {
+		Ability* ability = droidCommandList.get(i);
+		if (ability == nullptr || (SkillManager::instance()->isProfessionActivationEnforced() && !SkillManager::instance()->isProfessionDroidAbility(ability->getAbilityName()))) continue;
+		std::string key = ProfessionActivation::commandKey(ability->getAbilityName().toCharArray());
+		wanted.insert(key);
+		if (added.insert(key).second) desired.add(ability);
+	}
+	ProfessionActivation::Names retained;
+	for (int i = activeAbilities.size() - 1; i >= 0; --i) {
+		Ability* ability = activeAbilities.get(i);
+		std::string key = ability == nullptr ? std::string() : ProfessionActivation::commandKey(ability->getAbilityName().toCharArray());
+		if (wanted.count(key) && retained.insert(key).second) continue;
+		if (notifyClient) {
+			auto message = new PlayerObjectDeltaMessage9(asPlayerObject());
+			message->startUpdate(0);
+			activeAbilities.remove(i, message, 1);
+			message->close(); sendMessage(message);
+		} else activeAbilities.remove(i);
+	}
+	for (int i = 0; i < desired.size(); ++i) {
+		Ability* ability = desired.get(i);
+		if (activeAbilities.contains(ability->getAbilityName())) continue;
+		if (notifyClient) {
+			auto message = new PlayerObjectDeltaMessage9(asPlayerObject());
+			message->startUpdate(0);
+			activeAbilities.add(ability, message, 1);
+			message->close(); sendMessage(message);
+		} else activeAbilities.add(ability);
+	}
+}
+
+void PlayerObjectImplementation::replaceProfessionSchematics(Vector<ManagedReference<DraftSchematic*>>& desired, bool notifyClient) {
+	schematicList.appendRewardedSchematics(desired);
+	Vector<ManagedReference<DraftSchematic*>> unique;
+	for (int i = 0; i < desired.size(); ++i)
+		if (desired.get(i) != nullptr && !schematicList.contains(unique, desired.get(i))) unique.add(desired.get(i));
+	desired = unique;
+	bool same = schematicList.size() == desired.size();
+	for (int i = 0; same && i < desired.size(); ++i) same = schematicList.contains(desired.get(i));
+	if (same) return;
+	if (notifyClient) {
+		auto message = new PlayerObjectDeltaMessage9(asPlayerObject());
+		message->startUpdate(4);
+		schematicList.removeAll(message);
+		message->close(); sendMessage(message);
+	} else schematicList.removeAll();
+	addSchematics(desired, notifyClient);
 }
 
 bool PlayerObjectImplementation::addSchematics(Vector<ManagedReference<DraftSchematic* > >& schematics, bool notifyClient) {
@@ -4068,4 +4194,8 @@ void PlayerObjectImplementation::createHelperDroid() {
 
 	Reference<Task*> createDroid = new SpawnHelperDroidTask(player);
 	createDroid->schedule(5000);
+}
+
+bool PlayerObjectImplementation::hasPendingProfessionSwitch() const {
+    return ProfessionSwitchJournal::instance().pending(const_cast<PlayerObjectImplementation*>(this)->getParentID(), _this.getReferenceUnsafeStaticCast()->getObjectID());
 }

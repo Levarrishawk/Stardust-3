@@ -79,6 +79,7 @@ namespace player {
 		int setCompletedQuestsBit(lua_State* L);
 		int clearCompletedQuestsBit(lua_State* L);
 		int hasAbility(lua_State* L);
+		int hasEffectiveAbility(lua_State* L);
 		int addAbility(lua_State* L);
 		int removeAbility(lua_State* L);
 		int getExperience(lua_State* L);

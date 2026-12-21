@@ -7,6 +7,7 @@
 
 #ifndef SQUADLEADERCOMMAND_H_
 #define SQUADLEADERCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "CombatQueueCommand.h"
 #include "server/zone/objects/group/GroupObject.h"
@@ -57,6 +58,8 @@ public:
 	}
 
 	static bool isValidGroupAbilityTarget(CreatureObject* leader, CreatureObject* target, bool allowPet) {
+		if (leader == nullptr) return false;
+		if (SkillManager::instance()->isProfessionActivationEnforced() && !leader->hasEffectiveSkill("outdoors_squadleader_novice")) return false;
 
 		if (target == nullptr || target->isDead() || target->isIncapacitated()) {
 			return false;

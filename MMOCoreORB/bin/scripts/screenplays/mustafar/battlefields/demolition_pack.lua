@@ -172,6 +172,8 @@ function DemolitionPack:clearKeys(oid)
 	deleteData(oid .. ":demoInWorld")
 	deleteData(oid .. ":demoMines")
 	deleteData(oid .. ":demoTier")
+    deleteData(oid .. ":demoSource")
+    deleteStringData(oid .. ":demoProvenance")
 	deleteData(oid .. ":demoCharge")
 	deleteData(oid .. ":demoSession")
 end
@@ -361,6 +363,8 @@ function DemolitionPack:placeCharge(pPack, pPlayer)
 	local session = readData(packOid .. ":demoSession")
 
 	writeData(chargeOid .. ":demoTier", tier)
+    writeData(chargeOid .. ":demoSource", SceneObject(pPlayer):getObjectID())
+    writeStringData(chargeOid .. ":demoProvenance", CreatureObject(pPlayer):captureProfessionEffect(tier > 0 and "skill:combat_commando_novice" or ""))
 	writeData(chargeOid .. ":demoSession", session)
 
 	if (ValleyBattlefield ~= nil) then
@@ -426,27 +430,27 @@ function DemolitionPack:commandoLevel(pPlayer)
 
 	local level = 0
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_novice")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_novice")) then
 		level = level + 1
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_thrownweapon_01")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_thrownweapon_01")) then
 		level = level + 1
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_thrownweapon_02")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_thrownweapon_02")) then
 		level = level + 1
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_thrownweapon_03")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_thrownweapon_03")) then
 		level = level + 1
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_thrownweapon_04")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_thrownweapon_04")) then
 		level = level + 1
 	end
 
-	if (CreatureObject(pPlayer):hasSkill("combat_commando_master")) then
+	if (CreatureObject(pPlayer):hasEffectiveSkill("combat_commando_master")) then
 		return 5
 	end
 
@@ -524,6 +528,12 @@ function DemolitionPack:blast(pCharge, pPlayer)
 	end
 
 	local chargeOid = SceneObject(pCharge):getObjectID()
+    local pSource = getSceneObject(readData(chargeOid .. ":demoSource"))
+    if (pSource == nil) then pSource = pPlayer end
+    if (not CreatureObject(pSource):isProfessionEffectValid(readStringData(chargeOid .. ":demoProvenance"))) then
+        self:destroyDemoObject(pCharge)
+        return
+    end
 	local tier = readData(chargeOid .. ":demoTier")
 	local row = self.tiers[tier]
 

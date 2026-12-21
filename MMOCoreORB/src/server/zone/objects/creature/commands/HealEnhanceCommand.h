@@ -5,6 +5,8 @@
 #ifndef HEALENHANCECOMMAND_H_
 #define HEALENHANCECOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/tangible/pharmaceutical/EnhancePack.h"
 #include "server/zone/ZoneServer.h"
@@ -248,6 +250,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* enhancer, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(enhancer, this);
 		int result = doCommonMedicalCommandChecks(enhancer);
 
 		if (result != SUCCESS)
@@ -403,7 +406,7 @@ public:
 		if (playerMan == nullptr)
 			return GENERALERROR;
 
-		uint32 amountEnhanced = playerMan->healEnhance(enhancer, patient, attribute, buffPower, enhancePack->getDuration(), enhancePack->getAbsorption());
+		uint32 amountEnhanced = playerMan->healEnhance(enhancer, patient, attribute, buffPower, enhancePack->getDuration(), enhancePack->getAbsorption(), enhancePack);
 
 		if (enhancer->isPlayerCreature() && patient->isPlayerCreature()) {
 			playerMan->sendBattleFatigueMessage(enhancer, patient);

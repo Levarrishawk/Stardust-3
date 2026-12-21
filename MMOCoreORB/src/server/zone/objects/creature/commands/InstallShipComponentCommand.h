@@ -204,7 +204,7 @@ public:
 		for (int i = 0; i < certs.size(); ++i) {
 			auto cert = certs.get(i);
 
-			if (!ghost->hasAbility(cert) && !player->hasSkill(cert)) {
+			if (!ghost->hasEffectiveAbility(cert) && !player->hasEffectiveSkill(cert)) {
 				return false;
 			}
 		}

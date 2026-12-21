@@ -676,7 +676,7 @@ int StructureManager::placeStructureFromDeed(CreatureObject* creature, Structure
 	if (ghost != nullptr) {
 		String abilityRequired = serverTemplate->getAbilityRequired();
 
-		if (!abilityRequired.isEmpty() && !ghost->hasAbility(abilityRequired)) {
+		if (!abilityRequired.isEmpty() && !ghost->hasEffectiveAbility(abilityRequired)) {
 			creature->sendSystemMessage("@player_structure:" + abilityRequired);
 			return 1;
 		}
@@ -1617,7 +1617,7 @@ void StructureManager::promptSelectSign(StructureObject* structure, CreatureObje
 		if (signTemplate->getRequiredSkill().isEmpty()) {
 			signBox->addMenuItem(signTemplate->getSuiItem());
 		} else {
-			if (player->hasSkill(signTemplate->getRequiredSkill())) {
+			if (player->hasEffectiveSkill(signTemplate->getRequiredSkill())) {
 				signBox->addMenuItem(signTemplate->getSuiItem());
 			}
 		}

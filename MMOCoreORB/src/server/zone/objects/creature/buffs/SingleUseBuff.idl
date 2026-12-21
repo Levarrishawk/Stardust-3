@@ -48,6 +48,7 @@ class SingleUseBuff extends Buff {
 
 	@preLocked
 	public void activate() {
+        if (!isProfessionEffectValid()) return;
 		super.activate();
 		addObservers();
 	}
@@ -60,6 +61,7 @@ class SingleUseBuff extends Buff {
 
 	@preLocked
 	public void initializeBuffObservers() {
+        if (!isProfessionEffectValid()) return;
 		addObservers();
 	}
 

@@ -5,6 +5,8 @@
 #ifndef CENTEROFBEINGCOMMAND_H_
 #define CENTEROFBEINGCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 class CenterOfBeingCommand : public QueueCommand {
 public:
 
@@ -14,6 +16,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

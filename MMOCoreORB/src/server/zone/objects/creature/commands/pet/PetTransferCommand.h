@@ -1,6 +1,7 @@
 
 #ifndef PETTRANSFERCOMMAND_H_
 #define PETTRANSFERCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/scene/SceneObject.h"
@@ -12,6 +13,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+		if (!SkillManager::instance()->isProfessionPetCommandAuthorized(creature, nullptr, getQueueCommandName())) return INSUFFICIENTPERMISSION;
 		ManagedReference<PetControlDevice*> controlDevice = creature->getControlDevice().get().castTo<PetControlDevice*>();
 
 		if (controlDevice == nullptr)
@@ -89,7 +91,7 @@ public:
 		}
 
 		// None CH can only have 1 active pet.
-		if (targetPlayer->hasSkill("outdoors_creaturehandler_novice") && ((petLevel + pet->getLevel()) > targetPlayer->getSkillMod("tame_level"))) {
+		if (targetPlayer->hasEffectiveSkill("outdoors_creaturehandler_novice") && ((petLevel + pet->getLevel()) > targetPlayer->getSkillMod("tame_level"))) {
 			player->sendSystemMessage("@pet/pet_menu:no_chance"); // That person has no chance of controlling this creature. Transfer failed.
 			return GENERALERROR;
 		}

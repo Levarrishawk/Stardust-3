@@ -76,11 +76,11 @@ public:
 
 		int maxDecrease = 1;
 
-		if (creature->hasSkill("combat_smuggler_slicing_04"))
+		if (creature->hasEffectiveSkill("combat_smuggler_slicing_04"))
 			maxDecrease = 4;
-		else if (creature->hasSkill("combat_smuggler_slicing_03"))
+		else if (creature->hasEffectiveSkill("combat_smuggler_slicing_03"))
 			maxDecrease = 3;
-		else if (creature->hasSkill("combat_smuggler_slicing_02"))
+		else if (creature->hasEffectiveSkill("combat_smuggler_slicing_02"))
 			maxDecrease = 2;
 
 		count -= System::random(maxDecrease - 1) + 1;

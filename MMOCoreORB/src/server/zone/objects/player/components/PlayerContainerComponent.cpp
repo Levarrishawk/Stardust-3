@@ -68,7 +68,7 @@ int PlayerContainerComponent::checkEquipmentRequirements(SceneObject* sceneObjec
 					for (int i = 0; i < skillsRequired.size(); i++) {
 						const String& skill = skillsRequired.get(i);
 
-						if (!skill.isEmpty() && creo->hasSkill(skill)) {
+						if (!skill.isEmpty() && creo->hasEffectiveSkill(skill)) {
 							hasSkill = true;
 							break;
 						}

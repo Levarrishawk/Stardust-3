@@ -5,6 +5,7 @@
 #include "CommandQueueEnqueue.h"
 
 #include "server/zone/managers/objectcontroller/ObjectController.h"
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 
@@ -40,6 +41,13 @@ void CommandQueueEnqueueCallback::run() {
 
 		player->debug() << "command spam detected";
 	} else {
+		if (miliDifference < 1000)
+			client->increaseCommandCount();
+		else {
+			client->resetCommandCount();
+			commandCooldown->updateToCurrentTime();
+		}
+
 		ObjectController* objectController = server->getObjectController();
 		int priority = QueueCommand::NOCOMBATQUEUE;
 
@@ -47,17 +55,16 @@ void CommandQueueEnqueueCallback::run() {
 			const QueueCommand* queueCommand = objectController->getQueueCommand(actionCRC);
 
 			if (queueCommand != nullptr) {
+				Locker locker(player);
+				if (!SkillManager::instance()->isProfessionCommandAuthorized(player, queueCommand)) {
+					queueCommand->onFail(actionCount, player, QueueCommand::INSUFFICIENTPERMISSION);
+					return;
+				}
 				actionName = queueCommand->getQueueCommandName().toCharArray();
 				priority = queueCommand->getDefaultPriority();
 			}
 		}
 
-		if (miliDifference < 1000)
-			client->increaseCommandCount();
-		else {
-			client->resetCommandCount();
-			commandCooldown->updateToCurrentTime();
-		}
 
 		player->enqueueCommand(actionCRC, actionCount, targetID, arguments, priority, actionCount&0x3FFFFFFF);
 	}

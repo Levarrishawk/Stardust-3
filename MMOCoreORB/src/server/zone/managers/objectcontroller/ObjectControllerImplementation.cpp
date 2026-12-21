@@ -9,6 +9,8 @@
 #include "server/zone/managers/objectcontroller/command/CommandConfigManager.h"
 #include "server/zone/managers/objectcontroller/command/CommandList.h"
 #include "server/zone/managers/skill/SkillModManager.h"
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 
@@ -82,6 +84,10 @@ float ObjectControllerImplementation::activateCommand(CreatureObject* object, un
 		return 0.f;
 	}
 
+	if (!SkillManager::instance()->isProfessionCommandAuthorized(object, queueCommand)) {
+		queueCommand->onFail(actionCount, object, QueueCommand::INSUFFICIENTPERMISSION);
+		return 0.f;
+	}
 	float commandTime = queueCommand->getCommandDuration(object, arguments);
 	const String& characterAbility = queueCommand->getCharacterAbility();
 
@@ -91,7 +97,7 @@ float ObjectControllerImplementation::activateCommand(CreatureObject* object, un
 		if (object->isPlayerCreature()) {
 			Reference<PlayerObject*> playerObject =  object->getSlottedObject("ghost").castTo<PlayerObject*>();
 
-			if (playerObject == nullptr || !playerObject->hasAbility(characterAbility)) {
+			if (playerObject == nullptr || !playerObject->hasEffectiveAbility(characterAbility)) {
 				object->clearQueueAction(actionCount, 0, 2);
 
 				return 0.f;
@@ -148,6 +154,7 @@ float ObjectControllerImplementation::activateCommand(CreatureObject* object, un
 		object->addSkillMod(SkillModManager::ABILITYBONUS, skillMod, value, false);
 	}
 
+    ProfessionEffectContext professionEffects(object, queueCommand);
 	int errorNumber = queueCommand->doQueueCommand(object, targetID, arguments);
 
 #ifdef WITH_DEV_MODE

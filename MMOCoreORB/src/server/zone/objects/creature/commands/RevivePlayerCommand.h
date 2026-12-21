@@ -5,6 +5,8 @@
 #ifndef REVIVEPLAYERCOMMAND_H_
 #define REVIVEPLAYERCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/tangible/pharmaceutical/RevivePack.h"
 #include "server/zone/ZoneServer.h"
@@ -146,6 +148,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		int result = doCommonMedicalCommandChecks(creature);
 

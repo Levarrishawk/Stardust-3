@@ -39,6 +39,7 @@ public:
 	void loadDraftSchematicDatabase();
 
 	bool addSchematics(PlayerObject* playerObject, const Vector<String>& schematicgroups, bool updateClient);
+	void collectProfessionSchematics(const Vector<String>& groups, Vector<ManagedReference<DraftSchematic*>>& result);
 	void removeSchematics(PlayerObject* playerObject, const Vector<String>& schematicgroups, bool updateClient);
 //	bool addSchematic(PlayerObject* playerObject, DraftSchematic* schematic, bool updateClient);
 //	void removeSchematic(PlayerObject* playerObject, DraftSchematic* schematic, bool updateClient);

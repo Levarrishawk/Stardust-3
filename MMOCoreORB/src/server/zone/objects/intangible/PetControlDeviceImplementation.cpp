@@ -1,4 +1,6 @@
 #include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/objects/intangible/PetControlObserver.h"
 #include "server/zone/objects/intangible/tasks/EnqueuePetCommand.h"
 #include "server/zone/managers/creature/PetManager.h"
@@ -35,6 +37,8 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 		return;
 	}
 
+    auto professionGhost = player->getPlayerObject();
+    if (professionGhost != nullptr && professionGhost->hasPendingProfessionSwitch()) return;
 	if (!isASubChildOf(player)) {
 		return;
 	}
@@ -225,7 +229,7 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 		if (creaturePet == nullptr)
 			return;
 
-		bool ch = player->hasSkill("outdoors_creaturehandler_novice");
+		bool ch = player->hasEffectiveSkill("outdoors_creaturehandler_novice");
 
 		if (ch) {
 			maxPets = player->getSkillMod("keep_creature");
@@ -299,6 +303,15 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 		server->getZoneServer()->getPlayerManager()->handleAbortTradeMessage(player);
 	}
 
+    professionCallSerial = SkillManager::instance()->nextProfessionPetCallSerial(player, getObjectID(), professionCallSerial);
+    if (!professionCallSerial) return;
+    if (petType == PetManager::CREATUREPET && SkillManager::instance()->professionPetNeedsHandler(player, pet)) {
+        ProfessionEffectContext professionEffects(player, String("tame"));
+        ProfessionEffectContext::snapshot(professionCallProvenance, professionCallSource);
+    } else {
+        ProfessionEffects::Record independent; independent.kind = ProfessionEffects::Independent;
+        professionCallProvenance = ProfessionEffects::encode(independent).c_str(); professionCallSource = nullptr;
+    }
 	if (player->getCurrentCamp() == nullptr && player->getCityRegion() == nullptr && !ghost->isPrivileged() && !isBombDroid) {
 		Reference<CallPetTask*> callPet = new CallPetTask(_this.getReferenceUnsafeStaticCast(), player, "call_pet");
 
@@ -402,6 +415,22 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		return;
 
 	assert(controlledObject->isLockedByCurrentThread());
+    if (player == nullptr) return;
+    if (petType == PetManager::CREATUREPET &&
+        (!professionCallProvenance.isEmpty() || SkillManager::instance()->professionPetNeedsHandler(player, controlledObject->asCreatureObject())) &&
+        !SkillManager::instance()->validateProfessionEffect(professionCallSource, professionCallProvenance)) { cancelSpawnObject(player); return; }
+	if (SkillManager::instance()->isProfessionActivationEnforced() && petType == PetManager::CREATUREPET &&
+		!player->hasEffectiveSkill("outdoors_creaturehandler_novice")) {
+		auto pet = dynamic_cast<Creature*>(controlledObject.get());
+		bool blocked = pet == nullptr || pet->getAdultLevel() > 10 || pet->isVicious();
+		auto ghost = player->getPlayerObject();
+		if (ghost == nullptr) blocked = true;
+		else for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+			auto active = ghost->getActivePet(i);
+			if (active != nullptr && active != controlledObject.get() && active->isCreature()) blocked = true;
+		}
+		if (blocked) { cancelSpawnObject(player); return; }
+	}
 
 	if (!isASubChildOf(player))
 		return;
@@ -865,7 +894,7 @@ bool PetControlDeviceImplementation::canBeTradedTo(CreatureObject* player, Creat
 		int maxStoredPets = playerManager->getBaseStoredCreaturePets();
 		int maxLevelofPets = 10;
 		int level = pet->getAdultLevel();
-		bool ch = receiver->hasSkill("outdoors_creaturehandler_novice");
+		bool ch = receiver->hasEffectiveSkill("outdoors_creaturehandler_novice");
 
 		if (ch) {
 			maxStoredPets += receiver->getSkillMod("stored_pets");
@@ -1293,20 +1322,20 @@ void PetControlDeviceImplementation::setTrainingCommand(unsigned int commandID) 
 		}
 	}
 	else if (petType == PetManager::CREATUREPET) {
-		if (((commandID == PetManager::ATTACK || commandID == PetManager::FOLLOW || commandID == PetManager::STORE) && !owner->hasSkill("outdoors_creaturehandler_novice") ) ||
-			(commandID == PetManager::STAY && !owner->hasSkill("outdoors_creaturehandler_training_01")) ||
-			(commandID == PetManager::GUARD && !owner->hasSkill("outdoors_creaturehandler_training_02")) ||
-			(commandID == PetManager::FRIEND && !owner->hasSkill("outdoors_creaturehandler_support_03")) ||
-			((commandID == PetManager::PATROL || commandID == PetManager::GETPATROLPOINT || commandID == PetManager::CLEARPATROLPOINTS) && !owner->hasSkill("outdoors_creaturehandler_training_03")) ||
-			((commandID == PetManager::FORMATION1 || commandID == PetManager::FORMATION2) && !owner->hasSkill("outdoors_creaturehandler_training_04")) ||
-			(commandID == PetManager::TRANSFER && !owner->hasSkill("outdoors_creaturehandler_master")) ||
-			(commandID == PetManager::TRICK1 && !owner->hasSkill("outdoors_creaturehandler_healing_01")) ||
-			(commandID == PetManager::TRICK2 && !owner->hasSkill("outdoors_creaturehandler_healing_03")) ||
-			(commandID == PetManager::GROUP && !owner->hasSkill("outdoors_creaturehandler_support_01")) ||
-			(commandID == PetManager::SPECIAL_ATTACK1 && (!owner->hasSkill("outdoors_creaturehandler_taming_03") || !pet->hasSpecialAttack(1))) ||
-			(commandID == PetManager::SPECIAL_ATTACK2 && (!owner->hasSkill("outdoors_creaturehandler_taming_04") || !pet->hasSpecialAttack(2))) ||
-			(commandID == PetManager::RANGED_ATTACK && (!owner->hasSkill("outdoors_creaturehandler_master") || !pet->hasRangedWeapon())) ||
-			(commandID == PetManager::FOLLOWOTHER && !owner->hasSkill("outdoors_creaturehandler_support_02")) ||
+		if (((commandID == PetManager::ATTACK || commandID == PetManager::FOLLOW || commandID == PetManager::STORE) && !owner->hasEffectiveSkill("outdoors_creaturehandler_novice") ) ||
+			(commandID == PetManager::STAY && !owner->hasEffectiveSkill("outdoors_creaturehandler_training_01")) ||
+			(commandID == PetManager::GUARD && !owner->hasEffectiveSkill("outdoors_creaturehandler_training_02")) ||
+			(commandID == PetManager::FRIEND && !owner->hasEffectiveSkill("outdoors_creaturehandler_support_03")) ||
+			((commandID == PetManager::PATROL || commandID == PetManager::GETPATROLPOINT || commandID == PetManager::CLEARPATROLPOINTS) && !owner->hasEffectiveSkill("outdoors_creaturehandler_training_03")) ||
+			((commandID == PetManager::FORMATION1 || commandID == PetManager::FORMATION2) && !owner->hasEffectiveSkill("outdoors_creaturehandler_training_04")) ||
+			(commandID == PetManager::TRANSFER && !owner->hasEffectiveSkill("outdoors_creaturehandler_master")) ||
+			(commandID == PetManager::TRICK1 && !owner->hasEffectiveSkill("outdoors_creaturehandler_healing_01")) ||
+			(commandID == PetManager::TRICK2 && !owner->hasEffectiveSkill("outdoors_creaturehandler_healing_03")) ||
+			(commandID == PetManager::GROUP && !owner->hasEffectiveSkill("outdoors_creaturehandler_support_01")) ||
+			(commandID == PetManager::SPECIAL_ATTACK1 && (!owner->hasEffectiveSkill("outdoors_creaturehandler_taming_03") || !pet->hasSpecialAttack(1))) ||
+			(commandID == PetManager::SPECIAL_ATTACK2 && (!owner->hasEffectiveSkill("outdoors_creaturehandler_taming_04") || !pet->hasSpecialAttack(2))) ||
+			(commandID == PetManager::RANGED_ATTACK && (!owner->hasEffectiveSkill("outdoors_creaturehandler_master") || !pet->hasRangedWeapon())) ||
+			(commandID == PetManager::FOLLOWOTHER && !owner->hasEffectiveSkill("outdoors_creaturehandler_support_02")) ||
 			(commandID == PetManager::RECHARGEOTHER))
 				return;
 	}
@@ -1336,7 +1365,7 @@ void PetControlDeviceImplementation::setTrainingCommand(unsigned int commandID) 
 }
 
 void PetControlDeviceImplementation::trainAsMount(CreatureObject* player) {
-	if (isTrainedAsMount() || !player->hasSkill("outdoors_creaturehandler_support_04"))
+	if (isTrainedAsMount() || !player->hasEffectiveSkill("outdoors_creaturehandler_support_04"))
 		return;
 
 	PetManager* petManager = player->getZoneServer()->getPetManager();
@@ -1477,4 +1506,68 @@ String PetControlDeviceImplementation::getRequiredAstromechCert() {
 
 	String entry = templateData->getTemplateFileName();
 	return requiredSkill + entry.charAt(entry.length() - 1);
+}
+
+void PetControlDeviceImplementation::setLastCommander(SceneObject* commander) {
+    auto pet = controlledObject.get().castTo<AiAgent*>();
+    auto manager = SkillManager::instance();
+    if (professionOrderRegistered) manager->releaseProfessionEffect(professionOrderSource, pet);
+    professionOrderRegistered = false;
+    professionOrderProvenance = ""; professionOrderSource = nullptr;
+    lastCommander = commander;
+    if (petType != PetManager::CREATUREPET || pet == nullptr || commander == nullptr || !commander->isPlayerCreature()) return;
+    auto owner = pet->getLinkedCreature().get();
+    bool basic = lastCommand == PetManager::FOLLOW || lastCommand == PetManager::FOLLOWOTHER || lastCommand == PetManager::ATTACK || lastCommand == PetManager::STAY;
+    if (basic && !manager->professionPetNeedsHandler(owner, pet)) return;
+    ProfessionEffectContext professionEffects(commander->asCreatureObject(), String("tame"));
+    ProfessionEffectContext::snapshot(professionOrderProvenance, professionOrderSource);
+    manager->retainProfessionEffect(professionOrderSource, pet);
+    professionOrderRegistered = professionOrderSource != nullptr;
+}
+bool PetControlDeviceImplementation::isProfessionPetOrderValid() const {
+    if (professionOrderProvenance.isEmpty()) return true;
+    return SkillManager::instance()->validateProfessionEffect(professionOrderSource, professionOrderProvenance);
+}
+void PetControlDeviceImplementation::reconcileProfessionPetOrder(PlayerObject* changing, const String& candidate) {
+    auto pet = controlledObject.get().castTo<AiAgent*>();
+    if (pet == nullptr || professionOrderProvenance.isEmpty()) return;
+    auto manager = SkillManager::instance();
+    if (manager->validateProfessionEffect(professionOrderSource, professionOrderProvenance, changing, candidate)) {
+        if (!professionOrderRegistered) { manager->retainProfessionEffect(professionOrderSource, pet); professionOrderRegistered = professionOrderSource != nullptr; }
+        return;
+    }
+    if (professionOrderRegistered) manager->releaseProfessionEffect(professionOrderSource, pet);
+    professionOrderRegistered = false; professionOrderProvenance = ""; professionOrderSource = nullptr;
+    pet->clearQueueActions(false);
+    pet->setOblivious(); pet->storeFollowObject();
+    auto owner = pet->getLinkedCreature().get();
+    pet->setFollowObject(owner);
+    lastCommander = owner; lastCommandTarget = owner; lastCommand = PetManager::FOLLOW;
+    setTrainingCommand(0);
+}
+
+bool PetControlDeviceImplementation::storeForProfessionSwitch(CreatureObject* player) {
+    if (player == nullptr || !isASubChildOf(player) || player->isRidingMount() ||
+        player->getZoneServer() == nullptr || player->getZoneServer()->isServerLoading()) return false;
+    auto pet = controlledObject.get().castTo<AiAgent*>();
+    if (pet == nullptr || pet->getControlDevice().get() != _this.getReferenceUnsafeStaticCast() ||
+        !player->isLockedByCurrentThread() || !pet->isLockedByCurrentThread() ||
+        !_this.getReferenceUnsafeStaticCast()->isLockedByCurrentThread()) return false;
+    cancelSpawnObject(player);
+    setTrainingCommand(0); friends.removeAll();
+    // Task::execute queues work. A switching completion requires synchronous storage.
+    Reference<StorePetTask*> task = new StorePetTask(player, pet, true);
+    task->run();
+    auto ghost = player->getPlayerObject();
+    if (pet->getZone() != nullptr || pet->getLinkedCreature().get() != nullptr || status != 0 || ghost == nullptr) return false;
+    for (int i = 0; i < ghost->getActivePetsSize(); ++i) if (ghost->getActivePet(i) == pet) return false;
+    setLastCommander(nullptr);
+    return true;
+}
+
+bool PetControlDeviceImplementation::isProfessionPetCallValid() const {
+    auto manager = SkillManager::instance();
+    if (!manager->validateProfessionEffect(professionCallSource, professionCallProvenance)) return false;
+    auto owner = const_cast<PetControlDeviceImplementation*>(this)->getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+    return owner != nullptr && manager->isProfessionPetCallCurrent(owner, _this.getReferenceUnsafeStaticCast()->getObjectID(), professionCallSerial);
 }

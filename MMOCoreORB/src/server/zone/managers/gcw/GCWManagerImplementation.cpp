@@ -5,6 +5,7 @@
  *      Author: root
  */
 
+#include "server/zone/managers/skill/SkillManager.h"
 #include "server/zone/managers/gcw/GCWManager.h"
 #include "server/zone/managers/gcw/ContrabandDetection.h"
 #include "server/zone/Zone.h"
@@ -1626,7 +1627,7 @@ bool GCWManagerImplementation::canStartSlice(CreatureObject* creature, TangibleO
 	} else if (tano->getDistanceTo(creature) > 15) {
 		creature->sendSystemMessage("You are too far away from the terminal to continue slicing!");
 		return false;
-	} else if (!creature->hasSkill("combat_smuggler_slicing_01")) {
+	} else if (!creature->hasEffectiveSkill("combat_smuggler_slicing_01")) {
 		creature->sendSystemMessage("Only a smuggler with terminal slicing knowledge could expect to disable this security terminal!");
 		return false;
 	}
@@ -1637,6 +1638,9 @@ bool GCWManagerImplementation::canStartSlice(CreatureObject* creature, TangibleO
 // @pre: player is locked since called from Slicing session
 // @post: player is locked
 void GCWManagerImplementation::completeSecuritySlice(CreatureObject* creature, TangibleObject* securityTerminal) {
+	if (creature == nullptr) return;
+	Locker professionActorLock(creature);
+	if (SkillManager::instance()->isProfessionActivationEnforced() && !creature->hasEffectiveSkill("combat_smuggler_slicing_01")) return;
 	if (securityTerminal == nullptr) {
 		return;
 	}

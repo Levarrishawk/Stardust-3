@@ -135,9 +135,8 @@ public:
 	/*
 	 * Checks all states at once with a bitwise operation
 	 */
-	bool checkStateMask(CreatureObject* creature) const {
-		return (creature->getStateBitmask() & stateMask) == 0;
-	}
+	bool checkStateMask(CreatureObject* creature) const;
+	bool checkProfessionPermission(CreatureObject* creature, const String& ability) const;
 
 	bool checkSpaceStates(CreatureObject* creature) const {
 		return (creature->isPilotingShip() || creature->isInShipStation());

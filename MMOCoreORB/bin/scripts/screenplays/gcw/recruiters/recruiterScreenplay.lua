@@ -758,9 +758,9 @@ function recruiterScreenplay:getItemListTable(faction, screenID)
 end
 
 function recruiterScreenplay:getSmugglerDiscount(pPlayer)
-	if CreatureObject(pPlayer):hasSkill("combat_smuggler_master") then
+	if CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_master") then
 		return .75
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_01") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_01") then
 		return .90
 	end
 	return 1.0

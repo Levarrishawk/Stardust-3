@@ -79,7 +79,9 @@ void BuffList::addBuff(Buff* buff) {
 
 	Locker guard(&mutex);
 
-	ManagedReference<Buff*> ref = buff;
+    ManagedReference<Buff*> ref = buff;
+    buff->captureProfessionEffect();
+    if (!buff->isProfessionEffectValid()) return;
 
 	uint32 buffcrc = buff->getBuffCRC();
 
@@ -93,6 +95,7 @@ void BuffList::addBuff(Buff* buff) {
 	}
 
 	buffList.put(buffcrc, buff);
+    buff->registerProfessionEffect();
 
 	guard.release();
 
@@ -139,6 +142,7 @@ void BuffList::removeBuff(Buff* buff) {
 		if (buff->isSpiceBuff())
 			spiceActive = false;
 
+		buff->unregisterProfessionEffect();
 		buff->clearBuffEvent();
 
 		buffList.remove(index);
@@ -195,6 +199,7 @@ void BuffList::clearBuffs(bool updateclient, bool removeAll) {
 
 		Locker locker(buff);
 
+		buff->unregisterProfessionEffect();
 		buff->clearBuffEvent();
 
 		buffList.remove(i);

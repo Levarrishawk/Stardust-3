@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "equipment_lost_certification": "keep_equipped_existing_uncertified_rules",
+  "legacy_effects": "wait_for_expiration_or_verified_provenance",
+  "unverified_doctor_exception": false,
+  "automatic_initial_selection": false
+}

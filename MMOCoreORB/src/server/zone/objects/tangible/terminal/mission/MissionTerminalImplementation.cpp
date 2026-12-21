@@ -38,7 +38,7 @@ void MissionTerminalImplementation::fillObjectMenuResponse(ObjectMenuResponse* m
 int MissionTerminalImplementation::handleObjectMenuSelect(CreatureObject* player, byte selectedID) {
 	ManagedReference<CityRegion*> city = player->getCityRegion().get();
 
-	if (selectedID == 69 && player->hasSkill("combat_smuggler_slicing_01")) {
+	if (selectedID == 69 && player->hasEffectiveSkill("combat_smuggler_slicing_01")) {
 		if (isBountyTerminal())
 			return 0;
 

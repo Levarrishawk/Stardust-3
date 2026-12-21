@@ -676,7 +676,7 @@ bool WeaponObjectImplementation::isCertifiedFor(CreatureObject* object) const {
 	for (int i = 0; i < certificationsRequired->size(); ++i) {
 		const String& cert = certificationsRequired->get(i);
 
-		if (!ghost->hasAbility(cert) && !object->hasSkill(cert)) {
+		if (!ghost->hasEffectiveAbility(cert) && !object->hasEffectiveSkill(cert)) {
 			return false;
 		}
 	}

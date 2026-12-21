@@ -5,6 +5,8 @@
 #ifndef RETREATCOMMAND_H_
 #define RETREATCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+
 #include "SquadLeaderCommand.h"
 
 class RetreatCommand : public SquadLeaderCommand {
@@ -50,6 +52,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

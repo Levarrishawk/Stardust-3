@@ -17,6 +17,7 @@ class PrivateBuff extends Buff {
 
 	@preLocked
 	public void activate(boolean applyModifiers) {
+        if (!isProfessionEffectValid()) return;
 		if (applyModifiers) {
 			applyAttributeModifiers();
 			applySkillModifiers();

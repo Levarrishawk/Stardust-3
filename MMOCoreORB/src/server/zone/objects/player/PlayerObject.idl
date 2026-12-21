@@ -348,6 +348,9 @@ class PlayerObject extends IntangibleObject {
 		playerLogLevel = 4; // INFO
 
 		commandMessageStrings.setNoDuplicateInsertPlan();
+		professionIndependentAbilities.setNoDuplicateInsertPlan();
+		professionActivationState = "";
+		professionCombatState = "";
 
 		bankLocation = "";
 
@@ -2250,4 +2253,54 @@ class PlayerObject extends IntangibleObject {
 	public boolean isTutorialParticipant() {
 		return tutorialParticipant;
 	}
+
+	// Named ObjectDB fields, never CREO/PLAY layout additions. Empty means legacy/uninitialized.
+	protected string professionActivationState;
+	@dereferenced
+	protected SortedVector<string> professionIndependentAbilities;
+
+	@local
+	@read
+	public native string getProfessionActivationState();
+	@local
+	@read
+	public final SortedVector<string> getProfessionIndependentAbilities() { return professionIndependentAbilities; }
+	@local
+	@read
+	public final AbilityList getProfessionKnownAbilities() { return abilityList; }
+	@local
+	@read
+	public native boolean hasIndependentProfessionAbility(final string ability);
+	@local
+	@read
+	public boolean hasProfessionEffectiveAbility(final string ability) { return activeAbilities.contains(ability); }
+	@local
+	public native boolean initializeProfessionActivationState();
+	@local
+	public native boolean storeProfessionActivationState(final string encoded);
+	@local
+	public native void rememberProfessionSkillAbilities(@dereferenced Vector<Ability> abilities);
+	@local
+	public native void reconcileProfessionAbilities(@dereferenced Vector<string> effective, boolean notifyClient = true);
+	@local
+	public native void replaceProfessionSchematics(@dereferenced Vector<DraftSchematic> desired, boolean notifyClient = true);
+	@local
+	@read
+	public native boolean hasEffectiveAbility(final string ability);
+
+	// Separate combat updates never rewrite the activation revision or ability timers.
+	protected string professionCombatState;
+	@local
+	@read
+	public native string getProfessionCombatState();
+	@local
+	public native boolean noteProfessionCombat(unsigned long sourceID, boolean open);
+	@local
+	public native boolean updateProfessionCombatLease(final string key, unsigned long expiry, boolean remove);
+	@local
+	public native boolean restoreProfessionCombat();
+
+    @local
+    @read
+    public native boolean hasPendingProfessionSwitch();
 }

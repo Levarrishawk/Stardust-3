@@ -34,6 +34,8 @@ namespace server {
 				Locker locker(creature);
 				Locker clocker(buff, creature);
 
+                if (creature->getBuff(buff->getBuffCRC()) != buff) return;
+                if (!buff->isProfessionEffectValid()) { creature->removeBuff(buff); return; }
 				buff->deactivate(false);
 
 			}

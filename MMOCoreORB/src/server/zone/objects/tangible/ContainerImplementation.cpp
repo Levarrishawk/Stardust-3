@@ -55,7 +55,7 @@ void ContainerImplementation::fillObjectMenuResponse(ObjectMenuResponse* menuRes
 
 		menuResponse->addRadialMenuItem(50, 3, "@base_player:set_name"); // Set Name
 
-	if (isSliceable() && isContainerLocked() && player->hasSkill("combat_smuggler_novice"))
+	if (isSliceable() && isContainerLocked() && player->hasEffectiveSkill("combat_smuggler_novice"))
 		menuResponse->addRadialMenuItem(69, 3, "@slicing/slicing:slice"); // Slice
 }
 
@@ -77,7 +77,7 @@ int ContainerImplementation::handleObjectMenuSelect(CreatureObject* player, byte
 			return 0;
 		}
 
-	} else if (selectedID == 69 && player->hasSkill("combat_smuggler_novice")) {
+	} else if (selectedID == 69 && player->hasEffectiveSkill("combat_smuggler_novice")) {
 		ManagedReference<Facade*> facade = player->getActiveSession(SessionFacadeType::SLICING);
 		ManagedReference<SlicingSession*> session = dynamic_cast<SlicingSession*>(facade.get());
 

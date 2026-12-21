@@ -106,7 +106,7 @@ function GeoLabKeypadMenuComponent:handleObjectMenuSelect(pSceneObject, pPlayer,
 
 	local sui = SuiKeypad.new("GeonosianLab", "keypadSuiCallback")
 
-	if (not CreatureObject(pPlayer):hasSkill("combat_smuggler_slicing_01")) then
+	if (not CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_slicing_01")) then
 		sui.hideSliceButton()
 	end
 

@@ -7,6 +7,7 @@
 
 #ifndef CUREPACKCOMMAND_H_
 #define CUREPACKCOMMAND_H_
+#include "server/zone/managers/skill/SkillManager.h"
 
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/tangible/pharmaceutical/CurePack.h"
@@ -248,6 +249,7 @@ public:
 	}
 
 	void doAreaMedicActionTarget(CreatureObject* creature, CreatureObject* creatureTarget, PharmaceuticalObject* pharma) const {
+		if (!SkillManager::instance()->isProfessionCommandAuthorized(creature, this)) return;
 		CurePack* curePack = nullptr;
 
 		if (pharma->isCurePack())

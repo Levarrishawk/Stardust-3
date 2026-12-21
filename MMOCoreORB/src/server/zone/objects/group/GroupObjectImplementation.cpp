@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/objects/group/GroupObject.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "server/zone/packets/group/GroupObjectMessage3.h"
 #include "server/zone/packets/group/GroupObjectMessage6.h"
 #include "server/zone/packets/group/GroupObjectDeltaMessage6.h"
@@ -436,7 +437,7 @@ bool GroupObjectImplementation::hasSquadLeader() {
 	if (leader == nullptr)
 		return false;
 
-	if (leader->isPlayerCreature() && leader->hasSkill("outdoors_squadleader_novice")) {
+	if (leader->isPlayerCreature() && leader->hasEffectiveSkill("outdoors_squadleader_novice")) {
 			return true;
 	}
 
@@ -490,6 +491,7 @@ void GroupObjectImplementation::addGroupModifiers(CreatureObject* player) {
 	if (player->hasBuff(action.hashCode()))
 		player->removeBuff(action.hashCode());
 
+    ProfessionEffectContext professionEffects(leader, String());
 	ManagedReference<SquadLeaderBuff*> buff = new SquadLeaderBuff(player, leader, action.hashCode(), duration);
 
 	Locker locker(buff);

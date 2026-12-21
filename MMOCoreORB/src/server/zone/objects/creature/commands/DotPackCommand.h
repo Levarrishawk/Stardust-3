@@ -8,6 +8,9 @@
 #ifndef DOTPACKCOMMAND_H_
 #define DOTPACKCOMMAND_H_
 
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+#include "server/zone/managers/skill/SkillManager.h"
+
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/tangible/pharmaceutical/DotPack.h"
@@ -211,6 +214,9 @@ public:
 	}
 
 	void doAreaMedicActionTarget(CreatureObject* creature, CreatureObject* targetCreature, DotPack* dotPack) const {
+		if (!SkillManager::instance()->isProfessionCommandAuthorized(creature, this)) return;
+		SkillManager::instance()->recordProfessionCombat(creature, false, true);
+		SkillManager::instance()->recordProfessionCombat(targetCreature, false, true);
 		CombatManager::reportCriminalAttack(creature, targetCreature);
 		int dotPower = dotPack->calculatePower(creature);
 		int dotDMG = 0;
@@ -294,6 +300,7 @@ public:
 	}
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+        ProfessionEffectContext professionEffects(creature, this);
 		int result = doCommonMedicalCommandChecks(creature);
 
 		if (result != SUCCESS)
@@ -386,6 +393,8 @@ public:
 
 		applyCost(creature, cost);
 
+		SkillManager::instance()->recordProfessionCombat(creature, false, true);
+		SkillManager::instance()->recordProfessionCombat(targetCreature, false, true);
 		CombatManager::reportCriminalAttack(creature, targetCreature);
 		int dotPower = dotPack->calculatePower(creature);
 		int dotDMG = 0;

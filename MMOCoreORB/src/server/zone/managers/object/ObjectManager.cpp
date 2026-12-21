@@ -6,6 +6,7 @@
  */
 
 #include "ObjectManager.h"
+#include "server/zone/managers/skill/ProfessionSwitchJournal.h"
 #include "objects.h"
 
 #include "server/db/ServerDatabase.h"
@@ -68,6 +69,7 @@ ObjectManager::ObjectManager(bool initializeTemplates) : DOBObjectManager() {
 	databaseManager->loadObjectDatabase("chatrooms", true);
 
 	ObjectDatabaseManager::instance()->commitLocalTransaction();
+	if (!ProfessionSwitchJournal::instance().initialize()) error("Profession switching journal is unavailable");
 
 	Core::getTaskManager()->initalizeDatabaseHandles();
 	Core::getTaskManager()->initializeCustomQueue("slowQueue", SLOW_QUEUES_COUNT, true);

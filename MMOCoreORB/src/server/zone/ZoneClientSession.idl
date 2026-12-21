@@ -17,6 +17,7 @@ include system.util.SynchronizedVectorMap;
 include server.zone.objects.scene.variables.PendingTasksMap;
 include server.zone.objects.scene.variables.OrderedTaskExecutioner;
 include engine.log.Logger;
+include server.zone.managers.skill.ProfessionActivationSession;
 
 @dirty
 class ZoneClientSession extends ManagedObject {
@@ -191,4 +192,11 @@ class ZoneClientSession extends ManagedObject {
 		characters.removeAll();
 		bannedCharacters.removeAll();
 	}
+    @dereferenced
+    protected transient ProfessionActivationSession professionActivationSession;
+    @local
+    @dirty
+    public ProfessionActivationSession getProfessionActivationSession() { return professionActivationSession; }
+    @local
+    public void resetProfessionActivationSession() { professionActivationSession.reset(); }
 }

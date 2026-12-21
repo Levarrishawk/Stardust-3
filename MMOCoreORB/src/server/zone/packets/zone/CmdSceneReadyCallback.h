@@ -29,6 +29,10 @@ public:
 			return;
 		}
 
+		{
+			Locker clientLock(client);
+			client->resetProfessionActivationSession();
+		}
 		Locker _locker(player);
 
 		auto zone = player->getZone();

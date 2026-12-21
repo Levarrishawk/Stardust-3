@@ -858,17 +858,17 @@ function CrackdownCantina:isValidTarget(pPlayer, harassFaction)
 
 	local smugglerAvoidance = 0
 
-	if CreatureObject(pPlayer):hasSkill("combat_smuggler_novice") then
+	if CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_novice") then
 		smugglerAvoidance = smugglerAvoidance + 15
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_01") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_01") then
 		smugglerAvoidance = smugglerAvoidance + 10
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_02") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_02") then
 		smugglerAvoidance = smugglerAvoidance + 10
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_03") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_03") then
 		smugglerAvoidance = smugglerAvoidance + 10
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_underworld_04") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_underworld_04") then
 		smugglerAvoidance = smugglerAvoidance + 10
-	elseif CreatureObject(pPlayer):hasSkill("combat_smuggler_master") then
+	elseif CreatureObject(pPlayer):hasEffectiveSkill("combat_smuggler_master") then
 		smugglerAvoidance = smugglerAvoidance + 25
 	end
 

@@ -15,14 +15,19 @@
 #include "server/chat/StringIdChatParameter.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "templates/params/creature/CreatureAttribute.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+#include "server/zone/managers/skill/SkillManager.h"
 
 class MeditateTask: public Task {
 	ManagedReference<CreatureObject*> player;
 	String moodString;
+    String effectToken;
+    ManagedReference<PlayerObject*> effectSource;
 
 public:
 	MeditateTask(CreatureObject* pl) {
 		player = pl;
+        ProfessionEffectContext::snapshot(effectToken, effectSource);
 	}
 
 	void setMoodString(const String& ms) {
@@ -35,9 +40,14 @@ public:
 
 	void run() {
 		Locker playerLocker(player);
+        if (!SkillManager::instance()->validateProfessionEffect(effectSource, effectToken)) {
+            player->reconcileProfessionEffects(); return;
+        }
+        ProfessionEffectContext professionEffects(effectSource, effectToken);
 
 		try {
 			Reference<MeditateTask*> meditateTask = player->getPendingTask("meditate").castTo<MeditateTask*>();
+            if (meditateTask != this) return;
 			int meditateMod = player->getSkillMod("meditate"); // get Meditate Skill Mod
 
 			if (!player->isMeditating())

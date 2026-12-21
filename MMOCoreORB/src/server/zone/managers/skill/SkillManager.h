@@ -7,15 +7,22 @@
 #define SKILLMANAGER_H_
 
 #include "server/zone/objects/player/variables/Ability.h"
+#include "ProfessionActivationModel.h"
+#include "ProfessionEffectProvenance.h"
+#include "server/zone/packets/player/ProfessionActivationProtocol.h"
+#include "ProfessionActivationTransaction.h"
+#include "ProfessionActivationSession.h"
 #include "server/zone/objects/creature/variables/Skill.h"
 
 class PerformanceManager;
+namespace server { namespace zone { class ZoneClientSession; } }
 
 namespace server {
 namespace zone {
 namespace objects {
 namespace creature {
 	class CreatureObject;
+	namespace commands { class QueueCommand; }
 }
 }
 }
@@ -26,6 +33,7 @@ using namespace server::zone::objects::creature;
 namespace server {
 namespace zone {
 namespace objects {
+namespace intangible { class PetControlDevice; }
 namespace player {
 	class PlayerObject;
 }
@@ -55,6 +63,20 @@ class SkillManager : public Singleton<SkillManager>, public Logger, public Objec
 	SortedVector<String> droidCommands;
 
 	bool apprenticeshipEnabled;
+	ProfessionActivation::Catalog professionCatalog;
+	bool professionCatalogReady;
+	int professionActivationMode;
+    StardustProfessionActivation::Digest professionPolicyDigest, professionCatalogDigest;
+    bool professionDigestsReady = false;
+    mutable Mutex professionRecoveryMutex;
+    mutable std::set<uint64> professionRecoveryScheduled;
+    struct EffectRecipient {
+        WeakReference<CreatureObject*> creature;
+        unsigned references;
+        EffectRecipient() : references(0) {}
+    };
+    mutable Mutex professionEffectMutex;
+    mutable std::map<uint64, std::map<uint64, EffectRecipient>> professionEffectRecipients;
 
 public:
 	SkillManager();
@@ -68,6 +90,44 @@ public:
 	void loadFromLua();
 	void loadSkill(LuaObject* skill);
 	void loadXpLimits();
+	void loadProfessionActivation();
+	bool isProfessionActivationEnforced() const { return false; } // P1-P4 keep enforcement off until cleanup, protocol, UI and qualification are ready.
+	bool buildProfessionProjection(CreatureObject* creature, ProfessionActivation::Projection& result, bool preview, std::string& error, const String* proposed = nullptr) const;
+	bool collectProfessionModifiers(CreatureObject* creature, VectorMap<String, int>& result) const;
+	bool rebuildProfessionContributions(CreatureObject* creature, bool notifyClient = true, bool completingSwitch = false);
+	bool isProfessionSkillEffective(CreatureObject* creature, Skill* skill) const;
+	void collectLearnedAbilities(CreatureObject* creature, ProfessionActivation::Names& result) const;
+	bool canRemoveProfessionSkill(CreatureObject* creature, Skill* skill) const;
+	void noteProfessionOwnershipChange(CreatureObject* creature) const;
+	bool isProfessionAbilityEffective(CreatureObject* creature, const String& ability) const;
+	bool isProfessionPetCommandAuthorized(CreatureObject* actor, CreatureObject* issuer, const String& command) const;
+	void collectProfessionCombatPlayers(CreatureObject* actor, Vector<ManagedReference<PlayerObject*>>& result) const;
+	void recordProfessionCombat(CreatureObject* actor, bool open, bool pointOnly = false) const;
+	void recordProfessionAssistance(CreatureObject* helper, CreatureObject* recipient) const;
+	bool isProfessionSwitchReady(CreatureObject* creature, uint64& clearAt, uint64& nextSwitchAt, std::string& reason) const;
+	bool isProfessionCommandAuthorized(CreatureObject* creature, const server::zone::objects::creature::commands::QueueCommand* command) const;
+
+    void publishProfessionCompletion(CreatureObject* actor, const ProfessionTransactions::Journal& journal);
+    void loadProfessionProtocolIdentity();
+    StardustProfessionActivation::State professionSnapshot(CreatureObject* actor, const ProfessionActivationSession& session, uint32 request, unsigned outcome, unsigned reason) const;
+    void handleProfessionActivation(server::zone::ZoneClientSession* client, const StardustProfessionActivation::Bytes& packet);
+    bool resumeProfessionSwitch(CreatureObject* actor, bool notifyClient);
+    void scheduleProfessionRecovery(CreatureObject* actor);
+    void finishProfessionRecoveryTask(uint64 actorID);
+    bool isProfessionPetCallCurrent(CreatureObject* owner, uint64 device, uint64 serial) const;
+    uint64 nextProfessionPetCallSerial(CreatureObject* owner, uint64 device, uint64 serial) const;
+    void captureProfessionEffect(CreatureObject* actor, const String& ability, ProfessionEffects::Record& record, ManagedReference<PlayerObject*>& source) const;
+    void addProfessionEffectAbility(CreatureObject* actor, const String& ability, ProfessionEffects::Record& record) const;
+    void addProfessionEffectModifier(CreatureObject* actor, const String& modifier, ProfessionEffects::Record& record) const;
+    bool validateProfessionEffect(PlayerObject* source, const String& token, PlayerObject* changing = nullptr, const String& candidate = "") const;
+    void retainProfessionEffect(PlayerObject* source, CreatureObject* recipient) const;
+    void releaseProfessionEffect(PlayerObject* source, CreatureObject* recipient) const;
+    void collectProfessionEffectRecipients(PlayerObject* source, Vector<ManagedReference<CreatureObject*>>& recipients) const;
+    bool prepareProfessionDeactivation(CreatureObject* actor, const String& candidate, Vector<ManagedReference<CreatureObject*>>& recipients, Vector<ManagedReference<server::zone::objects::intangible::PetControlDevice*>>& devices, std::string& reason) const;
+    bool cleanupProfessionDeactivation(CreatureObject* actor, const String& candidate, Vector<ManagedReference<CreatureObject*>>& recipients, Vector<ManagedReference<server::zone::objects::intangible::PetControlDevice*>>& devices, std::string& reason) const;
+    bool professionPetNeedsHandler(CreatureObject* owner, CreatureObject* pet) const;
+    bool preflightProfessionPets(CreatureObject* actor, Vector<ManagedReference<server::zone::objects::intangible::PetControlDevice*>>& devices, std::string& reason) const;
+    bool storeProfessionPets(CreatureObject* actor, Vector<ManagedReference<server::zone::objects::intangible::PetControlDevice*>>& devices, std::string& reason) const;
 
 	void addAbility(PlayerObject* ghost, const String& abilityName, bool notifyClient = true);
 	void removeAbility(PlayerObject* ghost, const String& abilityName, bool notifyClient = true);
@@ -85,7 +145,7 @@ public:
 	void surrenderAllSkills(CreatureObject* creature, bool notifyClient = true, bool removeForceProgression = true, bool removePilot = false);
 
 	/**
-	 * Checks if the player can learn the skill (fulfills skill prerequisites, enough skill points and enough XP).
+	 * Checks if the player can learn the skill (fulfills skill prerequisites and enough XP).
 	 * @param skillName the name of the skill to check if the player can learn.
 	 * @param creature the player creature.
 	 * @param noXpRequired XP check is skipped if this is set to true (used for character builder terminals and
@@ -142,6 +202,10 @@ public:
 		return droidProgramSizes.get(programHash);
 	}
 
+	bool isProfessionDroidProgram(const String& program) const { return droidCommands.contains(program); }
+	bool isProfessionDroidAbility(const String& ability) const {
+		return ability.beginsWith("droid+") && droidCommands.contains(ability.subString(6));
+	}
 	void getPlayerDroidCommands(PlayerObject* ghost, Vector<String>& playerDroidCommands);
 };
 

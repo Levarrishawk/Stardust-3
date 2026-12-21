@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "policy_version": 1,
+  "maximum_active": 3,
+  "restricted": [
+    {"id": 1, "name": "Carbineer", "root": "combat_carbine", "novice": "combat_carbine_novice"},
+    {"id": 2, "name": "Pistoleer", "root": "combat_pistol", "novice": "combat_pistol_novice"},
+    {"id": 3, "name": "Rifleman", "root": "combat_rifleman", "novice": "combat_rifleman_novice"},
+    {"id": 4, "name": "Fencer", "root": "combat_1hsword", "novice": "combat_1hsword_novice"},
+    {"id": 5, "name": "Swordsman", "root": "combat_2hsword", "novice": "combat_2hsword_novice"},
+    {"id": 6, "name": "Pikeman", "root": "combat_polearm", "novice": "combat_polearm_novice"},
+    {"id": 7, "name": "Teras Kasi Artist", "root": "combat_unarmed", "novice": "combat_unarmed_novice"},
+    {"id": 8, "name": "Bounty Hunter", "root": "combat_bountyhunter", "novice": "combat_bountyhunter_novice"},
+    {"id": 9, "name": "Commando", "root": "combat_commando", "novice": "combat_commando_novice"},
+    {"id": 10, "name": "Creature Handler", "root": "outdoors_creaturehandler", "novice": "outdoors_creaturehandler_novice"},
+    {"id": 11, "name": "Smuggler", "root": "combat_smuggler", "novice": "combat_smuggler_novice"},
+    {"id": 12, "name": "Doctor", "root": "science_doctor", "novice": "science_doctor_novice"},
+    {"id": 13, "name": "Combat Medic", "root": "science_combatmedic", "novice": "science_combatmedic_novice"},
+    {"id": 14, "name": "Squad Leader", "root": "outdoors_squadleader", "novice": "outdoors_squadleader_novice"}
+  ],
+  "unrestricted": {
+    "starter": ["crafting_artisan", "combat_brawler", "social_entertainer", "combat_marksman", "science_medic", "outdoors_scout"],
+    "defense": ["combat_melee_defense", "combat_ranged_defense"],
+    "fieldcraft": ["outdoors_ranger"],
+    "production": ["crafting_architect", "crafting_armorsmith", "crafting_armorweaver", "outdoors_bio_engineer", "crafting_chef", "crafting_droidengineer", "crafting_shipwright", "crafting_tailor", "crafting_weaponsmith"],
+    "social_economic": ["social_dancer", "social_musician", "social_imagedesigner", "crafting_merchant", "social_politician"],
+    "space": ["pilot_rebel_navy", "pilot_imperial_navy", "pilot_neutral"],
+    "force": ["jedi_padawan", "jedi_light_side_journeyman", "jedi_light_side_master", "jedi_dark_side_journeyman", "jedi_dark_side_master", "force_sensitive_combat_prowess", "force_sensitive_enhanced_reflexes", "force_sensitive_crafting_mastery", "force_sensitive_heightened_senses", "force_discipline_light_saber", "force_discipline_powers", "force_discipline_healing", "force_discipline_enhancements", "force_discipline_defender", "force_rank_light", "force_rank_dark", "force_title_jedi"]
+  },
+  "non_profession_roots": ["combat_melee_basic", "combat_ranged_weapons_basic", "demo_combat", "common_knowledge", "utility", "social", "outdoors", "science", "crafting", "combat", "species", "jedi", "force_sensitive", "force_discipline", "force_rank", "force_title", "shipwright", "pilot"]
+}

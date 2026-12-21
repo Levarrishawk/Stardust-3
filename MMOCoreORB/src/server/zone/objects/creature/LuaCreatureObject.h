@@ -64,6 +64,9 @@ namespace creature {
 		int getMoodString(lua_State* L);
 		int getPosture(lua_State* L);
 		int hasSkill(lua_State* L);
+		int hasEffectiveSkill(lua_State* L);
+        int captureProfessionEffect(lua_State* L);
+        int isProfessionEffectValid(lua_State* L);
 		int removeSkill(lua_State* L);
 		int surrenderSkill(lua_State* L);
 		int getConversationSession(lua_State* L);

@@ -61,6 +61,8 @@
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
 #include "server/zone/objects/cell/CellObject.h"
 #include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/skill/ProfessionEffectContext.h"
+#include "server/zone/objects/tangible/pharmaceutical/EnhancePack.h"
 #include "server/zone/objects/player/FactionStatus.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 
@@ -2134,7 +2136,7 @@ void PlayerManagerImplementation::disseminateExperience(TangibleObject* destruct
 
 			PlayerObject* ownerGhost = owner->getPlayerObject();
 
-			if (ownerGhost == nullptr || !owner->hasSkill("outdoors_creaturehandler_novice") || !destructedObject->isInRange(owner, 80)) {
+			if (ownerGhost == nullptr || !owner->hasEffectiveSkill("outdoors_creaturehandler_novice") || !destructedObject->isInRange(owner, 80)) {
 				continue;
 			}
 
@@ -2273,7 +2275,7 @@ void PlayerManagerImplementation::disseminateExperience(TangibleObject* destruct
 
 			//If he is a squad leader, and is in range of this player, then add the combat exp for him to use.
 			//Removed distance check to keep current functionality. Attacker was previously comparing its location to itself
-			if (groupLeader->hasSkill("outdoors_squadleader_novice")) {
+			if (groupLeader->hasEffectiveSkill("outdoors_squadleader_novice")) {
 				int v = slExperience.get(groupLeader) + squadXp;
 				slExperience.put(groupLeader, v);
 			}
@@ -3284,7 +3286,13 @@ void PlayerManagerImplementation::sendBattleFatigueMessage(CreatureObject* playe
 	}
 }
 
-int PlayerManagerImplementation::healEnhance(CreatureObject* enhancer, CreatureObject* patient, byte attribute, int buffvalue, float duration, int absorption) {
+int PlayerManagerImplementation::healEnhance(CreatureObject* enhancer, CreatureObject* patient, byte attribute, int buffvalue, float duration, int absorption, EnhancePack* pharmaceutical) {
+	if (enhancer == nullptr || patient == nullptr) return 0;
+	if (SkillManager::instance()->isProfessionActivationEnforced() && enhancer->isPlayerCreature()) {
+		auto ghost = enhancer->getPlayerObject();
+		if (ghost == nullptr || !ghost->hasEffectiveAbility("healenhance")) return 0;
+	}
+    ProfessionEffectContext professionEffects(enhancer, String("healenhance"));
 	String buffname = "medical_enhance_" + BuffAttribute::getName(attribute);
 	uint32 buffcrc = buffname.hashCode();
 	uint32 buffdiff = buffvalue;
@@ -3312,6 +3320,25 @@ int PlayerManagerImplementation::healEnhance(CreatureObject* enhancer, CreatureO
 	}
 
 	Reference<Buff*> buff = new Buff(patient, buffcrc, duration, BuffType::MEDICAL);
+    String provenance;
+    ManagedReference<PlayerObject*> source;
+    ProfessionEffectContext::snapshot(provenance, source);
+    // No CRC/type inference: only a crafted EnhancePack in this actor's possession qualifies.
+    if (pharmaceutical != nullptr) {
+        Locker pharmaceuticalLock(pharmaceutical, enhancer);
+        ProfessionEffects::Record record;
+        if (pharmaceutical->isEnhancePack() && pharmaceutical->getCraftersID() != 0 &&
+            pharmaceutical->getUseCount() > 0 && pharmaceutical->isASubChildOf(enhancer) &&
+            pharmaceutical->getAttribute() == attribute &&
+            pharmaceutical->getMedicineUseRequired() <= enhancer->getSkillMod("healing_ability") &&
+            ProfessionEffects::decode(provenance.toCharArray(), record) && record.actor && record.ghost) {
+            record.kind = ProfessionEffects::Pharmaceutical;
+            record.pharmaceutical = pharmaceutical->getObjectID();
+            provenance = ProfessionEffects::encode(record).c_str();
+        }
+    }
+    buff->setProfessionEffectProvenance(provenance, source);
+
 
 	Locker locker(buff);
 
@@ -3326,6 +3353,7 @@ int PlayerManagerImplementation::healEnhance(CreatureObject* enhancer, CreatureO
 	}
 
 	patient->addBuff(buff);
+	SkillManager::instance()->recordProfessionAssistance(enhancer, patient);
 
 	enhancer->notifyObservers(ObserverEventType::ENHANCINGPERFORMED, patient, buffdiff);
 
