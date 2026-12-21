@@ -36,6 +36,10 @@
 #include "server/zone/objects/player/sui/callbacks/SurrenderPilotSuiCallback.h"
 #include "templates/faction/Factions.h"
 
+SkillManager::EffectRecipient::EffectRecipient() : references(0) {}
+
+SkillManager::EffectRecipient::~EffectRecipient() = default;
+
 SkillManager::SkillManager()
 	: Logger("SkillManager") {
 

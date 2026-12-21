@@ -73,7 +73,9 @@ class SkillManager : public Singleton<SkillManager>, public Logger, public Objec
     struct EffectRecipient {
         WeakReference<CreatureObject*> creature;
         unsigned references;
-        EffectRecipient() : references(0) {}
+        // WeakReference lifecycle needs the complete CreatureObject in SkillManager.cpp.
+        EffectRecipient();
+        ~EffectRecipient();
     };
     mutable Mutex professionEffectMutex;
     mutable std::map<uint64, std::map<uint64, EffectRecipient>> professionEffectRecipients;

@@ -162,7 +162,7 @@ public:
 };
 }
 
-void SkillManager::publishProfessionCompletion(CreatatureObject* actor, const Tx::Journal& journal) {
+void SkillManager::publishProfessionCompletion(CreatureObject* actor, const Tx::Journal& journal) {
     auto client = actor->getClient();
     if (client != nullptr) {
         Reference<Task*> task = new ProfessionCompletionTask(client, journal);
@@ -397,7 +397,7 @@ void SkillManager::handleProfessionActivation(ZoneClientSession* client, const W
     for (int i = 0; i < ghost->getActivePetsSize(); ++i) if (!locks.scene(ghost->getActivePet(i))) { reject(Wire::CleanupBusy); return; }
     gate = eligibility(this, actor, clearAt, nextAt);
     if (gate != Wire::None || client->getPlayer().get() != actor || ghost->getProfessionActivationState() != ProfessionActivation::encodeState(before).c_str()) {
-        reject(gate == Wire::None ? Wire::StaleRevision : gate); return;
+        reject(gate == Wire::None ? static_cast<unsigned>(Wire::StaleRevision) : gate); return;
     }
     Vector<ManagedReference<CreatureObject*>> current;
     collectProfessionEffectRecipients(ghost, current); if (!current.contains(actor)) current.add(actor);
