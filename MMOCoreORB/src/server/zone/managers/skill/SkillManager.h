@@ -65,6 +65,8 @@ class SkillManager : public Singleton<SkillManager>, public Logger, public Objec
 	bool apprenticeshipEnabled;
 	ProfessionActivation::Catalog professionCatalog;
 	bool professionCatalogReady;
+	bool testLegacySkillOverlaps = false;
+	bool tryResolveInitialSkillOverlaps(CreatureObject* actor, PlayerObject* ghost, ProfessionActivation::Projection& projection, std::string& reason) const;
 	StardustProfessionActivation::Mode professionActivationMode = StardustProfessionActivation::Disabled;
     StardustProfessionActivation::Digest professionPolicyDigest, professionCatalogDigest;
     bool professionDigestsReady = false;

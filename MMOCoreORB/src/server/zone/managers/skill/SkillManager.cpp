@@ -15,6 +15,7 @@
 #include "ProfessionSwitchJournal.h"
 #include <fstream>
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 #include "engine/util/json_utils.h"
 #include "server/zone/objects/creature/variables/SkillModList.h"
@@ -819,6 +820,7 @@ void SkillManager::awardDraftSchematics(Skill* skill, PlayerObject* ghost, bool 
 
 
 void SkillManager::loadProfessionActivation() {
+	testLegacySkillOverlaps = false;
 	professionCatalogReady = false;
 	professionDigestsReady = false;
 	professionActivationMode = StardustProfessionActivation::Disabled;
@@ -887,6 +889,10 @@ void SkillManager::loadProfessionActivation() {
 				return;
 			}
 			professionActivationMode = StardustProfessionActivation::Enforced;
+			const char* testOverlaps = std::getenv("CORE3_TEST_LEGACY_SKILL_OVERLAPS");
+			testLegacySkillOverlaps = testOverlaps != nullptr && std::string(testOverlaps) == "1";
+			if (testLegacySkillOverlaps)
+				warning("Test server migration enabled. Unmarked legacy overlaps will follow learned skills before first selection.");
 		} else if (mode == "observe") {
 			professionActivationMode = StardustProfessionActivation::Observe;
 		}
@@ -1153,6 +1159,45 @@ bool SkillManager::collectProfessionModifiers(CreatureObject* creature, VectorMa
 	return true;
 }
 
+// Called only from a failed enforced rebuild with the creature locked. Queries
+// and previews must never migrate a character or change a journal decision.
+bool SkillManager::tryResolveInitialSkillOverlaps(CreatureObject* actor, PlayerObject* ghost, ProfessionActivation::Projection& projection, std::string& reason) const {
+	Locker ghostLock(ghost);
+	ProfessionActivation::State state;
+	if (!ProfessionActivation::decodeState(ghost->getProfessionActivationState().toCharArray(), state))
+		return false;
+
+	if (!(state.flags & ProfessionActivation::LegacyGrantReview))
+		return false;
+
+	reason = "Legacy ability grants require review";
+	if (!testLegacySkillOverlaps || (state.flags & ProfessionActivation::Initialized) ||
+		state.revision == UINT64_MAX || ghost->getParentID() != actor->getObjectID() || ghost->_isMarkedForDeletion())
+		return false;
+
+	ProfessionTransactions::Journal journal;
+	if (ProfessionSwitchJournal::instance().read(actor->getObjectID(), ghost->getObjectID(), journal) != ProfessionSwitchJournal::Missing) {
+		reason = "Legacy review requires a verified absence of a switch journal";
+		return false;
+	}
+
+	// Only unmarked overlaps follow the skill. Recorded independent grants and
+	// explicit revocations are already accounted for by the normal projection.
+	state.flags &= ~ProfessionActivation::LegacyGrantReview;
+	++state.revision;
+	String candidate(ProfessionActivation::encodeState(state).c_str());
+	if (!buildProfessionProjection(actor, projection, true, reason, &candidate))
+		return false;
+
+	if (!ghost->storeProfessionActivationState(candidate)) {
+		reason = "Could not save the initial legacy ability review";
+		return false;
+	}
+
+	info(true) << "Resolved test-server legacy skill overlaps for creature " << actor->getObjectID();
+	return true;
+}
+
 bool SkillManager::rebuildProfessionContributions(CreatureObject* creature, bool notifyClient, bool completingSwitch) {
 	if (creature == nullptr) return false;
 	Locker ownerLock(creature);
@@ -1162,9 +1207,13 @@ bool SkillManager::rebuildProfessionContributions(CreatureObject* creature, bool
 		warning("Invalid saved profession state retained for review; legacy mode remains available");
 	ProfessionActivation::Projection projection;
 	std::string reason;
-	if (!buildProfessionProjection(creature, projection, completingSwitch && isProfessionActivationEnforced(), reason)) {
+	bool projected = buildProfessionProjection(creature, projection, completingSwitch && isProfessionActivationEnforced(), reason);
+	if (!projected && isProfessionActivationEnforced() && !completingSwitch)
+		projected = tryResolveInitialSkillOverlaps(creature, ghost, projection, reason);
+
+	if (!projected) {
 		if (isProfessionActivationEnforced()) {
-			warning() << "Profession contribution rebuild deferred: " << reason.c_str();
+			warning() << "Profession contribution rebuild deferred for creature " << creature->getObjectID() << ": " << reason.c_str();
 			return false;
 		}
 		// A missing catalog or quarantined record must not break legacy training.
