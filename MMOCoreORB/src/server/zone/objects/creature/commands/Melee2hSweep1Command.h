@@ -18,7 +18,7 @@ public:
 		applyMovementControl(creature, targetCreature, "melee2hsweep1", "Two-Hand Sweep", 36, 0.01f, 6);
 	}
 
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const override {
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

@@ -21,7 +21,7 @@ public:
 		applyMovementControl(creature, targetCreature, "forceintimidate1", "Force Intimidate", 36, 0.30f, 12);
 	}
 
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const override {
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

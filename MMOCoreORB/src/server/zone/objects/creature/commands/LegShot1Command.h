@@ -18,7 +18,7 @@ public:
 		applyMovementControl(creature, targetCreature, "legShot1", "Leg Shot", 36, 0.75f, 10);
 	}
 
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const override {
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;

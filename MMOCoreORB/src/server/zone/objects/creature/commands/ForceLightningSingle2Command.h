@@ -19,7 +19,7 @@ public:
 		applyMovementControl(creature, targetCreature, "forcelightningsingle2", "Improved Force Lightning", 24, 0.2f, 12);
 	}
 
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
+	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const override {
 
 		if (!checkStateMask(creature))
 			return INVALIDSTATE;
