@@ -907,7 +907,7 @@ void CreatureObjectImplementation::removeMountedCombatSlow(bool showEndMessage) 
 
 bool CreatureObjectImplementation::hasEffectiveSkill(const String& skillName) const {
 	if (!hasSkill(skillName)) return false;
-	if (!isPlayerCreature()) return true;
+	if (!const_cast<CreatureObjectImplementation*>(this)->isPlayerCreature()) return true;
 	auto manager = SkillManager::instance();
 	return manager->isProfessionSkillEffective(const_cast<CreatureObjectImplementation*>(this)->asCreatureObject(), manager->getSkill(skillName));
 }
@@ -993,8 +993,9 @@ void CreatureObjectImplementation::setAlternateAppearance(const String& appearan
 }
 
 bool CreatureObjectImplementation::setState(uint64 state, bool notifyClient) {
-    if (!(stateBitmask & state) && (state == CreatureState::ALERT || state == CreatureState::FEIGNDEATH))
-        captureProfessionState(state);
+	if (!(stateBitmask & state) && (state == CreatureState::ALERT || state == CreatureState::FEIGNDEATH)) {
+		captureProfessionState(state);
+	}
 	if (!(stateBitmask & state)) {
 		stateBitmask |= state;
 		if (state & CreatureState::COMBAT) SkillManager::instance()->recordProfessionCombat(asCreatureObject(), true);
