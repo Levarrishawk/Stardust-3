@@ -35,6 +35,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	static int ret = 0;
+	bool runningUnitTests = false;
 
 	try {
 		SortedVector<String> arguments;
@@ -65,6 +66,7 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef COMPILE_CORE3_TESTS
 		} else if (arguments.contains("runUnitTests")) {
+			runningUnitTests = true;
 			TestCore core;
 			core.info("Running unit tests...", true);
 
@@ -75,7 +77,7 @@ int main(int argc, char* argv[]) {
 #ifdef WITH_SWGREALMS_API
 			SWGRealmsAPI::finalizeInstance();
 #endif
-			ObjectManager::instance()->shutdown();
+			core.shutdownObjectManager();
 #endif
 		} else if (arguments.contains("dumpNavMeshesToFile")) {
 			NavMeshManager::instance()->info("Dumping nav meshes to files...", true);
@@ -90,14 +92,22 @@ int main(int argc, char* argv[]) {
 
 	} catch (const Exception& e) {
 		e.printStackTrace();
+		if (runningUnitTests)
+			ret = EXIT_FAILURE;
 	} catch (...) {
 		System::err << "unreported exception caught main()" << endl;
+		if (runningUnitTests)
+			ret = EXIT_FAILURE;
 	}
 
 #ifdef WITH_SWGREALMS_API
 	// Known bug in cpprestsdk with websockets can't kill the final resolver_service_base thread
 	_exit(ret);
 #else
+	// TestCore has unwound. Report the Google Test status to the invoking shell.
+	if (runningUnitTests)
+		return ret;
+
 	pthread_exit(&ret);
 #endif
 

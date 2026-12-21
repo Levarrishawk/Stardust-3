@@ -11,8 +11,11 @@
 #include "engine/engine.h"
 
 #include "server/db/MySqlDatabase.h"
+#include "server/zone/managers/object/ObjectManager.h"
 
 class TestCore : public Core, public Logger {
+	WeakReference<ObjectManager*> objectManager;
+
 public:
 	TestCore() : Core(0), Logger("TestCore") {
 
@@ -20,6 +23,17 @@ public:
 
 	~TestCore() {
 		finalizeContext();
+	}
+
+	void trackObjectManager(ObjectManager* manager) {
+		objectManager = manager;
+	}
+
+	void shutdownObjectManager() {
+		// A filtered test run may never initialize the database or load TRE configuration.
+		auto manager = objectManager.get();
+		if (manager != nullptr)
+			manager->shutdown();
 	}
 
 	void initialize() override {

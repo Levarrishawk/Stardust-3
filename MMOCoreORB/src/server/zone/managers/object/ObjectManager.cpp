@@ -21,6 +21,10 @@
 #include "engine/orb/db/UpdateModifiedObjectsThread.h"
 #include "engine/orb/db/CommitMasterTransactionThread.h"
 
+#ifdef COMPILE_CORE3_TESTS
+#include "tests/TestCore.h"
+#endif
+
 
 using namespace engine::db;
 
@@ -82,6 +86,11 @@ ObjectManager::ObjectManager(bool initializeTemplates) : DOBObjectManager() {
 	if (initializeTemplates) {
 		templateManager = TemplateManager::instance();
 		templateManager->loadLuaTemplates();
+
+#ifdef COMPILE_CORE3_TESTS
+		if (auto* testCore = dynamic_cast<TestCore*>(Core::getCoreInstance()))
+			testCore->trackObjectManager(this);
+#endif
 	}
 }
 
