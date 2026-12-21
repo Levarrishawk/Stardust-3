@@ -12,6 +12,7 @@
 #include "server/zone/managers/mission/MissionManager.h"
 #include "server/zone/Zone.h"
 #include "server/zone/managers/skill/ProfessionEffectContext.h"
+#include "server/zone/managers/skill/SkillManager.h"
 
 namespace server {
 namespace zone {
