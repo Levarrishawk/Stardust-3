@@ -96,6 +96,14 @@ DamageOverTime& DamageOverTime::operator=(const DamageOverTime& dot) {
 	return *this;
 }
 
+bool DamageOverTime::SerializableEffectSource::toBinaryStream(ObjectOutputStream* stream) {
+	return ManagedReference<PlayerObject*>::toBinaryStream(stream);
+}
+
+bool DamageOverTime::SerializableEffectSource::parseFromBinaryStream(ObjectInputStream* stream) {
+	return ManagedReference<PlayerObject*>::parseFromBinaryStream(stream);
+}
+
 void DamageOverTime::addSerializableVariables() {
 	addSerializableVariable("attackerID", &attackerID);
 	addSerializableVariable("type", &type);
@@ -340,8 +348,8 @@ uint32 DamageOverTime::doBleedingTick(CreatureObject* victim, CreatureObject* at
 	Reference<CreatureObject*> attackerRef = attacker;
 	Reference<CreatureObject*> victimRef = victim;
 
-    auto effectSource = professionEffectSource;
-    auto effectToken = professionEffectProvenance;
+	ManagedReference<PlayerObject*> effectSource = professionEffectSource;
+	String effectToken = professionEffectProvenance;
     auto effectLifetime = professionEffectLifetime;
 	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
@@ -393,8 +401,8 @@ uint32 DamageOverTime::doFireTick(CreatureObject* victim, CreatureObject* attack
 	Reference<CreatureObject*> victimRef = victim;
 	auto secondaryStrength = this->secondaryStrength;
 
-    auto effectSource = professionEffectSource;
-    auto effectToken = professionEffectProvenance;
+	ManagedReference<PlayerObject*> effectSource = professionEffectSource;
+	String effectToken = professionEffectProvenance;
     auto effectLifetime = professionEffectLifetime;
 	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, woundsToApply, secondaryStrength, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
@@ -465,8 +473,8 @@ uint32 DamageOverTime::doPoisonTick(CreatureObject* victim, CreatureObject* atta
 	Reference<CreatureObject*> attackerRef = attacker;
 	Reference<CreatureObject*> victimRef = victim;
 
-    auto effectSource = professionEffectSource;
-    auto effectToken = professionEffectProvenance;
+	ManagedReference<PlayerObject*> effectSource = professionEffectSource;
+	String effectToken = professionEffectProvenance;
     auto effectLifetime = professionEffectLifetime;
 	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
@@ -512,8 +520,8 @@ uint32 DamageOverTime::doDiseaseTick(CreatureObject* victim, CreatureObject* att
 	Reference<CreatureObject*> victimRef = victim;
 	auto strength = this->strength;
 
-    auto effectSource = professionEffectSource;
-    auto effectToken = professionEffectProvenance;
+	ManagedReference<PlayerObject*> effectSource = professionEffectSource;
+	String effectToken = professionEffectProvenance;
     auto effectLifetime = professionEffectLifetime;
 	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, damage, strength, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);
@@ -567,8 +575,8 @@ uint32 DamageOverTime::doForceChokeTick(CreatureObject* victim, CreatureObject* 
 	Reference<CreatureObject*> victimRef = victim;
 	auto strength = this->strength;
 
-    auto effectSource = professionEffectSource;
-    auto effectToken = professionEffectProvenance;
+	ManagedReference<PlayerObject*> effectSource = professionEffectSource;
+	String effectToken = professionEffectProvenance;
     auto effectLifetime = professionEffectLifetime;
 	Core::getTaskManager()->executeTask([victimRef, attackerRef, attribute, strength, effectSource, effectToken, effectLifetime] () {
 		Locker locker(victimRef);

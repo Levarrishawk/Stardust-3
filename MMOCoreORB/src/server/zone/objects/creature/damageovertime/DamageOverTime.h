@@ -28,6 +28,13 @@ using namespace server::zone::objects::creature;
 using namespace server::zone::objects::player;
 
 class DamageOverTime : public Serializable, public Logger {
+	// Named fields require Variable. Keep the normal managed object ID encoding.
+	class SerializableEffectSource final : public ManagedReference<PlayerObject*>, public Variable {
+	public:
+		bool toBinaryStream(ObjectOutputStream* stream) override;
+		bool parseFromBinaryStream(ObjectInputStream* stream) override;
+	};
+
 protected:
 	uint64 attackerID;
 	uint64 type;
@@ -40,11 +47,11 @@ protected:
 	SerializableTime nextTick;
 	int secondaryStrength;
     ProfessionEffects::Lifetime professionEffectLifetime;
-    String professionEffectProvenance;
-    ManagedReference<PlayerObject*> professionEffectSource;
+	SerializableString professionEffectProvenance;
+	SerializableEffectSource professionEffectSource;
     WeakReference<CreatureObject*> professionEffectRecipient;
     bool professionEffectRegistered = false;
-	String professionCombatLease;
+	SerializableString professionCombatLease;
 	Vector<ManagedReference<PlayerObject*>> professionCombatPlayers;
 
 public:
