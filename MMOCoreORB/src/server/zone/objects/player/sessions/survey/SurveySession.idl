@@ -105,7 +105,14 @@ class SurveySession extends Facade {
 	}
 
 	@local
-	public native void rescheduleSurvey(SurveyMessage surveyMessage, WaypointObject waypoint, float maxDensity, ResourceSpawn resourceSpawn);
+	public native void rescheduleSurvey(SurveyMessage surveyMessage, WaypointObject waypoint, float maxDensity, ResourceSpawn resourceSpawn, final string zoneName, float maxX, float maxY);
+
+	@local
+	@dirty
+	@reference
+	public Task getBoardSurveyTask() {
+		return surveyTask;
+	}
 
 	@local
 	public native void rescheduleSample();

@@ -32,6 +32,12 @@ class ResourceSpawn extends SceneObject {
 	@dereferenced
 	protected VectorMap<string, int> spawnAttributes;
 
+	@dereferenced
+	protected VectorMap<string, string> boardReports;
+
+	@dereferenced
+	protected VectorMap<string, string> boardDiscoveries;
+
 	protected string poolSlot;
 	protected int spawnPool;
 
@@ -58,6 +64,8 @@ class ResourceSpawn extends SceneObject {
 		spawnPool = 0;
 		poolSlot = "";
 		spawnAttributes.setAllowOverwriteInsertPlan();
+		boardReports.setAllowOverwriteInsertPlan();
+		boardDiscoveries.setAllowOverwriteInsertPlan();
 
 		containerReferenceCount = 0;
 		unitsInCirculation = 0;
@@ -121,8 +129,43 @@ class ResourceSpawn extends SceneObject {
 
 		if(spawnPool == 0) {
 			spawnMaps.removeAll();
+			boardReports.removeAll();
+			boardDiscoveries.removeAll();
 			poolSlot = "";
 		}
+	}
+
+	@local
+	@read
+	public string getBoardDiscovery(final string world) {
+		if (boardDiscoveries.contains(world))
+			return boardDiscoveries.get(world);
+		return "";
+	}
+
+	@local
+	@preLocked
+	public void discoverForBoard(final string world, boolean byDroid) {
+		if (spawnPool == 0 || !inShift())
+			return;
+		if (byDroid)
+			boardDiscoveries.put(world, "droid");
+		else if (!boardDiscoveries.contains(world))
+			boardDiscoveries.put(world, "survey");
+	}
+
+	@local
+	@read
+	public string getBoardReports(final string world) {
+		if (boardReports.contains(world))
+			return boardReports.get(world);
+		return "";
+	}
+
+	@local
+	@preLocked
+	public void setBoardReports(final string world, final string reports) {
+		boardReports.put(world, reports);
 	}
 
 	@preLocked

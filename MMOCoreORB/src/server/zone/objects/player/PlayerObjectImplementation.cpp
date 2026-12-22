@@ -60,6 +60,7 @@
 #include "server/zone/objects/structure/events/StructureSetOwnerTask.h"
 #include "server/zone/packets/player/BadgesResponseMessage.h"
 #include "server/zone/packets/player/StardustTargetEffects.h"
+#include "server/zone/packets/player/StardustResourceBoard.h"
 #include "server/zone/managers/weather/WeatherManager.h"
 #include "server/zone/objects/player/variables/Ability.h"
 #include "server/zone/objects/mission/MissionObjective.h"
@@ -564,6 +565,12 @@ void PlayerObjectImplementation::notifySceneReady() {
 	creature->broadcastPvpStatusBitmask();
 
 	creature->sendMessage(new StardustTargetEffects::Snapshot(0, 0));
+	if (creature->getZone() != nullptr) {
+		const String world = creature->getZone()->getZoneName();
+		if (StardustResourceBoard::supported(world.toCharArray()))
+			creature->sendMessage(new StardustResourceBoard::Reply(creature->getObjectID(), 0,
+					std::string("RB2 ") + world.toCharArray() + " hello"));
+	}
 	creature->sendBuffsTo(creature);
 	if (crackdownFactionTefCrc != 0)
 		sendActiveTef(creature, crackdownTefModifier, lastCrackdownGcwCombatActionTimestamp);

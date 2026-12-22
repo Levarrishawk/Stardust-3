@@ -358,13 +358,13 @@ void SurveySessionImplementation::surveyGnodeMinigame(int value) {
 	rescheduleSample();
 }
 
-void SurveySessionImplementation::rescheduleSurvey(SurveyMessage* surveyMessage, WaypointObject* waypoint, float maxDensity, ResourceSpawn* resourceSpawn) {
+void SurveySessionImplementation::rescheduleSurvey(SurveyMessage* surveyMessage, WaypointObject* waypoint, float maxDensity, ResourceSpawn* resourceSpawn, const String& zoneName, float maxX, float maxY) {
 	ManagedReference<CreatureObject*> surveyer = this->surveyer.get();
 
 	if (surveyer == nullptr)
 		return;
 
-	surveyTask = new SurveyTask(surveyer, surveyMessage, waypoint, maxDensity * 100, resourceSpawn);
+	surveyTask = new SurveyTask(surveyer, surveyMessage, waypoint, maxDensity * 100, resourceSpawn, zoneName, maxX, maxY);
 	surveyer->addPendingTask("survey", surveyTask, 3000);
 }
 

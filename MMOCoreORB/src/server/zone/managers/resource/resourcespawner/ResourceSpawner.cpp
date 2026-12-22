@@ -931,7 +931,7 @@ void ResourceSpawner::sendSurvey(CreatureObject* player, const String& resname) 
 
 	ManagedReference<ResourceSpawn*> resourceSpawn = resourceMap->get(resname.toLowerCase());
 
-	session->rescheduleSurvey(surveyMessage, waypoint, maxDensity, resourceSpawn);
+	session->rescheduleSurvey(surveyMessage, waypoint, maxDensity, resourceSpawn, zoneName, maxX, maxY);
 }
 
 void ResourceSpawner::sendSample(CreatureObject* player, const String& resname,

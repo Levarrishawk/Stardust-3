@@ -10,6 +10,8 @@
 
 #include "server/ServerCore.h"
 #include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/packets/player/StardustResourceBoardData.h"
 #include "server/chat/ChatManager.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
 
@@ -24,9 +26,17 @@ public:
 
 	void run() {
 		// Determine what planet and type, and pull results
-		ManagedReference<ResourceManager*> rmanager = ServerCore::getZoneServer()->getResourceManager();
+		auto zoneServer = ServerCore::getZoneServer();
+		if (surveyData == nullptr || zoneServer == nullptr)
+			return;
+		ManagedReference<ResourceManager*> rmanager = zoneServer->getResourceManager();
+		ManagedReference<ChatManager*> chat = zoneServer->getChatManager();
+		if (rmanager == nullptr || chat == nullptr)
+			return;
+		const String world = surveyData->getPlanet();
+		const bool onBoard = StardustResourceBoard::supported(world.toCharArray()) && zoneServer->getZone(world) != nullptr;
 		Vector<ManagedReference<ResourceSpawn*> > resources;
-		rmanager->getResourceListByType(resources, surveyData->getSurveyToolType(), surveyData->getPlanet());
+		rmanager->getResourceListByType(resources, surveyData->getSurveyToolType(), world);
 		// format email and send
 		ManagedReference<ResourceSpawn*> resourceSpawn;
 		// We need to sort this by family name
@@ -35,6 +45,12 @@ public:
 
 		for(int i = 0; i < resources.size(); i++) {
 			resourceSpawn = resources.get(i);
+			if (resourceSpawn == nullptr)
+				continue;
+			if (onBoard) {
+				Locker spawnLock(resourceSpawn);
+				resourceSpawn->discoverForBoard(world, true);
+			}
 			String family = resourceSpawn->getFamilyName();
 			String type = resourceSpawn->getFinalClass();
 			String name = resourceSpawn->getName();
@@ -121,8 +137,9 @@ public:
 				}
 			}
 		}
+		if (onBoard)
+			body << "\nOpen /resourceboard and select " << planetName << " to see the surveyed resources and their stats.\n";
 		UnicodeString bodyString(body.toString());
-		ManagedReference<ChatManager*> chat = ServerCore::getZoneServer()->getChatManager();
 		chat->sendMail(sender, subject, bodyString, surveyData->getRequestor());
 		// mark it as run and delete from the database
 		surveyData->setExecuted(true);

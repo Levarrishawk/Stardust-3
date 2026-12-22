@@ -96,6 +96,12 @@ void InterplanetarySurveyDroidSessionImplementation::handleMenuSelect(CreatureOb
 	if (tangibleObject == nullptr || player == nullptr || player != pl)
 		return;
 
+	if (suiBox == nullptr || suiBox != droidSuiBox.get() || menuID >= static_cast<uint64>(suiBox->getMenuSize()) ||
+			pl->getZoneServer() == nullptr || pl->getZoneServer()->getResourceManager() == nullptr) {
+		cancelSession();
+		return;
+	}
+
 	// which did he pick? first or second callback?
 	if (step == 1) {
 		// Get the id back
@@ -149,9 +155,21 @@ void InterplanetarySurveyDroidSessionImplementation::handleMenuSelect(CreatureOb
 			return;
 		}
 
+		ManagedReference<SceneObject*> inventory = player->getSlottedObject("inventory");
+		if (inventory == nullptr || tool->getParentID() != inventory->getObjectID() || !tangibleObject->isASubChildOf(inventory)) {
+			player->sendSystemMessage("Keep your survey tool and droid in inventory until dispatch.");
+			cancelSession();
+			return;
+		}
+
 		float quality = component->getAttributeValue("mechanism_quality");
 		uint64 chosen = droidSuiBox->getMenuObjectID(menuID);
 		this->targetPlanet = pl->getZoneServer()->getResourceManager()->getPlanetByIndex(chosen);
+		if (pl->getZoneServer()->getZone(targetPlanet) == nullptr) {
+			player->sendSystemMessage("That planet is offline. Your survey tool and droid were not used.");
+			cancelSession();
+			return;
+		}
 		int duration = 1000 * (3600 - (27 * quality));
 		int minutes = duration/60000;
 
@@ -161,21 +179,20 @@ void InterplanetarySurveyDroidSessionImplementation::handleMenuSelect(CreatureOb
 		buffer << " minutes.";
 		pl->sendSystemMessage(buffer.toString());
 
-		// Create a bogus task to run to show the output to the console
+		// The scheduled task publishes only when the survey actually completes.
 		ManagedReference<InterplanetarySurvey*> data = new InterplanetarySurvey();
 		Time expireTime;
 		uint64 currentTime = expireTime.getMiliTime();
 
-		// TEst case: add this for the future and persist it.
 		data->setPlanet(this->targetPlanet);
 		data->setSurveyToolType(tool->getToolType());
 		data->setRequestor(pl->getFirstName());
-		data->setCurTime(currentTime);
+		data->setCurTime(static_cast<int>(currentTime));
 		data->setTimeStamp(duration);
 		data->setSurveyType(tool->getSurveyType());
 
 		Reference<InterplanetarySurveyTask*> task = new InterplanetarySurveyTask(data.get());
-		task->schedule(duration); // remove the tools form the world
+		task->schedule(duration);
 
 		ObjectManager::instance()->persistObject(data, 1, "surveys");
 

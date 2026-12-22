@@ -12,14 +12,9 @@ void InterplanetarySurveyImplementation::notifyLoadFromDatabase() {
 
 	Time expireTime;
 	uint64 currentTime = expireTime.getMiliTime();
-	int64 remTime = (timeStamp + curTime) - currentTime;
-
+	const unsigned remaining = StardustResourceBoard::remainingDelay(curTime, timeStamp, static_cast<uint32>(currentTime));
 
 	Reference<InterplanetarySurveyTask*> task = new InterplanetarySurveyTask(_this.getReferenceUnsafeStaticCast());
 
-	if (remTime > 0) { // If there is still time left before it should be triggered, schedule for that amount of time
-		task->schedule(remTime);
-	} else { // If not, schedule in 1s
-		task->schedule(1000);
-	}
+	task->schedule(remaining);
 }
