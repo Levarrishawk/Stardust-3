@@ -1067,6 +1067,7 @@ object_tangible_furniture_all_shared_frn_all_meatlump_grill_s02 = SharedTangible
 }
 
 ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_frn_all_meatlump_grill_s02, "object/tangible/furniture/all/frn_all_meatlump_grill_s02.iff")
+ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_frn_all_meatlump_grill_s02, "object/tangible/furniture/all/shared_frn_all_meatlump_grill_s02.iff")
 ------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -1515,6 +1516,7 @@ object_tangible_furniture_all_shared_frn_diner_counter_center = SharedTangibleOb
 }
 
 ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_frn_diner_counter_center, "object/tangible/furniture/all/frn_diner_counter_center.iff")
+ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_frn_diner_counter_center, "object/tangible/furniture/all/shared_frn_diner_counter_center.iff")
 ------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -1651,6 +1653,7 @@ object_tangible_furniture_all_shared_uber_desk_map_table = SharedTangibleObjectT
 }
 
 ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_uber_desk_map_table, "object/tangible/furniture/all/uber_desk_map_table.iff")
+ObjectTemplates:addClientTemplate(object_tangible_furniture_all_shared_uber_desk_map_table, "object/tangible/furniture/all/shared_uber_desk_map_table.iff")
 ------------------------------------------------------------------------------------------------------------------------------------
 
 

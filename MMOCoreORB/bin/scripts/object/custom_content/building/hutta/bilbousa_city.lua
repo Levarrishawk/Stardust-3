@@ -49,3 +49,27 @@ register("slave_quarters", object_building_tatooine_filler_building_slave_quarte
 -- Static structures
 register("market_canopy", object_static_structure_tatooine_jawa_tent_jawa_01_large, "static/structure")
 register("organic_factory", object_static_installation_mockup_factory_organic_style_1, "static/installation")
+
+-- Reusable civic banners
+local nalHuttaBanner = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/structure/hutta/shared_banner_nal_hutta.iff"
+}
+ObjectTemplates:addClientTemplate(nalHuttaBanner, "object/static/structure/hutta/shared_banner_nal_hutta.iff")
+ObjectTemplates:addTemplate(nalHuttaBanner:new {}, "object/static/structure/hutta/banner_nal_hutta.iff")
+
+local narShaddaaBanner = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/structure/hutta/shared_banner_nar_shaddaa.iff"
+}
+ObjectTemplates:addClientTemplate(narShaddaaBanner, "object/static/structure/hutta/shared_banner_nar_shaddaa.iff")
+ObjectTemplates:addTemplate(narShaddaaBanner:new {}, "object/static/structure/hutta/banner_nar_shaddaa.iff")
+
+-- Bilbousa street structures
+register("archway", object_static_structure_tatooine_wall_archway_tatooine_wide_style_01, "static/structure")
+register("wall_high", object_static_structure_tatooine_wall_pristine_tatooine_large_style_01, "static/structure")
+register("wall_long", object_static_structure_tatooine_wall_pristine_tatooine_large_style_02, "static/structure")
+register("wall_short", object_static_structure_tatooine_wall_pristine_tatooine_small_style_01, "static/structure")
+register("pillar", object_static_structure_tatooine_pillar_pristine_large_style_01, "static/structure")
+register("standard", object_static_structure_tatooine_guild_banner_free_style_01, "static/structure")
+register("orchard", object_static_structure_tatooine_orchard_tatooine_style_01, "static/structure")
+register("aerial_01", object_static_structure_tatooine_antenna_tatt_style_1, "static/structure")
+register("aerial_02", object_static_structure_tatooine_antenna_tatt_style_2, "static/structure")
