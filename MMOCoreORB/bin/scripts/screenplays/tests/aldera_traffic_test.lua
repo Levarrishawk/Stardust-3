@@ -24,8 +24,6 @@ function readData(k) return data[k] or 0 end
 function writeData(k,v) data[k]=v end
 function isZoneEnabled(zone) return zone=="alderaan" end
 function getTerrainHeight() return terrain end
-function SceneObject(p) return p end
-CreatureObject,TangibleObject=SceneObject,SceneObject
 local object={}
 object.__index=object
 function object:getObjectID() return self.id end
@@ -50,12 +48,32 @@ function object:setPvpStatusBitmask() end
 function object:setCustomObjectName() end
 function object:setOptionBit() end
 function object:clearOptionBit() end
+
+-- Load Core3's wrapper pool so a second SceneObject lookup rebinds the
+-- first one, just like the server. Only the native methods are simulated.
+local function newWrapper()
+	local current
+	local wrapper={}
+	function wrapper:_setObject(p) current=p end
+	for key,method in pairs(object) do
+		if type(method)=="function" then
+			wrapper[key]=function(_,...) return method(current,...) end
+		end
+	end
+	return wrapper
+end
+LuaSceneObject,LuaCreatureObject,LuaTangibleObject=newWrapper,newWrapper,newWrapper
+LuaAiAgent,LuaPlayerObject,LuaBuildingObject=newWrapper,newWrapper,newWrapper
+LuaCityRegion,LuaActiveArea,LuaWaypointObject,LuaMissionObject=newWrapper,newWrapper,newWrapper,newWrapper
+LuaShipObject,LuaPobShipObject,LuaShipAiAgent=newWrapper,newWrapper,newWrapper
+dofile("MMOCoreORB/bin/scripts/managers/object/object_manager.lua")
+
 function spawnSceneObject(zone,model,x,z,y,cell,heading)
 	local p=setmetatable({zone=zone,id=#fleet+1,x=x,y=y,z=z,angle=heading,speed=0,travel=0,model=model},object)
 	fleet[#fleet+1]=p
 	return p
 end
-function spawnMobile() return setmetatable({npc=true},object) end
+function spawnMobile() return setmetatable({npc=true,id=1000+#fleet},object) end
 function mountNpc(n,p) p.rider=n return true end
 function createEvent(delay,screen,key,p,args)
 	assert(screen==city.screenplayName)
@@ -123,7 +141,7 @@ local function driver(road,idx,x,y,name)
 	local s={x,y,heading=0,road=road,index=idx}
 	local p=spawnSceneObject("alderaan",name,x,terrain,y,0,0)
 	p.rider=spawnMobile()
-	T.assign(p.id,p)
+	T.assign(p.id,SceneObject(p))
 	p.state=T.driver(p.id,name or "landspeeder_v35",s)
 	return p
 end
@@ -166,6 +184,14 @@ for id,turn in pairs(T.turns) do
 	end
 end
 assert(choices==12)
+
+-- The first event must advance the vehicle and schedule another event
+-- even though looking up its rider reuses the default scene wrapper.
+reset()
+local first=driver(1,#T.roads[1],1030,-1395.5)
+assert(first.id~=first.rider.id)
+step(first)
+assert(first.x>1030 and first.rider.x==nil,"movement went to the wrong object")
 
 -- Stop before an ordinary pedestrian. No eight-second bypass, lateral jump,
 -- repeated zero-speed broadcast, or impact callback on stationary retries.

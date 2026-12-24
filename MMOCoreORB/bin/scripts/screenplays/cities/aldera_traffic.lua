@@ -439,7 +439,8 @@ end
 
 function T.move(p,args,interval)
 	if not p or not args then return end
-	local vehicle = SceneObject(p)
+	-- The rider lookup rebinds SceneObject. Keep the vehicle in a separate wrapper.
+	local vehicle = SceneObject1(p)
 	if vehicle:getZoneName()~="alderaan" or vehicle:getParentID()~=0 then return end
 	local rider = vehicle:getSlottedObject("rider")
 	if not rider or not SceneObject(rider):isAiAgent() then return end
