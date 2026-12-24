@@ -31,6 +31,13 @@ function object:getZoneName() return self.zone end
 function object:getParentID() return self.parent or 0 end
 function object:getSlottedObject(key) assert(key=="rider") return self.rider end
 function object:isAiAgent() return self.npc end
+function object:isDead() return false end
+function object:isInCombat() return false end
+function object:setMovementState() end
+function object:stopWaiting() end
+function object:setWait() end
+function object:setNextPosition(x,z,y) self.nextX,self.nextY=x,y end
+function object:executeBehavior() self.walking=true end
 function object:getPositionX() return self.x end
 function object:getPositionY() return self.y end
 function object:getPositionZ() return self.z end
@@ -429,14 +436,64 @@ obstacles[1][4]=0
 tick(1)
 assert(readData(prefix.."ticket1")==0 and lead.x<1120)
 
--- Exercise the populated sidewalks, including walkers crossing the far
--- exit. Take the curb locations from the city without spawning its interiors.
-local routes
-local mobile=spawnMobile
-spawnMobile=function() end
-local function skip() end
-city.spawnMobiles(setmetatable({spawnPatrols=function(_,r) routes=r end},{__index=function() return skip end}))
-spawnMobile=mobile
+-- Startup must be safe before the first cityPatrol event and in a
+-- worker that loads its own screenplay without calling spawnMobiles.
+local routes=city.pedestrianRoutes
+assert(routes and routes[9].points[1][2]==-1424 and routes[9].points[2][2]==-1424)
+reset()
+local walker=spawnMobile()
+walker.zone="alderaan"
+writeData(walker.id..":AlderaCity:route",9)
+writeData(walker.id..":AlderaCity:point",1)
+city:walkPatrol(walker)
+assert(walker.walking and walker.nextX==941.25 and walker.nextY==-1424)
+local x,y=T.pedestrianStart({1100,-1410},{1100,-1230},0.07)
+assert(x==1100 and math.abs(y+1395.5)>=4 and math.abs(y+1370.5)>=4)
+for _,pct in ipairs({0.01,0.96}) do
+	local a,b=routes[9].points[1],routes[9].points[2]
+	local u,v=T.pedestrianStart(a,b,pct)
+	assert(u>=a[1] and u<=b[1] and v<=-1423)
+end
+
+-- The lamp and planter leave an asymmetric opening. Sweep the widest
+-- vehicle through the median before it starts the left turn.
+reset()
+p=driver(6,target,1255,-1425,"landspeeder_xp38")
+for i=1,150 do
+	tick(1)
+	if math.abs(p.y+1383)<4 then
+		assert(p.x-2.72>1252.25 and p.x+2.72<1262-3.46,"medical median clearance")
+	end
+end
+assert(p.x<1240 and p.y>-1371)
+
+-- Hold a line of V-35s beyond the district watchdog, including a
+-- vehicle on the far side of the bend. Release only when the walker leaves.
+local function checkBend(road,leadX,leadY,approachX,firstY,secondY,walkX,releasedX)
+	reset()
+	local path=T.roads[road]
+	local approach
+	for i,pt in ipairs(path) do if pt.bend then approach=i break end end
+	local front=driver(road,road==5 and #path-2 or #path,leadX,leadY)
+	driver(road,approach,approachX,firstY)
+	local last=driver(road,approach,approachX,secondY)
+	obstacles={{walkX,leadY,0,0,false}}
+	for i=1,180 do
+		tick(1)
+		for j=2,#fleet do
+			local a,b=fleet[j-1],fleet[j]
+			assert((a.x-b.x)^2+(a.y-b.y)^2>=12.5^2,"vehicles stacked at feeder bend")
+		end
+	end
+	assert(front.speed==0 and last.speed==0)
+	obstacles={}
+	tick(180)
+	assert((last.x-releasedX)*(walkX-leadX)>0,"feeder queue did not drain")
+end
+checkBend(5,825,-1418.5,806,-1396,-1378,835,840)
+checkBend(3,1340,-1370.5,1363,-1359,-1340,1331,1330)
+
+-- Exercise the populated sidewalks, including walkers crossing the far exit.
 local northSouth,eastWest=routes[1].points,routes[2].points
 local function addWalkers(phase)
 	local walkers={}

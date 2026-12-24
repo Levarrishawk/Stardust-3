@@ -83,8 +83,7 @@ for routeIndex = 1, #alderaSidewalkRoutes, 1 do
 		}
 
 		local routeProgress = getRandomNumber(5, 95) / 100
-		local spawnX = startPoint[1] + ((endPoint[1] - startPoint[1]) * routeProgress)
-		local spawnY = startPoint[2] + ((endPoint[2] - startPoint[2]) * routeProgress)
+		local spawnX,spawnY = AlderaTraffic.pedestrianStart(startPoint,endPoint,routeProgress)
 
 		table.insert(alderaSidewalkPatrolMobiles, {
 			routeName, "patrolNpc", spawnX, 28, spawnY,
@@ -177,8 +176,6 @@ AlderaCityScreenPlay = CityScreenPlay:new {
 }
 
 registerScreenPlay("AlderaCityScreenPlay", true)
-
-AlderaCityPatrolRoutes = {}
 
 function AlderaCityScreenPlay:start()
 	if (isZoneEnabled("alderaan")) then
@@ -291,7 +288,6 @@ function AlderaCityScreenPlay:spawnPatrols(routes)
 		"businessman", "alderaan_security_force"
 	}
 
-	AlderaCityPatrolRoutes = routes
 	local pedestrianCount = 0
 
 	for routeIndex = 1, #routes, 1 do
@@ -308,8 +304,7 @@ function AlderaCityScreenPlay:spawnPatrols(routes)
 			local point = route.points[pointIndex]
 			local nextPoint = route.points[(pointIndex % #route.points) + 1]
 			local routeProgress = getRandomNumber(0, 100) / 100
-			local spawnX = point[1] + ((nextPoint[1] - point[1]) * routeProgress)
-			local spawnY = point[2] + ((nextPoint[2] - point[2]) * routeProgress)
+			local spawnX,spawnY = AlderaTraffic.pedestrianStart(point,nextPoint,routeProgress)
 			local templates = route.templates or pedestrians
 			local template = templates[((i + routeIndex - 2) % #templates) + 1]
 			local direction = point[3]
@@ -416,7 +411,7 @@ function AlderaCityScreenPlay:walkPatrol(pMobile)
 
 	local objectID = SceneObject(pMobile):getObjectID()
 	local routeIndex = readData(objectID .. ":AlderaCity:route")
-	local route = AlderaCityPatrolRoutes[routeIndex]
+	local route = self.pedestrianRoutes[routeIndex]
 
 	if (route == nil) then
 		return
@@ -1008,6 +1003,96 @@ function AlderaCityScreenPlay:spawnImperialBaseMobiles()
 	end
 end
 
+-- Derived from every unambiguous rectangular CityFlattenToo layer beneath
+-- Aldera City in terrain/alderaan.trn. Every segment stays inside its layer.
+-- Each worker loads its own copy before any walkPatrol callback runs.
+AlderaCityScreenPlay.pedestrianRoutes = {
+	-- Keep the two long walks at the curb. Their former inner edges
+	-- ran along the fountain arcs and across the ends of the U-turns.
+	{population = 7, points = {{1130, -1543, 0}, {1170, -1543, 0}, {1170, -1205, 0}, {1130, -1205, 0}}},
+	{population = 7, points = {{886, -1404, 0}, {1390, -1404, 0}, {1390, -1362, 0}, {886, -1362, 0}}},
+	{population = 3, points = {{945, -1473, 0}, {1006, -1473, 0}, {1006, -1408, 0}, {945, -1408, 0}}},
+	{population = 3, points = {{1360, -1359, 0}, {1389, -1359, 0}, {1389, -1331, 0}, {1360, -1331, 0}}},
+	{population = 5, points = {{902, -1297, 0}, {1046, -1297, 0}, {1046, -1178, 0}, {902, -1178, 0}}},
+	{population = 3, points = {{822, -1200, 0}, {894, -1200, 0}, {894, -1178, 0}, {822, -1178, 0}}},
+	{population = 5, points = {{822, -1346, 0}, {838, -1346, 0}, {838, -1206, 0}, {822, -1206, 0}}},
+	{population = 4, points = {{790, -1433, 0}, {817, -1433, 0}, {817, -1326, 0}, {790, -1326, 0}}},
+	-- South curb of the bank street, outside the eastbound vehicle lane.
+	{population = 4, points = {{820.75, -1424, 0}, {941.25, -1424, 0}}},
+	{population = 4, points = {{802, -1509, 0}, {919, -1509, 0}, {919, -1478, 0}, {802, -1478, 0}}},
+	{population = 3, points = {{827.5, -1470.25, 0}, {827.5, -1426.75, 0}}},
+	{population = 3, points = {{1052.25, -1307.5, 0}, {1127.75, -1307.5, 0}}},
+	{population = 3, points = {{1044, -1309, 0}, {1044, -1293, 0}}},
+	{population = 4, points = {{1391, -1349, 0}, {1508, -1349, 0}, {1508, -1332, 0}, {1391, -1332, 0}}},
+	{population = 3, points = {{1415, -1468, 0}, {1493, -1468, 0}, {1493, -1415, 0}, {1415, -1415, 0}}},
+	{population = 3, points = {{1360.75, -1422.25, 0}, {1407.25, -1422.25, 0}, {1407.25, -1414.75, 0}, {1360.75, -1414.75, 0}}},
+	{population = 3, points = {{1361, -1422, 0}, {1389, -1422, 0}, {1389, -1408, 0}, {1361, -1408, 0}}},
+	{population = 3, points = {{1347, -1492, 0}, {1428, -1492, 0}, {1428, -1476, 0}, {1347, -1476, 0}}},
+	{population = 3, points = {{1427, -1529.5, 0}, {1427, -1496.5, 0}}},
+	{population = 3, points = {{1370, -1591, 0}, {1428, -1591, 0}, {1428, -1535, 0}, {1370, -1535, 0}}},
+	{population = 3, points = {{1347.5, -1542.5, 0}, {1354.5, -1542.5, 0}, {1354.5, -1499.5, 0}, {1347.5, -1499.5, 0}}},
+	{population = 3, points = {{1362, -1544, 0}, {1362, -1534, 0}}},
+	{population = 4, points = {{1242, -1515, 0}, {1340, -1515, 0}, {1340, -1502, 0}, {1242, -1502, 0}}},
+	-- Use the west edge of the medical street, clear of the northbound lane.
+	{population = 4, points = {{1250, -1495, 0}, {1250, -1405, 0}}},
+	{
+		population = 44,
+		stationary = true,
+		templates = {
+			"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
+			"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
+			"stormtrooper_rifleman", "stormtrooper_medic", "stormtrooper_squad_leader"
+		},
+		points = {{1218, -1730, 0}, {1357, -1730, 0}, {1357, -1554, 0}, {1218, -1554, 0}}
+	},
+	{
+		population = 32,
+		stationary = true,
+		templates = {
+			"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
+			"stormtrooper", "stormtrooper", "stormtrooper_rifleman",
+			"stormtrooper_medic", "stormtrooper_squad_leader"
+		},
+		points = {{1230, -1716, 0}, {1345, -1716, 0}, {1345, -1568, 0}, {1230, -1568, 0}}
+	},
+	{
+		population = 8,
+		stationary = true,
+		templates = {"stormtrooper", "stormtrooper", "stormtrooper_rifleman", "stormtrooper"},
+		points = {{1242, -1701, 0}, {1242, -1661, 180}}
+	},
+	{
+		population = 8,
+		stationary = true,
+		templates = {"stormtrooper", "stormtrooper", "stormtrooper_rifleman", "stormtrooper"},
+		points = {{1333, -1623, 0}, {1333, -1583, 180}}
+	},
+	{population = 4, points = {{1082, -1737, 0}, {1205, -1737, 0}, {1205, -1702, 0}, {1082, -1702, 0}}},
+	{population = 3, points = {{1130, -1693, 0}, {1171, -1693, 0}, {1171, -1661, 0}, {1130, -1661, 0}}},
+	{population = 3, points = {{1045, -1711, 0}, {1097, -1711, 0}, {1097, -1659, 0}, {1045, -1659, 0}}},
+	{population = 4, points = {{922, -1683, 0}, {1038, -1683, 0}}},
+	{population = 3, points = {{923, -1676, 0}, {972, -1676, 0}, {972, -1642, 0}, {923, -1642, 0}}},
+	{population = 3, points = {{923, -1633, 0}, {937, -1633, 0}, {937, -1609, 0}, {923, -1609, 0}}},
+	{population = 3, points = {{882, -1628, 0}, {915, -1628, 0}, {915, -1580, 0}, {882, -1580, 0}}},
+	{population = 3, points = {{833, -1596, 0}, {874, -1596, 0}, {874, -1580, 0}, {833, -1580, 0}}},
+	{population = 3, points = {{833, -1577, 0}, {841, -1577, 0}, {841, -1515, 0}, {833, -1515, 0}}},
+	{population = 3, points = {{1349, -1290, 0}, {1402, -1290, 0}, {1402, -1246, 0}, {1349, -1246, 0}}},
+	{population = 4, points = {{1377, -1290, 0}, {1402, -1290, 0}, {1402, -1173, 0}, {1377, -1173, 0}}},
+	{population = 3, points = {{1306, -1201, 0}, {1372, -1201, 0}, {1372, -1173, 0}, {1306, -1173, 0}}},
+	{population = 3, points = {{1402, -1326, 0}, {1402, -1295, 0}}},
+	{population = 3, points = {{1366, -1166, 0}, {1384, -1166, 0}, {1384, -1092, 0}, {1366, -1092, 0}}},
+	{population = 3, points = {{1457, -1284, 0}, {1482, -1284, 0}, {1482, -1229, 0}, {1457, -1229, 0}}},
+	{population = 3, points = {{1409, -1261, 0}, {1450, -1261, 0}, {1450, -1245, 0}, {1409, -1245, 0}}},
+	{population = 3, points = {{1457.5, -1221.5, 0}, {1464.5, -1221.5, 0}, {1464.5, -1161.5, 0}, {1457.5, -1161.5, 0}}},
+	{population = 4, points = {{1247.75, -1104.5, 0}, {1358.25, -1104.5, 0}}},
+	{population = 3, points = {{1233, -1164, 0}, {1252, -1164, 0}, {1252, -1103, 0}, {1233, -1103, 0}}},
+	{population = 4, points = {{1216, -1129, 0}, {1216, -1040, 0}}},
+	{population = 3, points = {{1216, -1127, 0}, {1226, -1127, 0}, {1226, -1103, 0}, {1216, -1103, 0}}},
+	{population = 3, points = {{1213, -1054, 0}, {1239, -1054, 0}, {1239, -1023, 0}, {1213, -1023, 0}}},
+	{population = 4, points = {{1091, -1033, 0}, {1207, -1033, 0}, {1207, -1024, 0}, {1091, -1024, 0}}},
+	{population = 4, points = {{974, -1061, 0}, {1085, -1061, 0}, {1085, -1024, 0}, {974, -1024, 0}}}
+}
+
 function AlderaCityScreenPlay:spawnMobiles()
 	local pDoorman = spawnMobile("alderaan", "aldera_grand_tower_attendant", 60, 11, -192, 2.55, -113, 610000833)
 
@@ -1040,95 +1125,7 @@ function AlderaCityScreenPlay:spawnMobiles()
 	self:spawnBankMobiles()
 	self:spawnImperialBaseMobiles()
 
-	-- Derived from every unambiguous rectangular CityFlattenToo layer beneath
-	-- Aldera City in terrain/alderaan.trn. Every segment stays inside its layer.
-	local pedestrianRoutes = {
-		-- Keep the two long walks at the curb. Their former inner edges
-		-- ran along the fountain arcs and across the ends of the U-turns.
-		{population = 7, points = {{1130, -1543, 0}, {1170, -1543, 0}, {1170, -1205, 0}, {1130, -1205, 0}}},
-		{population = 7, points = {{886, -1404, 0}, {1390, -1404, 0}, {1390, -1362, 0}, {886, -1362, 0}}},
-		{population = 3, points = {{945, -1473, 0}, {1006, -1473, 0}, {1006, -1408, 0}, {945, -1408, 0}}},
-		{population = 3, points = {{1360, -1359, 0}, {1389, -1359, 0}, {1389, -1331, 0}, {1360, -1331, 0}}},
-		{population = 5, points = {{902, -1297, 0}, {1046, -1297, 0}, {1046, -1178, 0}, {902, -1178, 0}}},
-		{population = 3, points = {{822, -1200, 0}, {894, -1200, 0}, {894, -1178, 0}, {822, -1178, 0}}},
-		{population = 5, points = {{822, -1346, 0}, {838, -1346, 0}, {838, -1206, 0}, {822, -1206, 0}}},
-		{population = 4, points = {{790, -1433, 0}, {817, -1433, 0}, {817, -1326, 0}, {790, -1326, 0}}},
-		{population = 4, points = {{820.75, -1419.5, 0}, {941.25, -1419.5, 0}}},
-		{population = 4, points = {{802, -1509, 0}, {919, -1509, 0}, {919, -1478, 0}, {802, -1478, 0}}},
-		{population = 3, points = {{827.5, -1470.25, 0}, {827.5, -1426.75, 0}}},
-		{population = 3, points = {{1052.25, -1307.5, 0}, {1127.75, -1307.5, 0}}},
-		{population = 3, points = {{1044, -1309, 0}, {1044, -1293, 0}}},
-		{population = 4, points = {{1391, -1349, 0}, {1508, -1349, 0}, {1508, -1332, 0}, {1391, -1332, 0}}},
-		{population = 3, points = {{1415, -1468, 0}, {1493, -1468, 0}, {1493, -1415, 0}, {1415, -1415, 0}}},
-		{population = 3, points = {{1360.75, -1422.25, 0}, {1407.25, -1422.25, 0}, {1407.25, -1414.75, 0}, {1360.75, -1414.75, 0}}},
-		{population = 3, points = {{1361, -1422, 0}, {1389, -1422, 0}, {1389, -1408, 0}, {1361, -1408, 0}}},
-		{population = 3, points = {{1347, -1492, 0}, {1428, -1492, 0}, {1428, -1476, 0}, {1347, -1476, 0}}},
-		{population = 3, points = {{1427, -1529.5, 0}, {1427, -1496.5, 0}}},
-		{population = 3, points = {{1370, -1591, 0}, {1428, -1591, 0}, {1428, -1535, 0}, {1370, -1535, 0}}},
-		{population = 3, points = {{1347.5, -1542.5, 0}, {1354.5, -1542.5, 0}, {1354.5, -1499.5, 0}, {1347.5, -1499.5, 0}}},
-		{population = 3, points = {{1362, -1544, 0}, {1362, -1534, 0}}},
-		{population = 4, points = {{1242, -1515, 0}, {1340, -1515, 0}, {1340, -1502, 0}, {1242, -1502, 0}}},
-		-- Use the west edge of the medical street, clear of the northbound lane.
-		{population = 4, points = {{1250, -1495, 0}, {1250, -1405, 0}}},
-		{
-			population = 44,
-			stationary = true,
-			templates = {
-				"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
-				"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
-				"stormtrooper_rifleman", "stormtrooper_medic", "stormtrooper_squad_leader"
-			},
-			points = {{1218, -1730, 0}, {1357, -1730, 0}, {1357, -1554, 0}, {1218, -1554, 0}}
-		},
-		{
-			population = 32,
-			stationary = true,
-			templates = {
-				"stormtrooper", "stormtrooper", "stormtrooper", "stormtrooper",
-				"stormtrooper", "stormtrooper", "stormtrooper_rifleman",
-				"stormtrooper_medic", "stormtrooper_squad_leader"
-			},
-			points = {{1230, -1716, 0}, {1345, -1716, 0}, {1345, -1568, 0}, {1230, -1568, 0}}
-		},
-		{
-			population = 8,
-			stationary = true,
-			templates = {"stormtrooper", "stormtrooper", "stormtrooper_rifleman", "stormtrooper"},
-			points = {{1242, -1701, 0}, {1242, -1661, 180}}
-		},
-		{
-			population = 8,
-			stationary = true,
-			templates = {"stormtrooper", "stormtrooper", "stormtrooper_rifleman", "stormtrooper"},
-			points = {{1333, -1623, 0}, {1333, -1583, 180}}
-		},
-		{population = 4, points = {{1082, -1737, 0}, {1205, -1737, 0}, {1205, -1702, 0}, {1082, -1702, 0}}},
-		{population = 3, points = {{1130, -1693, 0}, {1171, -1693, 0}, {1171, -1661, 0}, {1130, -1661, 0}}},
-		{population = 3, points = {{1045, -1711, 0}, {1097, -1711, 0}, {1097, -1659, 0}, {1045, -1659, 0}}},
-		{population = 4, points = {{922, -1683, 0}, {1038, -1683, 0}}},
-		{population = 3, points = {{923, -1676, 0}, {972, -1676, 0}, {972, -1642, 0}, {923, -1642, 0}}},
-		{population = 3, points = {{923, -1633, 0}, {937, -1633, 0}, {937, -1609, 0}, {923, -1609, 0}}},
-		{population = 3, points = {{882, -1628, 0}, {915, -1628, 0}, {915, -1580, 0}, {882, -1580, 0}}},
-		{population = 3, points = {{833, -1596, 0}, {874, -1596, 0}, {874, -1580, 0}, {833, -1580, 0}}},
-		{population = 3, points = {{833, -1577, 0}, {841, -1577, 0}, {841, -1515, 0}, {833, -1515, 0}}},
-		{population = 3, points = {{1349, -1290, 0}, {1402, -1290, 0}, {1402, -1246, 0}, {1349, -1246, 0}}},
-		{population = 4, points = {{1377, -1290, 0}, {1402, -1290, 0}, {1402, -1173, 0}, {1377, -1173, 0}}},
-		{population = 3, points = {{1306, -1201, 0}, {1372, -1201, 0}, {1372, -1173, 0}, {1306, -1173, 0}}},
-		{population = 3, points = {{1402, -1326, 0}, {1402, -1295, 0}}},
-		{population = 3, points = {{1366, -1166, 0}, {1384, -1166, 0}, {1384, -1092, 0}, {1366, -1092, 0}}},
-		{population = 3, points = {{1457, -1284, 0}, {1482, -1284, 0}, {1482, -1229, 0}, {1457, -1229, 0}}},
-		{population = 3, points = {{1409, -1261, 0}, {1450, -1261, 0}, {1450, -1245, 0}, {1409, -1245, 0}}},
-		{population = 3, points = {{1457.5, -1221.5, 0}, {1464.5, -1221.5, 0}, {1464.5, -1161.5, 0}, {1457.5, -1161.5, 0}}},
-		{population = 4, points = {{1247.75, -1104.5, 0}, {1358.25, -1104.5, 0}}},
-		{population = 3, points = {{1233, -1164, 0}, {1252, -1164, 0}, {1252, -1103, 0}, {1233, -1103, 0}}},
-		{population = 4, points = {{1216, -1129, 0}, {1216, -1040, 0}}},
-		{population = 3, points = {{1216, -1127, 0}, {1226, -1127, 0}, {1226, -1103, 0}, {1216, -1103, 0}}},
-		{population = 3, points = {{1213, -1054, 0}, {1239, -1054, 0}, {1239, -1023, 0}, {1213, -1023, 0}}},
-		{population = 4, points = {{1091, -1033, 0}, {1207, -1033, 0}, {1207, -1024, 0}, {1091, -1024, 0}}},
-		{population = 4, points = {{974, -1061, 0}, {1085, -1061, 0}, {1085, -1024, 0}, {974, -1024, 0}}}
-	}
-
-	self:spawnPatrols(pedestrianRoutes)
+	self:spawnPatrols(self.pedestrianRoutes)
 
 	-- Use the stock CityScreenPlay patrol framework used by Mos Eisley's CLL-8
 	-- load lifters. These tables are attached before screenplay registration so

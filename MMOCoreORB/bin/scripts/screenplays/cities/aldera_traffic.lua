@@ -50,6 +50,16 @@ local function outer(path, points)
 	for _,p in ipairs(points) do add(path,p[1],p[2],17,true) end
 end
 
+-- Include the approach and the arc in the curved following check.
+local function feederBend(path,x,y,offset)
+	path[#path].bend=true
+	for i=1,16 do
+		local a=i*math.pi/32
+		add(path,x+offset*math.cos(a),y-math.abs(offset)*math.sin(a),6)
+		path[#path].bend=true
+	end
+end
+
 local path = trip("West boulevard",west,west,2)
 returnLane(path,west,246)
 add(path,1120,-1395.5)
@@ -65,7 +75,11 @@ outer(path,{{1370,-1391},{1371,-1343},{1402,-1340},{1401,-1262},
 	{1375,-1106},{1216,-1106},{1216,-1029},{1022,-1026},
 	{1020,-1054},{1071,-1057},{1084,-1033},{1212,-1033},
 	{1216,-1108},{1366,-1108},{1364,-1173},{1379,-1207},
-	{1377,-1243},{1455,-1257},{1455,-1334},{1361,-1340},{1360,-1365},{1347,-1370.5}})
+	{1377,-1243},{1455,-1257},{1455,-1334},{1363,-1335.5}})
+-- Leave room for the turn before entering the westbound queue.
+add(path,1363,-1361.5,9)
+feederBend(path,1354,-1361.5,9)
+add(path,1347,-1370.5,9)
 add(path,1180,-1370.5)
 
 path = trip("North boulevard",north,north,4)
@@ -76,7 +90,12 @@ path = trip("Bank district",north,west,2)
 returnLane(path,north,157)
 add(path,1137.5,-1289)
 outer(path,{{1135,-1307},{1044,-1306},{1040,-1201},{834,-1201},
-	{828,-1325},{805,-1345},{807,-1417},{947,-1419}})
+	{828,-1325},{805,-1345}})
+-- Use boulevard following through the bank bend. The district spacing
+-- watchdog can otherwise release a follower into a stationary queue.
+add(path,806,-1406.5)
+feederBend(path,818,-1406.5,-12)
+add(path,947,-1419)
 add(path,997,-1395.5,10)
 add(path,1120,-1395.5)
 
@@ -86,11 +105,13 @@ add(path,1347,-1395.5)
 outer(path,{{1367,-1396},{1385,-1417},{1424,-1418},{1426,-1481},
 	{1353,-1483},{1352,-1504},{1255,-1508},{1255,-1440}})
 add(path,1255,-1407,9)
--- Pass through the opening between the lamp at 1252 and the planter at 1262.
-add(path,1257,-1383,8)
+-- The planter at X 1262 extends 3.46 m toward the lamp at 1252.
+-- Center the hull in the opening and clear the median before turning.
+add(path,1255.15,-1377.5,8)
+path[#path].crossing=true
 for i=1,16 do
 	local a = i*math.pi/32
-	add(path,1244.5+12.5*math.cos(a),-1383+12.5*math.sin(a),6)
+	add(path,1248.15+7*math.cos(a),-1377.5+7*math.sin(a),6)
 end
 add(path,1180,-1370.5)
 
@@ -148,6 +169,38 @@ for id,turn in pairs(turns) do
 	end
 end
 
+-- Walkers can wait up to 70 seconds before their first step. Keep
+-- initial positions off the traffic lanes, including the feeder bends.
+local function inLane(x,y,paths)
+	for _,route in pairs(paths) do
+		for i=2,#route do
+			local a,b=route[i-1],route[i]
+			if not b.outer or not a.outer or not route[i+1].outer then
+				local dx,dy=b[1]-a[1],b[2]-a[2]
+				local u,v=x-a[1],y-a[2]
+				local t=max(0,min(1,(u*dx+v*dy)/(dx*dx+dy*dy)))
+				if (u-t*dx)^2+(v-t*dy)^2<4^2 then return true end
+			end
+		end
+	end
+	return false
+end
+
+function T.pedestrianStart(a,b,progress)
+	-- Try other points on this same walk without changing the random
+	-- sequence used for the rest of the population.
+	local dx,dy=b[1]-a[1],b[2]-a[2]
+	for attempt=0,19 do
+		local f=attempt==0 and progress or (progress+attempt*0.35)%1
+		local x,y=a[1]+dx*f,a[2]+dy*f
+		if not inLane(x,y,roads) and
+				(math.abs(x-1150)>34 or math.abs(y+1383)>34 or not inLane(x,y,turns)) then
+			return x,y
+		end
+	end
+	return a[1]+dx*progress,a[2]+dy*progress
+end
+
 -- Place the fleet on real trip segments, never in the junction. Keep the
 -- city-wide 35 m spawn invariant even on parallel and shared lanes.
 function T.spawnLayout(count)
@@ -156,7 +209,8 @@ function T.spawnLayout(count)
 		for i=2,#road do
 			local a,b = road[i-1],road[i]
 			local length = b.along-a.along
-			if length>24 then
+			-- Keep the medical crossing empty until the feeder yields.
+			if length>24 and not b.crossing then
 				total = total+length-16
 				slots[#slots+1] = {id,i,total}
 			end
@@ -316,6 +370,24 @@ local hulls = {
 	speederbike_swoop={0.33,1.92}, landspeeder_x34={1.81,2.91}, barc_speeder={0.65,2.79}
 }
 
+-- Around the bank and starport bends a leader can be outside the
+-- forward sight line while still occupying the next lane segment.
+local function onBend(path,index,x,y,actor)
+	for i=index,#path do
+		local p=path[i]
+		local dx,dy=p[1]-x,p[2]-y
+		local u,v=actor[1]-x,actor[2]-y
+		local lengthSq=dx*dx+dy*dy
+		if lengthSq>0 then
+			local t=max(0,min(1,(u*dx+v*dy)/lengthSq))
+			if (u-t*dx)^2+(v-t*dy)^2<1 then return true end
+		end
+		if not p.bend then break end
+		x,y=p[1],p[2]
+	end
+	return false
+end
+
 -- Keep a time gap to moving leaders. For walkers also test where they
 -- will be when the nose arrives. A blocked lane never authorizes a pass.
 local function safeSpeed(d,nearby,clearance,x,y,dx,dy,speed)
@@ -334,6 +406,13 @@ local function safeSpeed(d,nearby,clearance,x,y,dx,dy,speed)
 			local horizon = min(1.5,max(0,gap)/max(1,speed-forward))
 			local width = vehicle and d.width+3.1 or max(2.25,d.width+0.75)
 			local projected = side+lateral*horizon
+			if vehicle and d.turn==0 and roads[d.road][d.index].bend and rx*rx+ry*ry<20^2 and
+					onBend(roads[d.road],d.index,x,y,actor) then
+				local space=distance(rx,ry)-d.nose-6.5
+				room=min(room,space)
+				local bound=min(sqrt(max(0,8*space)),max(0,space-0.5)*2)
+				if bound<limit then limit,blocker=bound,actor end
+			end
 			if math.abs(side)<width or math.abs(projected)<width or side*projected<0 then
 				local lead = vehicle and max(0,forward) or 0
 				room=min(room,gap)
