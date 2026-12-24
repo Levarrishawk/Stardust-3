@@ -201,12 +201,16 @@ tick(35)
 assert(p.speed>5 and p.speed<14)
 local origin=p.x
 obstacles={{origin+30,p.y,0,0,false}}
+local log,report=print,{}
+print=function(line) report[#report+1]=line end
 tick(250)
 assert(p.x>origin and p.x<origin+24 and p.y==-1395.5 and p.speed==0)
 assert(stops==1 and outerMoves==0)
 local stopped=p.x
 tick(120)
 assert(p.x==stopped and stops==1)
+print=log
+assert(#report==1 and report[1]:find("reason=pedestrian at",1,true),"missing or repeated hold report")
 obstacles={}
 tick(1)
 assert(p.x>stopped and p.speed>0 and p.speed<0.4)
@@ -268,6 +272,19 @@ assert(readData(prefix.."grant3")==0)
 T.coordinate(3,now+2100)
 assert(readData(prefix.."grant3")==c)
 
+-- An older request from the west gets priority over a new conflicting
+-- movement, but its own preference must not hide a physically clear exit.
+reset()
+a=submit(1,24,2000)
+writeData(prefix.."grant1",a)
+writeData(prefix.."progress1",10)
+submit(2,13,2000)
+writeData(prefix.."ticket2",(now-10000)*100+13)
+submit(3,42,2000)
+T.coordinate(3,now)
+assert(readData(prefix.."grant2")==0 and readData(prefix.."grant3")==0)
+assert(readData(prefix.."open13")==0 and readData(prefix.."open12")>now)
+
 -- A follower cannot reserve the junction through the car at the stop line.
 reset()
 local lead=driver(1,#T.roads[1],1119.9,-1395.5)
@@ -277,10 +294,16 @@ assert(readData(prefix.."ticket1")~=0 and readData(prefix.."ticket2")==0)
 local _,_,planned=decode(lead)
 local endPoint=T.roads[planned][1]
 obstacles={{endPoint[1],endPoint[2],0,0,true}}
-tick(52)
+tick(11)
+assert(lead.x<1120 and readData(prefix.."ticket1")==0)
+tick(1)
 local _,_,rerouted=decode(lead)
 assert(T.roads[planned].departure~=T.roads[rerouted].departure)
 assert(lead.x<1120 and follower.x<lead.x-7)
+local revised=readData(prefix.."ticket1")
+assert(revised%100==10+T.roads[rerouted].departure and readData(prefix.."grant1")~=revised)
+tick(30)
+assert(lead.x>1120 and readData(prefix.."grant1")==revised and follower.x<lead.x-7)
 obstacles={}
 tick(200)
 assert(lead.travel>30 and follower.travel>10)
@@ -296,7 +319,7 @@ local obstruction=path[math.floor(#path/2)]
 obstacles={{obstruction[1],obstruction[2],0,0,false}}
 tick(1)
 assert(readData(prefix.."ticket1")==0 and lead.x<1120)
-tick(51)
+tick(12)
 local _,_,alternate=decode(lead)
 assert(T.roads[outbound].departure~=T.roads[alternate].departure)
 
@@ -394,60 +417,141 @@ for priority=0,1 do
 	assert(readData(prefix.."eastPriority")==1-priority)
 end
 
--- Ten simulated minutes with all mounted drivers, independent events,
--- local vehicle observations and the district spacing and stall model above.
+-- Crossing an exit 66 m away must not veto a through movement.
+-- A pedestrian who remains in the lane must still prevent entry.
 reset()
-seed=932
-city:spawnMountedSpeederPatrol()
-city:spawnMountedSpeederPatrol()
-assert(#fleet==43,"missing or duplicate vehicles")
-city:coordinateTraffic(nil,scheduler)
-assert(readData(prefix.."starportCount")<=14)
-assert(readData(prefix.."medicalCount")<=3)
-local used,passed,parked={},{},{}
-local longest,closest,total=0,math.huge,0
-local eastQueue,westQueue=0,0
-for frame=1,6000 do
-	now=now+100
-	if frame%2==1 then city:coordinateTraffic(nil,scheduler) end
-	for _,p in ipairs(fleet) do
-		local _,_,_,turn=decode(p)
-		step(p)
-		local _,_,_,after=decode(p)
-		if turn~=0 and after==0 then
-			passed[p.id]=true
-			used[turn]=true
-			total=total+1
-		end
-		parked[p.id]=p.speed==0 and (parked[p.id] or 0)+1 or 0
-		if p.speed<1 and p.x>=1180 and p.x<=1347 and math.abs(p.y+1370.5)<1 then
-			eastQueue=eastQueue+1
-		elseif p.speed<1 and p.x>=904 and p.x<=1120 and math.abs(p.y+1395.5)<1 then
-			westQueue=westQueue+1
-		end
-		if math.abs(p.x-1150)<40 and math.abs(p.y+1383)<40 then
-			longest=math.max(longest,parked[p.id])
+lead=driver(1,#T.roads[1],1119.9,-1395.5)
+seed=60000 -- Select the eastbound through route.
+obstacles={{1186,-1395.5,0,1.9,false}}
+tick(1)
+assert(readData(prefix.."ticket1")%100==13)
+obstacles[1][4]=0
+tick(1)
+assert(readData(prefix.."ticket1")==0 and lead.x<1120)
+
+-- Exercise the populated sidewalks, including walkers crossing the far
+-- exit. Take the curb locations from the city without spawning its interiors.
+local routes
+local mobile=spawnMobile
+spawnMobile=function() end
+local function skip() end
+city.spawnMobiles(setmetatable({spawnPatrols=function(_,r) routes=r end},{__index=function() return skip end}))
+spawnMobile=mobile
+local northSouth,eastWest=routes[1].points,routes[2].points
+local function addWalkers(phase)
+	local walkers={}
+	local function walk(x,y,u,v,speed,offset)
+		local length=math.sqrt((u-x)^2+(v-y)^2)
+		local dx,dy=(u-x)/length,(v-y)/length
+		local time=length/speed
+		local actor={x,y,0,0,false}
+		obstacles[#obstacles+1]=actor
+		walkers[#walkers+1]=function(seconds)
+			local t=(seconds+offset)%(2*(time+7))
+			local reverse=t>=time+7
+			if reverse then t=t-time-7 end
+			local velocity=t<time and speed or 0
+			local d=math.min(t*speed,length)
+			if reverse then d,velocity=length-d,-velocity end
+			actor[1],actor[2],actor[3],actor[4]=x+d*dx,y+d*dy,velocity*dx,velocity*dy
 		end
 	end
-	for i,p in ipairs(fleet) do
-		if (p.x>884 and p.x<1347 and math.abs(p.y+1383)<22) or
-				(math.abs(p.x-1150)<20 and p.y>-1544 and p.y<-1201) then
-			for j,q in ipairs(fleet) do
-				if i~=j then
-					closest=math.min(closest,(p.x-q.x)^2+(p.y-q.y)^2)
+	for i,patrol in ipairs(city.patrolMobiles) do
+		local pts=city.patrolPoints[patrol[1]]
+		local x=pts[1][1]
+		if i%2==1 and x>=1100 and x<=1196 and x==pts[2][1] and pts[1][3]~=pts[2][3] then
+			walk(x,pts[1][3],x,pts[2][3],1.9,(i-1)*35+3*phase)
+		end
+	end
+	-- Stagger the medical feeder, east-west sidewalk and curb patrols.
+	walk(1250,-1495,1250,-1405,1.6,phase)
+	walk(1250,-1495,1250,-1405,1.9,phase+61)
+	walk(1250,-1495,1250,-1405,1.7,phase+91)
+	for _,offset in ipairs({101,119,303,376}) do walk(939,-1406,1350,-1406,1.9,offset+phase) end
+	local x1,y1,x2,y2=northSouth[1][1],northSouth[1][2],northSouth[3][1],northSouth[3][2]
+	local x3,y3,x4,y4=eastWest[1][1],eastWest[1][2],eastWest[3][1],eastWest[3][2]
+	for i=1,4 do
+		walk(x1,y1,x1,y2,1.7,95*i+phase)
+		walk(x3,y3,x4,y3,1.7,134*i+phase)
+	end
+	walk(x1,y1,x2,y1,1.5,phase)
+	walk(x3,y3,x3,y4,1.5,phase)
+	walk(939,-1406,939,-1473,1.5,phase)
+	walk(x3,y4,x4,y4,1.8,phase)
+	walk(x3,y4,x4,y4,1.9,phase+37)
+	return walkers
+end
+
+-- Ten simulated minutes with all mounted drivers, independent events,
+-- local vehicle observations and the district spacing and stall model above.
+local function simulate(populated)
+	reset()
+	local scenario=932
+	seed=scenario
+	city:spawnMountedSpeederPatrol()
+	city:spawnMountedSpeederPatrol()
+	assert(#fleet==43,"missing or duplicate vehicles")
+	city:coordinateTraffic(nil,scheduler)
+	assert(readData(prefix.."starportCount")<=14)
+	assert(readData(prefix.."medicalCount")<=3)
+	local used,passed,parked={},{},{}
+	local longest,closest,total=0,math.huge,0
+	local eastQueue,westQueue,peakWest,maxHold=0,0,0,0
+	local walkers=populated and addWalkers(scenario) or {}
+	for frame=1,6000 do
+		now=now+100
+		if frame%2==1 then city:coordinateTraffic(nil,scheduler) end
+		local queue=0
+		for _,update in ipairs(walkers) do update(frame/10) end
+		for _,p in ipairs(fleet) do
+			local _,_,_,turn=decode(p)
+			step(p)
+			local _,_,_,after=decode(p)
+			if turn~=0 and after==0 then
+				passed[p.id]=true
+				used[turn]=true
+				total=total+1
+			end
+			parked[p.id]=p.speed==0 and (parked[p.id] or 0)+1 or 0
+			if p.speed<1 and p.x>=1180 and p.x<=1347 and math.abs(p.y+1370.5)<1 then
+				eastQueue=eastQueue+1
+			elseif p.speed<1 and p.x>=904 and p.x<=1120 and math.abs(p.y+1395.5)<1 then
+				westQueue=westQueue+1
+				queue=queue+1
+			end
+			if math.abs(p.x-1150)<40 and math.abs(p.y+1383)<40 then
+				longest=math.max(longest,parked[p.id])
+			end
+		end
+		peakWest=math.max(peakWest,queue)
+		for i,p in ipairs(fleet) do
+			if (p.x>884 and p.x<1347 and math.abs(p.y+1383)<22) or
+					(math.abs(p.x-1150)<20 and p.y>-1544 and p.y<-1201) then
+				maxHold=math.max(maxHold,parked[p.id])
+				for j,q in ipairs(fleet) do
+					if i~=j then
+						closest=math.min(closest,(p.x-q.x)^2+(p.y-q.y)^2)
+					end
 				end
 			end
 		end
 	end
+	local active,kinds=0,0
+	for _ in pairs(passed) do active=active+1 end
+	for _ in pairs(used) do kinds=kinds+1 end
+	print(("Aldera: %d drivers crossed, %d trips, %d turns used, %.2f m minimum separation, %.1f s maximum fountain stop")
+		:format(active,total,kinds,math.sqrt(closest),longest/10))
+	print(("Aldera average vehicles below 1 m/s on inbound lanes, east %.2f, west %.2f")
+		:format(eastQueue/6000,westQueue/6000))
+	assert(eastQueue/6000<2 and westQueue/6000<6,"east-west boulevard queue regression")
+	assert(active>=40 and kinds>=9 and total>=140,"junction throughput or route diversity collapsed")
+	assert(closest>=7^2 and longest<900,"overlap or prolonged fountain standstill")
+	assert(impacts>0 and outerMoves>0)
+	if populated then
+		print(("Aldera: %d walkers, %d peak west queue, %.1f s longest boulevard stop")
+			:format(#walkers,peakWest,maxHold/10))
+		assert(peakWest<=9 and westQueue/6000<1.5 and total>=210 and maxHold<400,"populated boulevard gridlock")
+	end
 end
-local active,kinds=0,0
-for _ in pairs(passed) do active=active+1 end
-for _ in pairs(used) do kinds=kinds+1 end
-print(("Aldera: %d drivers crossed, %d trips, %d turns used, %.2f m minimum separation, %.1f s maximum fountain stop")
-	:format(active,total,kinds,math.sqrt(closest),longest/10))
-print(("Aldera average vehicles below 1 m/s on inbound lanes, east %.2f, west %.2f")
-	:format(eastQueue/6000,westQueue/6000))
-assert(eastQueue/6000<2 and westQueue/6000<6,"east-west boulevard queue regression")
-assert(active>=40 and kinds>=9 and total>=140,"junction throughput or route diversity collapsed")
-assert(closest>=7^2 and longest<900,"overlap or prolonged fountain standstill")
-assert(impacts>0 and outerMoves>0)
+simulate(false)
+simulate(true)

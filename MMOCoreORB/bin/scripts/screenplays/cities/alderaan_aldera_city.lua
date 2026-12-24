@@ -1043,8 +1043,10 @@ function AlderaCityScreenPlay:spawnMobiles()
 	-- Derived from every unambiguous rectangular CityFlattenToo layer beneath
 	-- Aldera City in terrain/alderaan.trn. Every segment stays inside its layer.
 	local pedestrianRoutes = {
-		{population = 7, points = {{1134, -1540, 0}, {1166, -1540, 0}, {1166, -1205, 0}, {1134, -1205, 0}}},
-		{population = 7, points = {{889, -1401, 0}, {1390, -1401, 0}, {1390, -1365, 0}, {889, -1365, 0}}},
+		-- Keep the two long walks at the curb. Their former inner edges
+		-- ran along the fountain arcs and across the ends of the U-turns.
+		{population = 7, points = {{1130, -1543, 0}, {1170, -1543, 0}, {1170, -1205, 0}, {1130, -1205, 0}}},
+		{population = 7, points = {{886, -1404, 0}, {1390, -1404, 0}, {1390, -1362, 0}, {886, -1362, 0}}},
 		{population = 3, points = {{945, -1473, 0}, {1006, -1473, 0}, {1006, -1408, 0}, {945, -1408, 0}}},
 		{population = 3, points = {{1360, -1359, 0}, {1389, -1359, 0}, {1389, -1331, 0}, {1360, -1331, 0}}},
 		{population = 5, points = {{902, -1297, 0}, {1046, -1297, 0}, {1046, -1178, 0}, {902, -1178, 0}}},
