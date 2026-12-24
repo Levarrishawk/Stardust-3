@@ -845,13 +845,18 @@ local function hold(d,p,vehicle,x,y,reason,blocker)
 	if d.speed>0 then publish(p,vehicle,x,y,vehicle:getPositionZ(),0) end
 	d.speed=0
 	local now=getTimestampMilli()
-	-- Recheck a potentially sleeping walker on its own task, outside the
-	-- vehicle lock. A hold never grants permission to drive through it.
-	if now>=d.report and blocker and blocker[6] and blocker[7]==0 then
-		local walker=getCreatureObject(blocker[6])
-		if walker then
-			createEvent(3000,"AlderaCityScreenPlay","resumeTrafficWalker",walker,
-				("%.3f,%.3f"):format(blocker[1],blocker[2]))
+	-- The last player can leave during a hold. Keep the retry independent
+	-- of reporting and allow only one pending check per vehicle. The walker
+	-- revalidates its position and patrol under its own lock after 3 s.
+	if blocker and blocker[6] and blocker[7]==0 then
+		local car=CreatureObject(p)
+		if car:checkCooldownRecovery("alderaWalkerCheck") then
+			car:addCooldown("alderaWalkerCheck",5000)
+			local walker=getCreatureObject(blocker[6])
+			if walker then
+				createEvent(3000,"AlderaCityScreenPlay","resumeTrafficWalker",walker,
+					("%.3f,%.3f"):format(blocker[1],blocker[2]))
+			end
 		end
 	end
 	if d.report==0 then
@@ -863,8 +868,15 @@ local function hold(d,p,vehicle,x,y,reason,blocker)
 				reason=reason..(" id=%d players=%d"):format(blocker[6],blocker[7])
 			end
 		end
-		print(("[Aldera traffic] stopped slot=%d road=%s turn=%d x=%.1f y=%.1f reason=%s lane=%d phase=%d")
-			:format(d.slot,roads[d.road].name,d.turn,x,y,reason,roads[d.road].arrival,readData(prefix.."phase")))
+		local detail=""
+		if d.turn==0 and d.ticket~=0 and (reason=="junction grant" or reason=="signal") then
+			-- The hold can span several phases. turn stays zero until entry.
+			local since=readData(prefix.."since")
+			detail=(" requested=%d"):format(d.ticket%100)
+			if since>0 then detail=detail..(" phaseAge=%.1fs"):format(max(0,now-since)/1000) end
+		end
+		print(("[Aldera traffic] stopped slot=%d road=%s turn=%d x=%.1f y=%.1f reason=%s lane=%d phase=%d%s")
+			:format(d.slot,roads[d.road].name,d.turn,x,y,reason,roads[d.road].arrival,readData(prefix.."phase"),detail))
 		d.report=now+60000
 	end
 	return pack(d)

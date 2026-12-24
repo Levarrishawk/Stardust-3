@@ -37,7 +37,7 @@ function object:isInCombat() return false end
 function object:isPet() return false end
 function object:getNumberOfPlayersInRange() return self.players or 0 end
 function object:checkCooldownRecovery(key)
-	assert(key=="alderaTrafficCrossing")
+	assert(key==(self.npc and "alderaTrafficCrossing" or "alderaWalkerCheck"))
 	return now>=(self.expires or 0)
 end
 function object:addCooldown(key,duration)
@@ -399,6 +399,30 @@ local right=submit(1,56,2000)
 T.coordinate(1,now)
 assert(readData(prefix.."grant1")==right)
 
+-- A north-side driver can spend part of the same hold on red and part
+-- waiting for a car still crossing on the previous green.
+do
+	reset()
+	local saved=seed
+	T.startSignals(now)
+	local crossing=submit(2,32,30000)
+	local car=driver(4,#T.roads[4],1142,-1348.9,"speederbike_swoop")
+	report={}
+	print=function(line) report[#report+1]=line end
+	for i=1,205 do
+		now=now+100
+		if i%2==1 then T.coordinate(2,now) end
+		step(car)
+	end
+	print=log
+	assert(readData(prefix.."grant2")==crossing and car.speed==0)
+	assert(#report==1 and report[1]:find("reason=junction grant lane=4 phase=4 requested=4[23] phaseAge=%d+%.%ds"))
+	writeData(prefix.."ticket2",0)
+	tick(5)
+	assert(car.speed>0 and car.y< -1349)
+	seed=saved
+end
+
 -- A stopped car in the adjacent lane does not halt a passing driver.
 for _,pair in ipairs({{1,9},{2,10},{4,11},{3,6}}) do
 	for lane=1,2 do
@@ -598,6 +622,42 @@ assert(sleeper.walking,"sidewalk patrol not resumed")
 obstacles={}
 tick(1)
 assert(p.x>1030)
+
+-- A V-35 at the Starport return can stop while a player is still nearby.
+-- Losing the observer just after a report must not put the crossing to
+-- sleep until the next minute's report. A retry never bypasses the walker.
+do
+	reset()
+	local saved=seed
+	local approach
+	for i,pt in ipairs(T.roads[3]) do
+		if pt.bend and T.roads[3][i-1].outer then approach=i break end
+	end
+	p=driver(3,approach,1364,-1339.7,"landspeeder_v35")
+	sleeper.x,sleeper.y,sleeper.players,sleeper.walking=1361.4,-1348.6,1,false
+	sleeper.expires=nil
+	data[sleeper.id..":patrolPoints"]="alderaSidewalk34Npc1"
+	obstacles={{sleeper.x,sleeper.y,0,0,false,sleeper.id,1}}
+	wake,report=nil,{}
+	print=function(line) report[#report+1]=line end
+	tick(225)
+	assert(not wake and #report==1 and p.speed==0)
+	sleeper.players,obstacles[1][7]=0,0
+	tick(1)
+	assert(wake and wake[1]==sleeper,"walker recovery gated by console timer")
+	local firstCheck,stopY=wake,p.y
+	tick(30)
+	assert(wake==firstCheck,"duplicate pending walker check")
+	resume()
+	assert(sleeper.walking)
+	tick(21)
+	assert(wake~=firstCheck and #report==1 and p.y==stopY and p.speed==0)
+	print=priorPrint
+	obstacles={}
+	tick(30)
+	assert(p.y< -1348.6 and p.speed>0)
+	seed=saved
+end
 
 -- The three persistent pedestrian holds from the Starport, Bank and West
 -- queues. Keep each pedestrian stationary while every hull passes the bend.
