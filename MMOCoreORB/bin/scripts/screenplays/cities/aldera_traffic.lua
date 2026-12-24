@@ -60,6 +60,7 @@ local function loop(path,lane,reach,radius)
 	local x,y=-stop,-offset(lane)
 	for i=2,arm(lane) do x,y=-y,x end
 	add(path,1150+x,-1383+y)
+	path[#path].curbReturn=lane==north+4 or lane==south+4
 end
 
 local function outer(path, points)
@@ -547,6 +548,14 @@ end
 local function choose(road,previous,avoid,nearby,width)
 	local options,total={},0
 	local now=getTimestampMilli()
+	-- A median left crosses the opposing lanes and can occupy much of
+	-- the next green. Favor through trips while that turn is red or
+	-- reserved. The short-lived hint never replaces the junction grant.
+	local throughWeight=4
+	if road.arrival<=4 and readData(prefix.."phase")~=0 then
+		local left=road.arrival*10+arm(road.arrival+3)
+		if readData(prefix.."open"..left)<=now then throughWeight=16 end
+	end
 	for id,candidate in ipairs(roads) do
 		local turn=road.arrival*10+candidate.departure
 		local kind=candidate.kind
@@ -558,7 +567,7 @@ local function choose(road,previous,avoid,nearby,width)
 			local weight=candidate.weight*10
 			-- Leave space on the shared Medical return for the alley.
 			if kind==medicalTrip then weight=6 end
-			if (candidate.departure-road.arrival)%4==2 then weight=weight*4 end
+			if (candidate.departure-road.arrival)%4==2 then weight=weight*throughWeight end
 			if kind<=north and kind~=starportTrip then
 				local load=readData(prefix.."load"..id)
 				weight=math.max(1,math.floor(weight/(1+load*load/6)))
@@ -624,9 +633,19 @@ local function safeSpeed(d,path,nearby,clearance,x,y,dx,dy,speed)
 			-- A leader turning off either side of the boulevard may still
 			-- have its rear in our lane after its center leaves the sight line.
 			local split = math.abs(x-1150)<19 and math.abs(y+1383)>50 and math.abs(side)<6.5
+			-- At the Bank and Medical turnoffs, allow for the follower's
+			-- width until the tail clears. Only check the outward side.
+			local leaving=path[d.index].curbReturn and (x-1150)*rx>0 and math.abs(side)<6.5+d.width
 			if vehicle and rx*rx+ry*ry<20^2 and
-					(split or ((d.turn~=0 or path[d.index].bend) and onBend(path,d.index,x,y,actor))) then
-				local space=distance(rx,ry)-d.nose-6.5
+					(split or leaving or ((d.turn~=0 or path[d.index].bend) and onBend(path,d.index,x,y,actor))) then
+				local separation=distance(rx,ry)
+				local space=separation-d.nose-6.5
+				if path[d.index].radius then
+					-- On a U-turn the corners sweep a wider arc. The V-35's
+					-- half diagonal is 6.59 m. The bound below adds 0.5 m.
+					space=min(space,separation-distance(d.nose,d.width)-6.6+0.5)
+				end
+				if leaving then space=min(space,ahead-d.nose-3.1) end
 				room=min(room,space)
 				local bound=min(sqrt(max(0,8*space)),max(0,space-0.5)*2)
 				if bound<limit then limit,blocker=bound,actor end

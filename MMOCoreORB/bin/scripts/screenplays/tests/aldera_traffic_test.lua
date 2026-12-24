@@ -423,6 +423,33 @@ do
 	seed=saved
 end
 
+-- Same sample of drivers 19 m from the north line. An opposing through
+-- grant rules out a left for now, but both routes must stay possible.
+do
+	local saved=seed
+	local function countLeft(phase,opposing)
+		reset()
+		T.startSignals(now)
+		writeData(prefix.."phase",phase)
+		if opposing then submit(2,24,2000) end
+		T.coordinate(2,now)
+		local left=0
+		for i=1,100 do
+			fleet={}
+			local car=driver(4,#T.roads[4],1142,-1330)
+			seed=i*1270 -- Sweep the same range of route rolls each time.
+			step(car)
+			local _,_,planned=decode(car)
+			if T.roads[planned].departure==3 then left=left+1 end
+			assert(readData(prefix.."ticket1")==0,"route choice reserved intersection")
+		end
+		return left
+	end
+	local free,busy,red=countLeft(4,false),countLeft(4,true),countLeft(1,false)
+	assert(busy>0 and red>0 and busy<free and red<free,"median turn preference")
+	seed=saved
+end
+
 -- A stopped car in the adjacent lane does not halt a passing driver.
 for _,pair in ipairs({{1,9},{2,10},{4,11},{3,6}}) do
 	for lane=1,2 do
@@ -750,6 +777,26 @@ assert(p.speed==0 and p.y>-1301,"clipped turning leader")
 obstacles={}
 tick(30)
 assert(p.speed>0)
+
+-- The rear of a V-35 can still span the curb lane after its center
+-- turns off toward the Bank or Medical alley. The median stays open.
+do
+	local saved=seed
+	for _,road in ipairs({10,11}) do
+		reset()
+		local sign=road==11 and -1 or 1
+		local x,y=1150+16*sign,road==11 and -1307.5 or -1478
+		local car=driver(road,#T.roads[road],x,y-15*sign,"landspeeder_x34")
+		local median={1150+8*sign,y,0,0,true}
+		obstacles={{x+7.8*sign,y,0,0,true},median}
+		tick(90)
+		assert(car.speed==0 and (y-car.y)*sign>2.91+2.48,"clipped long turning vehicle")
+		obstacles={median}
+		tick(50)
+		assert((car.y-y)*sign>0,"median vehicle blocked curb lane")
+	end
+	seed=saved
+end
 
 -- Both alleys must carry a long V-35 through the connections and back
 -- to the fountain without handing off to the district stall bypass.
