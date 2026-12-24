@@ -1066,7 +1066,8 @@ function AlderaCityScreenPlay:spawnMobiles()
 		{population = 3, points = {{1347.5, -1542.5, 0}, {1354.5, -1542.5, 0}, {1354.5, -1499.5, 0}, {1347.5, -1499.5, 0}}},
 		{population = 3, points = {{1362, -1544, 0}, {1362, -1534, 0}}},
 		{population = 4, points = {{1242, -1515, 0}, {1340, -1515, 0}, {1340, -1502, 0}, {1242, -1502, 0}}},
-		{population = 4, points = {{1255, -1495, 0}, {1255, -1405, 0}}},
+		-- Use the west edge of the medical street, clear of the northbound lane.
+		{population = 4, points = {{1250, -1495, 0}, {1250, -1405, 0}}},
 		{
 			population = 44,
 			stationary = true,

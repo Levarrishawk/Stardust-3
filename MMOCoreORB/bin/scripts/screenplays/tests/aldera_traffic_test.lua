@@ -285,6 +285,35 @@ obstacles={}
 tick(200)
 assert(lead.travel>30 and follower.travel>10)
 
+-- With a pedestrian already on the selected arc, withdraw the request
+-- before entering the fountain and select another exit.
+reset()
+lead=driver(1,#T.roads[1],1119.9,-1395.5)
+tick(1)
+local _,_,outbound=decode(lead)
+local path=T.turns[10+T.roads[outbound].departure]
+local obstruction=path[math.floor(#path/2)]
+obstacles={{obstruction[1],obstruction[2],0,0,false}}
+tick(1)
+assert(readData(prefix.."ticket1")==0 and lead.x<1120)
+tick(51)
+local _,_,alternate=decode(lead)
+assert(T.roads[outbound].departure~=T.roads[alternate].departure)
+
+-- A request denied for 14 seconds can change direction, but it must
+-- not proceed until a new grant is issued.
+reset()
+lead=driver(1,#T.roads[1],1119.9,-1395.5)
+step(lead)
+local _,_,original=decode(lead)
+now=now+14000
+step(lead)
+local _,_,replacement=decode(lead)
+assert(T.roads[original].departure~=T.roads[replacement].departure)
+assert(lead.x<1120 and readData(prefix.."ticket1")==0)
+tick(60)
+assert(lead.travel>5)
+
 -- The medical feeder waits south of both lanes for oncoming traffic.
 reset()
 local leg=T.roads[6]
@@ -298,12 +327,57 @@ obstacles={}
 tick(120)
 assert(p.y>-1383)
 
+-- Reproduce the former medical pedestrian endpoint beside the crossing.
+-- A driver who cannot pull out must let both boulevard lanes keep going.
+reset()
+local held=driver(6,target,1255,-1412)
+local west=driver(3,#T.roads[3],1278,-1370.5)
+local east=driver(3,2,1236,-1395.5)
+obstacles={{1255,-1405,0,0,false}}
+tick(100)
+assert(held.y==-1412 and west.x<1260 and east.x>1260)
+obstacles={}
+tick(150)
+assert(held.y>-1383)
+
+-- The same applies on the west boulevard beside the bank.
+reset()
+held=driver(5,#T.roads[5]-1,970,-1408.19)
+east=driver(1,#T.roads[1],950,-1395.5)
+obstacles={{975,-1405.84,0,0,false}}
+tick(100)
+assert(held.x==970 and east.x>975)
+obstacles={}
+tick(150)
+assert(held.x>997)
+
+-- The bank feeder can join behind a slow or stopped leader, with a
+-- full vehicle length of separation and without using the stall bypass.
+reset()
+held=driver(5,#T.roads[5]-1,970,-1408.19)
+obstacles={{1000,-1395.5,0,0,true}}
+tick(200)
+assert(held.x>980 and held.x<=986.001 and held.speed==0)
+obstacles={}
+tick(80)
+assert(held.x>997)
+
+-- A requested gap expires if the feeder stops updating before it enters.
+reset()
+west=driver(3,#T.roads[3],1278,-1370.5)
+obstacles={{1255,-1412,0,0,true}}
+writeData(prefix.."medicalReady",now+500)
+tick(3)
+assert(west.x==1278)
+tick(12)
+assert(west.x<1278)
+
 -- Give the boulevard the next gap after a feeder crosses. Once a
 -- vehicle passes its yield line, the opposing queue must keep waiting.
 for priority=0,1 do
 	reset()
-	local westbound=driver(3,#T.roads[3],1278,-1370.5)
 	local medical=driver(6,target,1255,-1412)
+	local westbound=driver(3,#T.roads[3],1278,-1370.5)
 	writeData(prefix.."westPriority",priority)
 	tick(3)
 	assert((westbound.x<1278)==(priority==1))
@@ -311,8 +385,8 @@ for priority=0,1 do
 	assert(readData(prefix.."westPriority")==1-priority)
 
 	reset()
-	local eastbound=driver(1,#T.roads[1],950,-1395.5)
 	local bank=driver(5,#T.roads[5]-1,970,-1408.19)
+	local eastbound=driver(1,#T.roads[1],950,-1395.5)
 	writeData(prefix.."eastPriority",priority)
 	tick(3)
 	assert((eastbound.x>950)==(priority==1))
@@ -329,8 +403,10 @@ city:spawnMountedSpeederPatrol()
 assert(#fleet==43,"missing or duplicate vehicles")
 city:coordinateTraffic(nil,scheduler)
 assert(readData(prefix.."starportCount")<=14)
+assert(readData(prefix.."medicalCount")<=3)
 local used,passed,parked={},{},{}
 local longest,closest,total=0,math.huge,0
+local eastQueue,westQueue=0,0
 for frame=1,6000 do
 	now=now+100
 	if frame%2==1 then city:coordinateTraffic(nil,scheduler) end
@@ -344,6 +420,11 @@ for frame=1,6000 do
 			total=total+1
 		end
 		parked[p.id]=p.speed==0 and (parked[p.id] or 0)+1 or 0
+		if p.speed<1 and p.x>=1180 and p.x<=1347 and math.abs(p.y+1370.5)<1 then
+			eastQueue=eastQueue+1
+		elseif p.speed<1 and p.x>=904 and p.x<=1120 and math.abs(p.y+1395.5)<1 then
+			westQueue=westQueue+1
+		end
 		if math.abs(p.x-1150)<40 and math.abs(p.y+1383)<40 then
 			longest=math.max(longest,parked[p.id])
 		end
@@ -364,6 +445,9 @@ for _ in pairs(passed) do active=active+1 end
 for _ in pairs(used) do kinds=kinds+1 end
 print(("Aldera: %d drivers crossed, %d trips, %d turns used, %.2f m minimum separation, %.1f s maximum fountain stop")
 	:format(active,total,kinds,math.sqrt(closest),longest/10))
-assert(active>=40 and kinds>=9 and total>=95,"junction throughput or route diversity collapsed")
+print(("Aldera average vehicles below 1 m/s on inbound lanes, east %.2f, west %.2f")
+	:format(eastQueue/6000,westQueue/6000))
+assert(eastQueue/6000<2 and westQueue/6000<6,"east-west boulevard queue regression")
+assert(active>=40 and kinds>=9 and total>=140,"junction throughput or route diversity collapsed")
 assert(closest>=7^2 and longest<900,"overlap or prolonged fountain standstill")
 assert(impacts>0 and outerMoves>0)
