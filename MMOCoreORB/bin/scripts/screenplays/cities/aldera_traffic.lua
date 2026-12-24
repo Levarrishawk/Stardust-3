@@ -10,7 +10,7 @@ local eastAlleyTrip, capitolAlleyTrip = 7, 8
 -- The long starport leg doubles back through a narrow district. Keep space
 -- there for returning traffic so the boulevard does not drain into one queue.
 local starportCapacity = 14
--- The medical return crosses both directions before merging.
+-- Both Medical trips share a single crossing of the eastbound lanes.
 local medicalCapacity = 3
 local roads, turns = {}, {}
 local function distance(x, y)
@@ -26,31 +26,40 @@ local function add(path, x, y, limit, outer)
 	path[#path+1] = {x, y, limit=limit or 18, outer=outer, along=path.length}
 end
 
-local function trip(name, departure, arrival, weight)
-	local path = {name=name, departure=departure, arrival=arrival, weight=weight}
+-- Lane numbers 1..4 are beside the median, 5..8 beside the curb.
+-- Numbering both ends lets the existing junction tickets stay two digits.
+local function arm(lane) return (lane-1)%4+1 end
+local function offset(lane) return lane>4 and 16 or 8 end
+local stop=34
+local function trip(name, departure, arrival, weight, kind)
+	local path = {name=name, departure=departure, arrival=arrival, weight=weight,kind=kind or #roads+1}
 	roads[#roads+1] = path
 	return path
 end
 
--- The western loop keeps its surveyed clearance. On the north/south
--- approaches, taper from the fountain lane into the driver's chosen arc.
-local function returnLane(path, arm, reach, radius)
-	local function point(x, y, limit)
-		for i=2,arm do x,y = -y,x end
-		add(path, 1150+x, -1383+y, limit)
+-- Outer returns wrap around the inner turns. The ranges never overlap,
+-- even for the longest inner turn and the shortest outer turn.
+local function returnLane(path,lane,reach,radius)
+	local function point(x,y,limit)
+		for i=2,arm(lane) do x,y = -y,x end
+		add(path,1150+x,-1383+y,limit)
+		path[#path].bend=true
 	end
-	radius = radius or 12.5
-	point(-30, 12.5)
-	point(-reach, radius)
-	if arm~=west then path[2].bend=true end
+	radius=radius or offset(lane)
+	point(-stop,offset(lane))
+	point(-reach,radius)
 	for step=1,24 do
-		local angle = math.pi*step/24
-		point(-reach-radius*math.sin(angle), radius*math.cos(angle), 6)
-		if arm~=west then
-			path[#path].radius=radius
-			path[#path].bend=true
-		end
+		local angle=math.pi*step/24
+		point(-reach-radius*math.sin(angle),radius*math.cos(angle))
+		path[#path].radius=radius
 	end
+end
+
+local function loop(path,lane,reach,radius)
+	returnLane(path,lane,reach,radius)
+	local x,y=-stop,-offset(lane)
+	for i=2,arm(lane) do x,y=-y,x end
+	add(path,1150+x,-1383+y)
 end
 
 local function outer(path, points)
@@ -67,18 +76,14 @@ local function feederBend(path,x,y,offset)
 	end
 end
 
-local path = trip("West boulevard",west,west,2)
--- Keep the turn east of the pedestrian path near X 889.
-returnLane(path,west,242)
-add(path,1120,-1395.5)
+local path=trip("West boulevard",west,west,2)
+loop(path,west,239)
+path=trip("Capitol approach",south,south,2)
+loop(path,south,127)
 
-path = trip("Capitol approach",south,south,2)
-returnLane(path,south,141)
-add(path,1162.5,-1413)
-
-path = trip("Starport district",east,east,4)
-add(path,1180,-1395.5)
-add(path,1347,-1395.5)
+path=trip("Starport district",east,east+4,4)
+add(path,1150+stop,-1391)
+add(path,1347,-1391)
 -- Separate the outbound and inbound lanes and stay clear of the
 -- sidewalk corner at (1360,-1332) on the way back.
 outer(path,{{1370,-1391},{1371,-1343.5},{1402,-1343.5},{1402,-1262},
@@ -86,15 +91,15 @@ outer(path,{{1370,-1391},{1371,-1343.5},{1402,-1343.5},{1402,-1262},
 	{1020,-1054},{1071,-1057},{1084,-1033},{1212,-1033},
 	{1216,-1108},{1366,-1108},{1364,-1173},{1379,-1207},
 	{1377,-1243},{1455,-1257},{1455,-1336.5},{1364,-1336.5}})
--- Leave room for the turn before entering the westbound queue.
-add(path,1364,-1361.5,9)
-feederBend(path,1355,-1361.5,9)
-add(path,1347,-1370.5,9)
-add(path,1180,-1370.5)
+-- Stay in the curb lane past the Medical return before tapering in.
+add(path,1364,-1355.6,9)
+feederBend(path,1355,-1355.6,9)
+add(path,1347,-1364.6,9)
+add(path,1248,-1364.6,12)
+add(path,1150+stop,-1367)
 
-path = trip("North boulevard",north,north,4)
-returnLane(path,north,157)
-add(path,1137.5,-1353)
+path=trip("North boulevard",north,north,3)
+loop(path,north,143)
 
 -- Quarter turns, with bearings measured counterclockwise from east.
 -- Keep the straight approach and sampled arc in the following check.
@@ -110,20 +115,19 @@ end
 
 local function bankReturn(path)
 	add(path,947,-1419)
-	add(path,997,-1395.5,10)
-	add(path,1120,-1395.5)
+	add(path,997,-1399,10)
+	add(path,1150-stop,-1399)
 end
 
--- Take the Bank side street directly with a gap, otherwise turn right
--- on the way back from the Starport. Leave the boulevard before the
--- district's 35 m spacing applies.
+-- Bank and Medical have two ways in. The median lane can turn left
+-- across a gap. The curb lane turns right after the outer turnaround.
 local function bankRoute(path,direct)
 	if direct then
-		add(path,1162.5,-1353)
-		corner(path,1146.5,-1323.5,16,0,1)
+		add(path,1158,-1383+stop)
+		corner(path,1142,-1323.5,16,0,1)
 	else
-		returnLane(path,north,157)
-		corner(path,1127.5,-1297.5,10,0,-1)
+		returnLane(path,north+4,157)
+		corner(path,1127,-1300.5,7,0,-1)
 	end
 	add(path,1100,-1307.5,11)
 	outer(path,{{1044,-1307.5},{1040,-1201},{834,-1201},
@@ -135,10 +139,8 @@ local function bankRoute(path,direct)
 	bankReturn(path)
 end
 
-path = trip("Bank district",north,west,2)
+path = trip("Bank district",north+4,west+4,2)
 bankRoute(path,false)
-path.lines = {{extend=0}}
-bankRoute(path.lines[1],true)
 
 local function medicalReturn(path)
 	add(path,1255,-1440,10)
@@ -148,41 +150,38 @@ local function medicalReturn(path)
 	path[#path].crossing=true
 	for i=1,16 do
 		local a = i*math.pi/32
-		add(path,1248.15+7*math.cos(a),-1377.5+7*math.sin(a),6)
+		add(path,1249.65+5.5*math.cos(a),-1377.5+5.5*math.sin(a),6)
 	end
-	add(path,1180,-1370.5)
+	add(path,1150+stop,-1375)
 end
 
-path = trip("Medical district",east,east,1)
-add(path,1180,-1395.5)
-add(path,1347,-1395.5)
-outer(path,{{1367,-1396},{1385,-1417},{1424,-1418},{1426,-1481},
+path = trip("Medical district",east+4,east,2)
+add(path,1150+stop,-1399)
+add(path,1347,-1399)
+outer(path,{{1367,-1399},{1385,-1417},{1424,-1418},{1426,-1481},
 	{1353,-1483},{1352,-1504},{1255,-1508}})
 medicalReturn(path)
 
--- One-way east through the gap between the two fillers. If the return
--- lane is busy, approach from the Capitol side without crossing it.
+-- One-way east through the gap between the two fillers.
 local function eastAlley(path,direct)
 	if direct then
-		add(path,1137.5,-1413)
-		corner(path,1151,-1464.5,13.5,2,3)
+		add(path,1142,-1383-stop)
+		corner(path,1155.5,-1464.5,13.5,2,3)
 	else
-		returnLane(path,south,141)
-		corner(path,1172.5,-1488,10,2,1)
+		returnLane(path,south+4,138)
+		corner(path,1173,-1485,7,2,1)
 	end
 	corner(path,1245,-1468,10,-1,0,10)
 	medicalReturn(path)
 end
-path=trip("Medical alley",south,east,2)
+path=trip("Medical alley",south+4,east,3)
 eastAlley(path,false)
-path.lines={{extend=0}}
-eastAlley(path.lines[1],true)
 
 -- Turn west through the opening at Y -1532, then follow the west wall
 -- of the Capitol to the rear street. The tower narrows the passage.
-path=trip("Capitol alley",south,west,1)
-add(path,1137.5,-1413)
-corner(path,1125,-1519.5,12.5,0,-1)
+path=trip("Capitol alley",south+4,west+4,4)
+add(path,1134,-1383-stop)
+corner(path,1127,-1525,7,0,-1)
 corner(path,1121,-1542,10,1,2,8)
 for step=1,16 do
 	local t=step/16
@@ -205,67 +204,86 @@ end
 corner(path,839.5,-1431,12,2,1,10)
 bankReturn(path)
 
--- Alternate lines do not multiply a destination's weight or its spawn
--- slots. Each meets the same fountain tangents as the full-length road.
+-- Pick a depth and radius once per trip. Each inset can still extend
+-- to the full length in its own lane if a leader is rounding the bend.
 local function boulevardLines(road,reach)
+	local lane=road.departure
 	road.lines={}
-	for inset=0,28,7 do
-		for radius=10.5,13.5 do
-			-- The first four lines are full length, one for each radius.
-			local line={extend=inset>0 and math.floor(radius-9.5) or nil}
-			returnLane(line,road.departure,reach-inset,radius)
-			local last=road[#road]
-			add(line,last[1],last[2])
+	for inset=0,12,3 do
+		for i=1,4 do
+			local line={extend=inset>0 and i or nil}
+			loop(line,lane,reach-inset,offset(lane)+(i-2.5)*0.1)
 			road.lines[#road.lines+1]=line
 		end
 	end
 end
-boulevardLines(roads[south],141)
-boulevardLines(roads[north],157)
+boulevardLines(roads[south],127)
+boulevardLines(roads[north],143)
+path=trip("West boulevard",west+4,west+4,2,west)
+loop(path,west+4,239)
+path=trip("Capitol approach",south+4,south+4,2,south)
+loop(path,south+4,138)
+boulevardLines(path,138)
+path=trip("North boulevard",north+4,north+4,3,north)
+loop(path,north+4,157)
+boulevardLines(path,157)
+path=trip("Bank district",north,west+4,2,bankTrip)
+bankRoute(path,true)
+path.fallback=north
+path=trip("Medical alley",south,east,4,eastAlleyTrip)
+eastAlley(path,true)
+path.fallback=south
 
--- Rotate the three legal west-approach maneuvers to all four arms.
--- Through and left traffic share the first tangent. No crossing the island.
-for arm=1,4 do
-	for change=1,3 do
-		local exit = (arm+change-1)%4+1
-		local turn = {departure=arm,arrival=exit}
-		turns[arm*10+exit] = turn
+-- Through traffic stays two abreast around the fountain. Only curb lanes
+-- turn right, and only median lanes turn left. No crossing a waiting lane.
+for lane=1,8 do
+	for change=(lane>4 and 1 or 2),(lane>4 and 2 or 3) do
+		local exit=arm(lane+change)+(lane>4 and 4 or 0)
+		local turn={departure=lane,arrival=exit}
+		turns[lane*10+exit]=turn
 		local function point(x,y)
-			for i=2,arm do x,y = -y,x end
+			for i=2,arm(lane) do x,y=-y,x end
 			add(turn,1150+x,-1383+y,change==2 and 14 or 10)
 		end
+		local r=offset(lane)
 		if change==1 then
-			for i=0,20 do
-				local a = i*math.pi/40
-				point(-30+17.5*math.sin(a),-30+17.5*math.cos(a))
+			for i=0,8 do point(-stop+i,-r) end
+			for i=1,20 do
+				local a=i*math.pi/40
+				point(-26+10*math.sin(a),-26+10*math.cos(a))
 			end
+			for i=1,8 do point(-r,-26-i) end
 		else
-			for i=0,20 do
-				local t = i/20
-				point(-30+30*t,-12.5-4*t*t*(3-2*t))
+			for i=0,28 do
+				local t=i/28
+				point(-stop*(1-t),-r-4.0*t*t*(3-2*t))
 			end
 			if change==3 then
 				for i=1,20 do
-					local a = i*math.pi/40
-					point(16.5*math.sin(a),-16.5*math.cos(a))
+					local a=i*math.pi/40
+					point(12*math.sin(a),-12*math.cos(a))
 				end
 			end
-			for i=1,20 do
-				local t = i/20
-				local x,y = 30*t,-16.5+4*t*t*(3-2*t)
-				if change==3 then x,y = -y,x end
+			for i=1,28 do
+				local t=i/28
+				local x,y=stop*t,-r-4.0+4.0*t*t*(3-2*t)
+				if change==3 then x,y=-y,x end
 				point(x,y)
 			end
 		end
 	end
 end
 
--- Only paths sharing a lane or passing close enough to touch need to queue.
+-- Adjacent lanes are eight metres apart. Keep the larger spacing between
+-- opposing median movements which can cross broadside at the island.
 local function lastConflict(first, second)
+	local parallel=first.departure~=second.departure and
+		(arm(first.departure)==arm(second.departure) or first.departure>4 or second.departure>4)
+	local clearance=parallel and 7.25 or 13
 	for i=#first,1,-1 do
 		local a=first[i]
 		for _,b in ipairs(second) do
-			if (a[1]-b[1])^2 + (a[2]-b[2])^2 < 14^2 then return i end
+			if (a[1]-b[1])^2 + (a[2]-b[2])^2 < clearance^2 then return i end
 		end
 	end
 	return 0
@@ -274,6 +292,9 @@ for id,turn in pairs(turns) do
 	turn.conflict = {}
 	for other,path in pairs(turns) do
 		turn.conflict[other] = lastConflict(turn,path)
+		-- Same-path followers can enter behind the leader. The movement
+		-- check still enforces hull spacing through the entire bend.
+		if id==other then turn.conflict[other]=16 end
 	end
 end
 
@@ -303,10 +324,9 @@ function T.pedestrianStart(a,b,progress)
 		local x,y=a[1]+dx*f,a[2]+dy*f
 		-- Reserve the full range of turn-ins, including the Bank shortcut.
 		local depth=math.abs(y+1383)
-		local turnaround=math.abs(x-1150)<18 and depth>108 and depth<(y>-1383 and 175 or 159)
-		if not turnaround and not inLane(x,y,roads) and not inLane(x,y,roads[bankTrip].lines) and
-				not inLane(x,y,roads[eastAlleyTrip].lines) and
-				(math.abs(x-1150)>34 or math.abs(y+1383)>34 or not inLane(x,y,turns)) then
+		local turnaround=math.abs(x-1150)<18 and depth>105 and depth<(y>-1383 and 175 or 159)
+		if not turnaround and not inLane(x,y,roads) and
+				(math.abs(x-1150)>44 or math.abs(y+1383)>44 or not inLane(x,y,turns)) then
 			return x,y
 		end
 	end
@@ -319,14 +339,15 @@ function T.spawnLayout(count)
 	local slots, total = {}, 0
 	for id,road in ipairs(roads) do
 		-- Enter alleys from the fountain, never spawn in a bend or shared exit.
-		if id==eastAlleyTrip then break end
-		for i=2,#road do
-			local a,b = road[i-1],road[i]
-			local length = b.along-a.along
-			-- Keep the medical crossing empty until the feeder yields.
-			if length>24 and not b.crossing then
-				total = total+length-16
-				slots[#slots+1] = {id,i,total}
+		if id~=eastAlleyTrip and id~=capitolAlleyTrip and not road.fallback then
+			for i=2,#road do
+				local a,b = road[i-1],road[i]
+				local length = b.along-a.along
+				-- Keep the medical crossing empty until the feeder yields.
+				if length>24 and not b.crossing then
+					total = total+length-16
+					slots[#slots+1] = {id,i,total}
+				end
 			end
 		end
 	end
@@ -377,11 +398,81 @@ local function available(occupied,turn)
 	return true
 end
 
+-- A separate amber right arrow marks a yield turn at the curb. For all
+-- other movements, amber closes admissions. Existing grants protect the
+-- crossing even when the next light goes green.
+local furnishings="object/tangible/alderaan/aldera_"
+local phases={"ew_green","ew_amber","red","ns_green","ns_amber","red"}
+local function display(phase)
+	local key=prefix.."lamps"
+	local old=readData(key)
+	local p=spawnSceneObject("alderaan",furnishings.."signal_"..phases[phase]..".iff",1150,27.6,-1383,0,0)
+	if old~=0 then
+		local prior=getSceneObject(old)
+		if prior then SceneObject(prior):destroyObjectFromWorld() end
+	end
+	writeData(key,p and SceneObject(p):getObjectID() or 0)
+	if not p then print("[Aldera traffic] signal appearance unavailable: "..phases[phase]) end
+end
+
+function T.startSignals(now)
+	if readData(prefix.."phase")~=0 then return end
+	-- Keep long strips anchored near their own block for client visibility.
+	for _,item in ipairs({
+		{"junction",1150,-1383}, {"lanes_west",1015,-1383}, {"lanes_east",1268,-1383},
+		{"lanes_north",1150,-1306}, {"lanes_south",1150,-1455}
+	}) do
+		if not spawnSceneObject("alderaan",furnishings..item[1]..".iff",item[2],27.6,item[3],0,0) then
+			print("[Aldera traffic] missing street furniture: "..item[1])
+		end
+	end
+	writeData(prefix.."phase",6)
+	writeData(prefix.."since",now)
+	display(6)
+end
+
+local function permitted(phase,turn)
+	local approach=turns[turn].departure
+	if approach>4 and arm(approach+1)==arm(turns[turn].arrival) then return true end
+	return phase==0 or (phase==1 and approach%2==1) or (phase==4 and approach%2==0)
+end
+
+local function signals(now,queue)
+	local phase=readData(prefix.."phase")
+	if phase==0 then return 0 end
+	local elapsed=now-readData(prefix.."since")
+	if phase==1 or phase==4 then
+		local demand,across,overdue=false,false,false
+		for _,v in ipairs(queue) do
+			if permitted(phase,v.turn) then
+				demand=true
+				if now-math.floor(v.ticket/100)>15000 then overdue=true end
+			else
+				across=true
+			end
+		end
+		-- Extend a busy green for a driver who missed the last gap, but
+		-- always bound the extension when the other boulevard has demand.
+		if not across or elapsed<6900 or (demand and elapsed<10600) or (overdue and elapsed<16500) then return phase end
+	elseif phase==2 or phase==5 then
+		if elapsed<1400 then return phase end
+	elseif elapsed<800 then
+		return phase
+	end
+	phase=phase%6+1
+	writeData(prefix.."phase",phase)
+	writeData(prefix.."since",now)
+	display(phase)
+	return phase
+end
+
 function T.coordinate(count,now)
-	local queue, occupied = {},{}
+	local queue, occupied, loads = {},{},{}
 	local starportCount,medicalCount,capitolCount = 0,0,0
 	for slot=1,count do
-		local trip=readData(prefix.."trip"..slot)
+		local id=readData(prefix.."trip"..slot)
+		local trip=roads[id] and roads[id].kind
+		loads[id]=(loads[id] or 0)+1
 		if trip==starportTrip then starportCount=starportCount+1 end
 		if trip==medicalTrip or trip==eastAlleyTrip then medicalCount=medicalCount+1 end
 		if trip==capitolAlleyTrip then capitolCount=capitolCount+1 end
@@ -390,7 +481,7 @@ function T.coordinate(count,now)
 		local turn = ticket%100
 		if turns[turn] and readData(prefix.."expires"..slot)>now then
 			if grant==ticket then
-				occupied[turn] = readData(prefix.."progress"..slot)
+				occupied[turn] = min(occupied[turn] or math.huge,readData(prefix.."progress"..slot))
 			else
 				queue[#queue+1] = {slot=slot,ticket=ticket,turn=turn}
 			end
@@ -398,6 +489,8 @@ function T.coordinate(count,now)
 			writeData(prefix.."grant"..slot,0)
 		end
 	end
+	for id in ipairs(roads) do writeData(prefix.."load"..id,loads[id] or 0) end
+	local phase=signals(now,queue)
 	writeData(prefix.."starportCount",starportCount)
 	writeData(prefix.."medicalCount",medicalCount)
 	writeData(prefix.."capitolCount",capitolCount)
@@ -405,10 +498,10 @@ function T.coordinate(count,now)
 	local priority = {}
 	for _,v in ipairs(queue) do
 		local age = now-math.floor(v.ticket/100)
-		if available(occupied,v.turn) and available(priority,v.turn) then
+		if permitted(phase,v.turn) and available(occupied,v.turn) and available(priority,v.turn) then
 			writeData(prefix.."grant"..v.slot,v.ticket)
 			occupied[v.turn] = 1
-		elseif age>=10000 and age<14000 then
+		elseif permitted(phase,v.turn) and age>=5000 then
 			-- Protect this driver's next gap against later requests.
 			-- Its own preference must not hide compatible alternatives.
 			priority[v.turn] = 1
@@ -417,7 +510,7 @@ function T.coordinate(count,now)
 	-- Short-lived hints, never grants. An alternative must still win the
 	-- next arbitration against all vehicles already in the junction.
 	for id in pairs(turns) do
-		writeData(prefix.."open"..id,available(occupied,id) and now+300 or 0)
+		writeData(prefix.."open"..id,permitted(phase,id) and available(occupied,id) and now+300 or 0)
 	end
 end
 
@@ -449,33 +542,34 @@ local function turnClear(turn,nearby,width)
 	return true
 end
 
--- A destination commits the entire trip. Do not bounce straight back up
--- the approach or immediately repeat a district when another is available.
-local function choose(road, previous, avoid, nearby, width)
-	local options,total = {},0
-	local now = getTimestampMilli()
+-- A full loop comes back to the same approach. Prefer a lighter lane or
+-- a through district before feeding another driver into that return queue.
+local function choose(road,previous,avoid,nearby,width)
+	local options,total={},0
+	local now=getTimestampMilli()
 	for id,candidate in ipairs(roads) do
 		local turn=road.arrival*10+candidate.departure
-		if candidate.departure~=road.arrival and candidate.departure~=avoid and id~=previous and
+		local kind=candidate.kind
+		if turns[turn] and candidate.departure~=avoid and
 				(not nearby or (readData(prefix.."open"..turn)>now and turnClear(turns[turn],nearby,width))) and
-				(id~=starportTrip or readData(prefix.."starportCount")<starportCapacity) and
-				(id~=capitolAlleyTrip or readData(prefix.."capitolCount")<3) and
-				((id~=medicalTrip and id~=eastAlleyTrip) or readData(prefix.."medicalCount")<medicalCapacity) then
-			local delta=(candidate.departure-road.arrival)%4
-			local weight=candidate.weight*(delta==2 and 6 or delta==1 and 5 or 1)
-			-- Break consecutive end-to-end shuttles while retaining through traffic.
-			if (previous==south and id==north) or (previous==north and id==south) then
-				weight=candidate.weight*2
+				(kind~=starportTrip or readData(prefix.."starportCount")<starportCapacity) and
+				(kind~=capitolAlleyTrip or readData(prefix.."capitolCount")<6) and
+				((kind~=medicalTrip and kind~=eastAlleyTrip) or readData(prefix.."medicalCount")<medicalCapacity) then
+			local weight=candidate.weight*10
+			-- Leave space on the shared Medical return for the alley.
+			if kind==medicalTrip then weight=6 end
+			if (candidate.departure-road.arrival)%4==2 then weight=weight*4 end
+			if kind<=north and kind~=starportTrip then
+				local load=readData(prefix.."load"..id)
+				weight=math.max(1,math.floor(weight/(1+load*load/6)))
 			end
-			-- A driver waiting at a feeder advertises congestion for ten
-			-- seconds. Divert new trips while the existing queue drains.
-			if readData(prefix.."slow"..id)>now then weight=1 end
-			total = total+weight
-			options[#options+1] = {id,total}
+			if (kind==roads[previous].kind and kind>north) or readData(prefix.."slow"..kind)>now then weight=1 end
+			total=total+weight
+			options[#options+1]={id,total}
 		end
 	end
 	if total==0 then return end
-	local roll = getRandomNumber(1,total)
+	local roll=getRandomNumber(1,total)
 	for _,entry in ipairs(options) do
 		if roll<=entry[2] then return entry[1] end
 	end
@@ -503,7 +597,7 @@ local function onBend(path,index,x,y,actor)
 			local t=max(0,min(1,(u*dx+v*dy)/lengthSq))
 			if (u-t*dx)^2+(v-t*dy)^2<1 then return true end
 		end
-		if not p.bend then break end
+		if not p.bend and not path.conflict then break end
 		x,y=p[1],p[2]
 	end
 	return false
@@ -529,9 +623,9 @@ local function safeSpeed(d,path,nearby,clearance,x,y,dx,dy,speed)
 			local projected = side+lateral*horizon
 			-- A leader turning off either side of the boulevard may still
 			-- have its rear in our lane after its center leaves the sight line.
-			local split = math.abs(x-1150)<18 and math.abs(y+1383)>50 and math.abs(side)<9
-			if vehicle and d.turn==0 and rx*rx+ry*ry<20^2 and
-					(split or (path[d.index].bend and onBend(path,d.index,x,y,actor))) then
+			local split = math.abs(x-1150)<19 and math.abs(y+1383)>50 and math.abs(side)<6.5
+			if vehicle and rx*rx+ry*ry<20^2 and
+					(split or ((d.turn~=0 or path[d.index].bend) and onBend(path,d.index,x,y,actor))) then
 				local space=distance(rx,ry)-d.nose-6.5
 				room=min(room,space)
 				local bound=min(sqrt(max(0,8*space)),max(0,space-0.5)*2)
@@ -556,19 +650,18 @@ local function safeSpeed(d,path,nearby,clearance,x,y,dx,dy,speed)
 	return limit,max(0,room),blocker
 end
 
--- The bank feeder merges at (997,-1395.5). The medical feeder must
--- cross one lane before merging at (1244.5,-1370.5). Wait off the main
+-- The bank feeder merges at (997,-1399). The medical feeder must
+-- cross both eastbound lanes before entering its own westbound lane. Wait off the main
 -- carriageway for a gap. Once committed, let the feeder finish its turn.
 local function mergeRoom(d,x,y,dx,dy,nearby,room)
 	if d.turn~=0 then return math.huge end
 	local joinRoom=math.huge
-	local joining = (d.road==bankTrip or d.road==capitolAlleyTrip) and x<997 and y<-1395.5 and y>=-1425
+	local joining = (roads[d.road].kind==bankTrip or d.road==capitolAlleyTrip) and x<997 and y<-1399 and y>=-1425
 	local bank = joining and x<=970
-	local medical = (d.road==medicalTrip or d.road==eastAlleyTrip) and dy>0.9 and x>1254 and y<=-1412
-	local eastbound = dx>0.99 and math.abs(y+1395.5)<1
-	local westbound = dx< -0.99 and math.abs(y+1370.5)<1
+	local medical = (d.road==medicalTrip or roads[d.road].kind==eastAlleyTrip) and dy>0.9 and x>1254 and y<=-1412
+	local eastbound = dx>0.99 and math.abs(y+1395)<5
 	local northbound = dy>0.9 and x>1150 and x<1170 and y<=-1494
-	local southbound = d.road==north and dy< -0.9 and y>=-1292 and x<1150
+	local southbound = roads[d.road].kind==north and dy< -0.9 and y>=-1292 and x<1150
 	-- A vehicle waiting behind a walker or scenery cannot use a gap.
 	-- Request one only at the line, with space to pull out. A lost event
 	-- or abandoned vehicle off the road must not keep both lanes stopped.
@@ -591,47 +684,42 @@ local function mergeRoom(d,x,y,dx,dy,nearby,room)
 				return (-1494-y)/dy
 			end
 			-- Give traffic already on the receiving street priority.
-			if d.road==eastAlleyTrip and dx>0.99 and x>=1180 and x<=1234 and
+			if roads[d.road].kind==eastAlleyTrip and dx>0.99 and x>=1180 and x<=1234 and
 					math.abs(u-1255)<4 and v>=-1510 and v<=-1450 then return 1234-x end
 			if d.road==capitolAlleyTrip and dy>0.99 and y>=-1475 and y<=-1440 and
 					u>=804 and u<855 and v>=-1423 and v<=-1370 then return (-1440-y)/dy end
-			local toEast = math.abs(v+1395.5)<3
-			local toWest = math.abs(v+1370.5)<3
-			if bank and toEast and u>931 and u<985 and
+			local toEast = math.abs(v+1395)<6
+			local toWest = math.abs(v+1373.5)<3
+			if bank and math.abs(v+1399)<3 and u>931 and u<985 and
 					(x<969.9 or u>950 or readData(prefix.."eastPriority")==1) then
 				return (970-x)/dx
 			end
-			if joining and toEast and u>=985 and u>x then
+			if joining and math.abs(v+1399)<3 and u>=985 and u>x then
 				-- Once a gap opens, follow the receiving queue at a safe
 				-- bumper distance instead of waiting for the road to empty.
 				joinRoom=min(joinRoom,max(0,(u-x-14)/dx))
-			end
-			if medical and toWest and u>=1278 and u<1300 and readData(prefix.."westPriority")==1 then
-				return (-1412-y)/dy
 			end
 			if medical and ((toEast and u>(y>=-1412.1 and 1236 or 1210) and u<1273) or
 					(toWest and u>1231 and u<(y>=-1412.1 and 1278 or 1300))) then
 				return (-1412-y)/dy
 			end
-			if eastbound and x<=950 and u>=969.9 and u<997 and v<-1395.5 and v>-1410 and
+			if eastbound and y<-1395 and x<=950 and u>=969.9 and u<997 and v<-1399 and v>-1412 and
 					(u>970 or (readData(prefix.."eastPriority")==0 and readData(prefix.."bankReady")>getTimestampMilli())) then
 				return 950-x
 			end
-			if u>=1244 and u<1261 and v>=-1412.1 and v<-1370.5 and
+			if u>=1244 and u<1261 and v>=-1412.1 and v<-1375 and
 					(v>-1412 or readData(prefix.."medicalReady")>getTimestampMilli()) then
 				if eastbound and x>=1180 and x<=1236 and v<-1382 and (not toEast or o[4]>0.1) then
 					-- Do not hold both lanes while the receiving lane is full.
 					local clear=true
 					for _,lead in ipairs(nearby) do
-						if lead[5] and math.abs(lead[2]+1370.5)<3 and lead[1]>1231 and lead[1]<1278 then
+						if lead[5] and math.abs(lead[2]+1373.5)<3 and lead[1]>1231 and lead[1]<1278 then
 							clear=false
 							break
 						end
 					end
 					if clear or v>-1412 then return 1236-x end
 				end
-				if westbound and x>=1278 and (not toEast and not toWest or o[4]>0.1) and
-						(v>-1412 or readData(prefix.."westPriority")==0) then return x-1278 end
 			end
 		end
 	end
@@ -655,7 +743,7 @@ local function unpackDriver(args)
 	return {slot=tonumber(slot),name=name,style=tonumber(style),road=tonumber(road),
 		index=tonumber(index),nextRoad=tonumber(nextRoad),turn=tonumber(turn),
 		speed=tonumber(speed)/1000,ticket=tonumber(ticket),blocked=tonumber(blocked),report=tonumber(report) or 0,line=tonumber(line) or 0,
-		cruise=9+9*f,headway=2.4-1.1*f,accel=1.8+1.8*f,width=hull[1],nose=hull[2]}
+		cruise=9+9*f,headway=1.6-0.6*f,accel=1.8+1.8*f,width=hull[1],nose=hull[2]}
 end
 
 function T.driver(slot,name,spawn)
@@ -682,16 +770,20 @@ local function yieldLine(d,road,remaining,nearby,now)
 	-- junction. A different path still needs a fresh grant and a clear exit.
 	local age=now-math.floor(d.ticket/100)
 	local waiting=d.ticket~=0 and readData(prefix.."grant"..d.slot)~=d.ticket
-	if waiting and age>=14000 then
+	local phase=readData(prefix.."phase")
+	if not waiting and d.ticket~=0 and not permitted(phase,id) and phase~=2 and phase~=5 then
+		-- A driver delayed at the line through amber must reapply.
 		release(d)
-		d.nextRoad=choose(road,d.road,roads[d.nextRoad].departure)
-		writeData(prefix.."trip"..d.slot,d.nextRoad)
 		return false
 	end
-	-- At the head of a queue, use a free exit before waiting out the
-	-- full timeout. Preserve arrival order but request the new turn.
+	if waiting and not permitted(phase,id) and turns[id].departure<=4 then
+		request(d.slot,d.ticket,now)
+		return false
+	end
+	-- At the head of a queue, preserve arrival order when switching to
+	-- another legal turn in this lane. It still needs its own grant.
 	local clear=turnClear(turns[id],nearby,d.width)
-	if waiting and age>=1200 and (not clear or readData(prefix.."open"..id)<=now) then
+	if waiting and age>=400 and (not clear or readData(prefix.."open"..id)<=now) then
 		local alternate=choose(road,d.road,roads[d.nextRoad].departure,nearby,d.width)
 		if alternate then
 			d.nextRoad=alternate
@@ -706,10 +798,11 @@ local function yieldLine(d,road,remaining,nearby,now)
 		if d.ticket~=0 then writeData(prefix.."ticket"..d.slot,0) end
 		if d.blocked==0 then d.blocked=now end
 		if now-d.blocked>=5000 then
-			d.nextRoad=choose(road,d.road,roads[d.nextRoad].departure)
-			writeData(prefix.."trip"..d.slot,d.nextRoad)
-			if d.ticket~=0 then
-				d.ticket=d.ticket-id+road.arrival*10+roads[d.nextRoad].departure
+			local alternate=choose(road,d.road,roads[d.nextRoad].departure)
+			if alternate then
+				d.nextRoad=alternate
+				writeData(prefix.."trip"..d.slot,alternate)
+				if d.ticket~=0 then d.ticket=d.ticket-id+road.arrival*10+roads[alternate].departure end
 			end
 			d.blocked=0
 		end
@@ -770,29 +863,29 @@ local function hold(d,p,vehicle,x,y,reason,blocker)
 				reason=reason..(" id=%d players=%d"):format(blocker[6],blocker[7])
 			end
 		end
-		print(("[Aldera traffic] stopped slot=%d road=%s turn=%d x=%.1f y=%.1f reason=%s")
-			:format(d.slot,roads[d.road].name,d.turn,x,y,reason))
+		print(("[Aldera traffic] stopped slot=%d road=%s turn=%d x=%.1f y=%.1f reason=%s lane=%d phase=%d")
+			:format(d.slot,roads[d.road].name,d.turn,x,y,reason,roads[d.road].arrival,readData(prefix.."phase")))
 		d.report=now+60000
 	end
 	return pack(d)
 end
 
--- A car outside our chosen turn may already be coming back into the
--- receiving lane. Continue to the full-length bend instead of cutting in.
+-- If the receiving lane is occupied, keep going in the same lane. A
+-- left-turn shortcut can fall back to its median loop before the bend.
 local function occupiedReturn(road,target,nearby)
-	local sign=road.departure==north and 1 or -1
+	local sign=arm(road.departure)==north and 1 or -1
 	for _,o in ipairs(nearby) do
 		local x,y=o[1],o[2]
 		if o[5] then
-			if road==roads[bankTrip] then
+			if road.kind==bankTrip then
 				if x>=1100 and x<=1153 and y+min(0,o[4])*2>=-1323 and y<=-1230 then return true end
-			elseif road==roads[eastAlleyTrip] then
+			elseif road.kind==eastAlleyTrip then
 				if x>=1147 and x<=1185 and y+max(0,o[4])*2<=-1463 and y>=-1544 then return true end
 			else
 				local ahead=(y-target[2])*sign
 				-- A car already returning can clear the merge before
 				-- we round the bend. Allow two seconds of its progress.
-				if math.abs(x-1150)<18 and ahead>=-4 and ahead+12>=-2*o[4]*sign then
+				if math.abs(math.abs(x-1150)-offset(road.departure))<5 and ahead>=-4 and ahead+12>=-2*o[4]*sign then
 					return true
 				end
 			end
@@ -804,7 +897,7 @@ end
 -- Use the same corner speed for anticipation and steering. Wider turns
 -- permit more speed, with a consistent lateral acceleration per driver.
 local function speedLimit(point,d)
-	if point.radius then return sqrt(point.radius*(5+d.style*0.03)) end
+	if point.radius then return sqrt(point.radius*(6.5+d.style*0.02)) end
 	return point.limit
 end
 
@@ -841,21 +934,28 @@ function T.move(p,args,interval)
 	local handoff = target.outer and (not path[d.index-1].outer or not path[d.index+1].outer)
 	if not target.outer or handoff then
 		local entry = d.turn==0 and remaining<=28
-		local merge = ((d.road==bankTrip or d.road==capitolAlleyTrip) and y<-1400 and y>=-1480 and x<=970) or
-			((d.road==medicalTrip or d.road==eastAlleyTrip) and y<=-1412) or (x>=1180 and x<=1236 and dx>0.99) or
+		local merge = ((roads[d.road].kind==bankTrip or d.road==capitolAlleyTrip) and y<-1400 and y>=-1480 and x<=970) or
+			((d.road==medicalTrip or roads[d.road].kind==eastAlleyTrip) and y<=-1412) or (x>=1180 and x<=1236 and dx>0.99) or
 			(x>=1278 and dx< -0.99)
-		local approaching = path.extend and d.index==2 and length>2 and length<=14
+		local approaching = (road.fallback or path.extend) and d.turn==0 and d.index==2 and length>2 and length<=14
 		local nearby,clearance = surveyAlderaTraffic(p,dx,dy,d.width,entry or merge or approaching)
 		if not nearby then return end
 		-- Still on the shared approach, at least one full update from
 		-- committing to the bend. Keep the position and extend the target.
-		if approaching and occupiedReturn(road,target,nearby) then d.line=path.extend end
+		if approaching and occupiedReturn(road,target,nearby) then
+			if road.fallback then
+				d.road=road.fallback
+				writeData(prefix.."trip"..d.slot,d.road)
+			else
+				d.line=path.extend
+			end
+		end
 		local safe
 		safe,room,blocker = safeSpeed(d,path,nearby,clearance,x,y,dx,dy,d.speed)
 		if safe<0.03 then reason="scenery" else blocker=nil end
 		local mergeLimit=mergeRoom(d,x,y,dx,dy,nearby,room)
-		if mergeLimit<1 and d.road>=bankTrip then
-			writeData(prefix.."slow"..d.road,getTimestampMilli()+10000)
+		if mergeLimit<1 and road.kind>=bankTrip then
+			writeData(prefix.."slow"..road.kind,getTimestampMilli()+10000)
 		end
 		if mergeLimit<0.001 and not reason then reason="merge" end
 		room=min(room,mergeLimit)
@@ -890,7 +990,10 @@ function T.move(p,args,interval)
 
 	local speed = min(d.speed+d.accel*dt,max(d.speed-4*dt,want),room/dt)
 	if speed<0.03 then
-		if not reason then reason=d.blocked~=0 and "blocked exit" or "junction grant" end
+		if not reason then
+			local signal=d.turn==0 and d.ticket~=0 and not permitted(readData(prefix.."phase"),d.ticket%100)
+			reason=signal and "signal" or d.blocked~=0 and "blocked exit" or "junction grant"
+		end
 		return hold(d,p,vehicle,x,y,reason,blocker)
 	end
 	local nx,ny,index = advance(path,d.index,x,y,speed*dt)
@@ -913,14 +1016,10 @@ function T.move(p,args,interval)
 	publish(p,vehicle,nx,ny,nz,speed)
 	-- Alternate when both queues are present. Never preempt a vehicle already crossing.
 	if not target.outer and d.turn==0 then
-		if (d.road==bankTrip or d.road==capitolAlleyTrip) and x<=970 and nx>970 then
+		if (roads[d.road].kind==bankTrip or d.road==capitolAlleyTrip) and x<=970 and nx>970 then
 			writeData(prefix.."eastPriority",1)
-		elseif d.road==west and x<=950 and nx>950 then
+		elseif road.kind==west and y<-1395 and x<=950 and nx>950 then
 			writeData(prefix.."eastPriority",0)
-		elseif (d.road==medicalTrip or d.road==eastAlleyTrip) and y<=-1412 and ny>-1412 then
-			writeData(prefix.."westPriority",1)
-		elseif d.road==starportTrip and x>=1278 and nx<1278 then
-			writeData(prefix.."westPriority",0)
 		end
 	end
 	d.speed,d.index=speed,index

@@ -107,3 +107,17 @@ local firstSnow = SharedStaticObjectTemplate:new {
 }
 ObjectTemplates:addClientTemplate(firstSnow, firstSnow.clientTemplateFileName)
 ObjectTemplates:addTemplate(firstSnow:new {}, "object/static/structure/alderaan/aldera_first_snow_fountain.iff")
+
+-- Screenplay-spawned props. Each signal phase is a single set of four
+-- luminous faces, so all approaches change together.
+local trafficPath = "object/tangible/alderaan/"
+for _, name in ipairs({
+    "junction", "lanes_west", "lanes_east", "lanes_north", "lanes_south",
+    "signal_red", "signal_ew_green", "signal_ew_amber", "signal_ns_green", "signal_ns_amber"
+}) do
+    local shared = SharedTangibleObjectTemplate:new {
+        clientTemplateFileName = trafficPath .. "shared_aldera_" .. name .. ".iff"
+    }
+    ObjectTemplates:addClientTemplate(shared, shared.clientTemplateFileName)
+    ObjectTemplates:addTemplate(shared:new {}, trafficPath .. "aldera_" .. name .. ".iff")
+end

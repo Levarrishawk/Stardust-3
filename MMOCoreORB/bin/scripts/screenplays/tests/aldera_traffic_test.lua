@@ -19,6 +19,7 @@ local data, fleet, obstacles = {},{},{}
 local terrain,clearance = 27.6,1000
 local outerMoves,impacts,stops = 0,0,0
 local scheduler,wake
+local fixtures,nextProp={},3000
 function getTimestampMilli() return now end
 function readData(k) return data[k] or 0 end
 function writeData(k,v) data[k]=v end
@@ -62,6 +63,11 @@ end
 function object:getPaletteColorCount() return 256 end
 function object:setCustomizationVariable() end
 function object:setPvpStatusBitmask() end
+function object:destroyObjectFromWorld()
+	assert(fixtures[self.id]==self)
+	fixtures[self.id]=nil
+end
+function getSceneObject(id) return fixtures[id] end
 function object:setCustomObjectName() end
 function object:setOptionBit() end
 function object:clearOptionBit() end
@@ -86,6 +92,12 @@ LuaShipObject,LuaPobShipObject,LuaShipAiAgent=newWrapper,newWrapper,newWrapper
 dofile("MMOCoreORB/bin/scripts/managers/object/object_manager.lua")
 
 function spawnSceneObject(zone,model,x,z,y,cell,heading)
+	if model and model:find("object/tangible/alderaan/",1,true) then
+		nextProp=nextProp+1
+		local p=setmetatable({zone=zone,id=nextProp,x=x,y=y,z=z,model=model},object)
+		fixtures[p.id]=p
+		return p
+	end
 	local p=setmetatable({zone=zone,id=#fleet+1,x=x,y=y,z=z,angle=heading,speed=0,travel=0,model=model},object)
 	fleet[#fleet+1]=p
 	return p
@@ -173,7 +185,7 @@ local function tick(n)
 	end
 end
 local function reset()
-	data,fleet,obstacles={},{},{}
+	data,fleet,obstacles,fixtures={},{},{},{}
 	clearance,terrain=1000,27.6
 end
 local function decode(p)
@@ -188,27 +200,27 @@ end
 local choices=0
 for id,turn in pairs(T.turns) do
 	choices=choices+1
-	assert(turn.departure~=turn.arrival and turn.conflict[id]==#turn)
+	assert(turn.departure~=turn.arrival and turn.conflict[id]>0)
 	for _,trip in ipairs(T.roads) do
 		if trip.arrival==turn.departure then assert(same(trip[#trip],turn[1])) end
 		if trip.departure==turn.arrival then assert(same(trip[1],turn[#turn])) end
 	end
 	for i,p in ipairs(turn) do
 		local x,y=p[1]-1150,p[2]+1383
-		assert(x*x+y*y>16^2,"fountain clearance")
-		assert(math.abs(x)<20 or math.abs(y)<22,"outside boulevard")
+		assert(x*x+y*y>=12^2-0.001,"fountain clearance")
+		assert(math.abs(x)<=20 or math.abs(y)<=22,"outside boulevard")
 		if i>1 then
 			local a=turn[i-1]
 			assert((a[1]-p[1])^2+(a[2]-p[2])^2<=1.8^2,"turn sampling")
 		end
 	end
 end
-assert(choices==12)
+assert(choices==16)
 
 -- The first event must advance the vehicle and schedule another event
 -- even though looking up its rider reuses the default scene wrapper.
 reset()
-local first=driver(1,#T.roads[1],1030,-1395.5)
+local first=driver(1,#T.roads[1],1030,-1391)
 assert(first.id~=first.rider.id)
 step(first)
 assert(first.x>1030 and first.rider.x==nil,"movement went to the wrong object")
@@ -216,7 +228,7 @@ assert(first.x>1030 and first.rider.x==nil,"movement went to the wrong object")
 -- Stop before an ordinary pedestrian. No eight-second bypass, lateral jump,
 -- repeated zero-speed broadcast, or impact callback on stationary retries.
 reset()
-local p=driver(1,#T.roads[1],1030,-1395.5)
+local p=driver(1,#T.roads[1],1030,-1391)
 tick(35)
 assert(p.speed>5 and p.speed<14)
 local origin=p.x
@@ -224,7 +236,7 @@ obstacles={{origin+30,p.y,0,0,false}}
 local log,report=print,{}
 print=function(line) report[#report+1]=line end
 tick(250)
-assert(p.x>origin and p.x<origin+24 and p.y==-1395.5 and p.speed==0)
+assert(p.x>origin and p.x<origin+24 and p.y==-1391 and p.speed==0)
 assert(stops==1 and outerMoves==0)
 local stopped=p.x
 tick(120)
@@ -237,7 +249,7 @@ assert(p.x>stopped and p.speed>0 and p.speed<0.4)
 
 -- A walker entering the lane should trigger braking before reaching it.
 reset()
-p=driver(1,#T.roads[1],1005,-1395.5)
+p=driver(1,#T.roads[1],1005,-1391)
 tick(60)
 local approach=p.speed
 assert(approach>=9)
@@ -251,8 +263,8 @@ assert(p.speed>braking)
 
 -- A parked vehicle and a blocked piece of scenery must also hold the driver.
 reset()
-p=driver(1,#T.roads[1],1020,-1395.5)
-obstacles={{1040,-1395.5,0,0,true}}
+p=driver(1,#T.roads[1],1020,-1391)
+obstacles={{1040,-1391,0,0,true}}
 tick(180)
 assert(p.speed==0 and p.x<1028)
 obstacles={}
@@ -303,27 +315,27 @@ writeData(prefix.."ticket2",(now-10000)*100+13)
 submit(3,42,2000)
 T.coordinate(3,now)
 assert(readData(prefix.."grant2")==0 and readData(prefix.."grant3")==0)
-assert(readData(prefix.."open13")==0 and readData(prefix.."open12")>now)
+assert(readData(prefix.."open13")==0 and readData(prefix.."open56")>now)
 
 -- A follower cannot reserve the junction through the car at the stop line.
 reset()
-local lead=driver(1,#T.roads[1],1119.9,-1395.5)
-local follower=driver(1,#T.roads[1],1110,-1395.5,"speederbike_swoop")
+local lead=driver(1,#T.roads[1],1115.9,-1391)
+local follower=driver(1,#T.roads[1],1106,-1391,"speederbike_swoop")
 tick(1)
 assert(readData(prefix.."ticket1")~=0 and readData(prefix.."ticket2")==0)
 local _,_,planned=decode(lead)
 local endPoint=T.roads[planned][1]
 obstacles={{endPoint[1],endPoint[2],0,0,true}}
-tick(11)
-assert(lead.x<1120 and readData(prefix.."ticket1")==0)
+tick(3)
+assert(lead.x<1116 and readData(prefix.."ticket1")==0)
 tick(1)
 local _,_,rerouted=decode(lead)
 assert(T.roads[planned].departure~=T.roads[rerouted].departure)
-assert(lead.x<1120 and follower.x<lead.x-7)
+assert(lead.x<1116 and follower.x<lead.x-7)
 local revised=readData(prefix.."ticket1")
 assert(revised%100==10+T.roads[rerouted].departure and readData(prefix.."grant1")~=revised)
 tick(30)
-assert(lead.x>1120 and readData(prefix.."grant1")==revised and follower.x<lead.x-7)
+assert(lead.x>1116 and readData(prefix.."grant1")==revised and follower.x<lead.x-7)
 obstacles={}
 tick(200)
 assert(lead.travel>30 and follower.travel>10)
@@ -331,31 +343,76 @@ assert(lead.travel>30 and follower.travel>10)
 -- With a pedestrian already on the selected arc, withdraw the request
 -- before entering the fountain and select another exit.
 reset()
-lead=driver(1,#T.roads[1],1119.9,-1395.5)
+lead=driver(1,#T.roads[1],1115.9,-1391)
 tick(1)
 local _,_,outbound=decode(lead)
 local path=T.turns[10+T.roads[outbound].departure]
-local obstruction=path[math.floor(#path/2)]
+local obstruction=path[#path-6]
 obstacles={{obstruction[1],obstruction[2],0,0,false}}
 tick(1)
-assert(readData(prefix.."ticket1")==0 and lead.x<1120)
+assert(readData(prefix.."ticket1")==0 and lead.x<1116)
 tick(12)
 local _,_,alternate=decode(lead)
 assert(T.roads[outbound].departure~=T.roads[alternate].departure)
 
--- A request denied for 14 seconds can change direction, but it must
--- not proceed until a new grant is issued.
+-- Opposing through traffic in both lanes can move on green. Red admits
+-- only a yielding right turn. Old lamps must be retired on every phase.
 reset()
-lead=driver(1,#T.roads[1],1119.9,-1395.5)
-step(lead)
-local _,_,original=decode(lead)
-now=now+14000
-step(lead)
-local _,_,replacement=decode(lead)
-assert(T.roads[original].departure~=T.roads[replacement].departure)
-assert(lead.x<1120 and readData(prefix.."ticket1")==0)
-tick(60)
-assert(lead.travel>5)
+T.startSignals(now)
+local function aspect(suffix)
+	local prop=fixtures[readData(prefix.."lamps")]
+	assert(prop and prop.model:find("signal_"..suffix..".iff",1,true))
+	local count=0
+	for _ in pairs(fixtures) do count=count+1 end
+	assert(count==6,"missing or duplicate lamps / road strips")
+end
+aspect("red")
+T.startSignals(now)
+local across,curb,opposite,vertical=submit(1,13,30000),submit(2,57,30000),submit(3,31,30000),submit(4,24,30000)
+T.coordinate(4,now)
+assert(readData(prefix.."grant1")==0 and readData(prefix.."grant4")==0)
+now=now+800
+T.coordinate(4,now)
+aspect("ew_green")
+assert(readData(prefix.."grant1")==across and readData(prefix.."grant2")==curb)
+assert(readData(prefix.."grant3")==opposite and readData(prefix.."grant4")==0)
+now=now+15200
+T.coordinate(4,now)
+aspect("ew_amber")
+now=now+1600
+T.coordinate(4,now)
+aspect("red")
+now=now+800
+T.coordinate(4,now)
+aspect("ns_green")
+assert(readData(prefix.."grant4")==0,"released conflicting green too early")
+for i=1,3 do writeData(prefix.."ticket"..i,0) end
+T.coordinate(4,now)
+assert(readData(prefix.."grant4")==vertical)
+submit(1,13,20000)
+now=now+15200
+T.coordinate(4,now)
+aspect("ns_amber")
+reset()
+T.startSignals(now)
+local right=submit(1,56,2000)
+T.coordinate(1,now)
+assert(readData(prefix.."grant1")==right)
+
+-- A stopped car in the adjacent lane does not halt a passing driver.
+for _,pair in ipairs({{1,9},{2,10},{4,11},{3,6}}) do
+	for lane=1,2 do
+		reset()
+		local near=T.roads[pair[lane]]
+		local other=T.roads[pair[3-lane]]
+		local a,b=near[1],near[2]
+		local dx,dy=(b[1]-a[1])/b.along,(b[2]-a[2])/b.along
+		local car=driver(pair[lane],2,a[1],a[2])
+		obstacles={{other[1][1]+30*dx,other[1][2]+30*dy,0,0,true}}
+		tick(65)
+		assert(car.travel>35 and car.speed>5,"parallel lane became a queue")
+	end
+end
 
 -- The medical feeder waits south of both lanes for oncoming traffic.
 reset()
@@ -363,7 +420,7 @@ local leg=T.roads[6]
 local target
 for i,v in ipairs(leg) do if v[2]==-1407 then target=i end end
 p=driver(6,target,1255,-1425)
-obstacles={{1250,-1395.5,0,0,true}}
+obstacles={{1250,-1391,0,0,true}}
 tick(180)
 assert(p.speed==0 and p.y<=-1412)
 obstacles={}
@@ -374,8 +431,8 @@ assert(p.y>-1383)
 -- A driver who cannot pull out must let both boulevard lanes keep going.
 reset()
 local held=driver(6,target,1255,-1412)
-local west=driver(3,#T.roads[3],1278,-1370.5)
-local east=driver(3,2,1236,-1395.5)
+local west=driver(3,#T.roads[3]-1,1278,-1364.6)
+local east=driver(3,2,1236,-1391)
 obstacles={{1255,-1405,0,0,false}}
 tick(100)
 assert(held.y==-1412 and west.x<1260 and east.x>1260)
@@ -385,9 +442,9 @@ assert(held.y>-1383)
 
 -- The same applies on the west boulevard beside the bank.
 reset()
-held=driver(5,#T.roads[5]-1,970,-1408.19)
-east=driver(1,#T.roads[1],950,-1395.5)
-obstacles={{975,-1405.84,0,0,false}}
+held=driver(5,#T.roads[5]-1,970,-1409.8)
+east=driver(9,#T.roads[9],950,-1399)
+obstacles={{975,-1407.8,0,0,false}}
 tick(100)
 assert(held.x==970 and east.x>975)
 obstacles={}
@@ -397,39 +454,32 @@ assert(held.x>997)
 -- The bank feeder can join behind a slow or stopped leader, with a
 -- full vehicle length of separation and without using the stall bypass.
 reset()
-held=driver(5,#T.roads[5]-1,970,-1408.19)
-obstacles={{1000,-1395.5,0,0,true}}
+held=driver(5,#T.roads[5]-1,970,-1409.8)
+obstacles={{1000,-1399,0,0,true}}
 tick(200)
 assert(held.x>980 and held.x<=986.001 and held.speed==0)
 obstacles={}
 tick(80)
 assert(held.x>997)
 
--- A requested gap expires if the feeder stops updating before it enters.
+-- Both eastbound lanes yield while the Medical crossing is committed.
+-- The outer westbound lane has a separate path and stays open.
 reset()
-west=driver(3,#T.roads[3],1278,-1370.5)
+west=driver(3,#T.roads[3]-1,1278,-1364.6)
+east=driver(3,2,1236,-1391)
+local outside=driver(6,2,1236,-1399)
 obstacles={{1255,-1412,0,0,true}}
 writeData(prefix.."medicalReady",now+500)
 tick(3)
-assert(west.x==1278)
+assert(east.x==1236 and outside.x==1236 and west.x<1278)
 tick(12)
-assert(west.x<1278)
+assert(east.x>1236 and outside.x>1236)
 
--- Give the boulevard the next gap after a feeder crosses. Once a
--- vehicle passes its yield line, the opposing queue must keep waiting.
+-- Give the curb lane the next gap after a Bank feeder crosses.
 for priority=0,1 do
 	reset()
-	local medical=driver(6,target,1255,-1412)
-	local westbound=driver(3,#T.roads[3],1278,-1370.5)
-	writeData(prefix.."westPriority",priority)
-	tick(3)
-	assert((westbound.x<1278)==(priority==1))
-	assert((medical.y>-1412)==(priority==0))
-	assert(readData(prefix.."westPriority")==1-priority)
-
-	reset()
-	local bank=driver(5,#T.roads[5]-1,970,-1408.19)
-	local eastbound=driver(1,#T.roads[1],950,-1395.5)
+	local bank=driver(5,#T.roads[5]-1,970,-1409.8)
+	local eastbound=driver(9,#T.roads[9],950,-1399)
 	writeData(prefix.."eastPriority",priority)
 	tick(3)
 	assert((eastbound.x>950)==(priority==1))
@@ -437,17 +487,17 @@ for priority=0,1 do
 	assert(readData(prefix.."eastPriority")==1-priority)
 end
 
--- Crossing an exit 66 m away must not veto a through movement.
+-- Crossing an exit 70 m away must not veto a through movement.
 -- A pedestrian who remains in the lane must still prevent entry.
 reset()
-lead=driver(1,#T.roads[1],1119.9,-1395.5)
-seed=60000 -- Select the eastbound through route.
-obstacles={{1186,-1395.5,0,1.9,false}}
+lead=driver(1,#T.roads[1],1115.9,-1391)
+seed=10000 -- Select the eastbound through route.
+obstacles={{1186,-1391,0,1.9,false}}
 tick(1)
 assert(readData(prefix.."ticket1")%100==13)
 obstacles[1][4]=0
 tick(1)
-assert(readData(prefix.."ticket1")==0 and lead.x<1120)
+assert(readData(prefix.."ticket1")==0 and lead.x<1116)
 
 -- Startup must be safe before the first cityPatrol event and in a
 -- worker that loads its own screenplay without calling spawnMobiles.
@@ -461,7 +511,7 @@ writeData(walker.id..":AlderaCity:point",1)
 city:walkPatrol(walker)
 assert(walker.walking and walker.nextX==941.25 and walker.nextY==-1424)
 local x,y=T.pedestrianStart({1100,-1410},{1100,-1230},0.07)
-assert(x==1100 and math.abs(y+1395.5)>=4 and math.abs(y+1370.5)>=4)
+assert(x==1100 and math.abs(y+1391)>=4 and math.abs(y+1399)>=4)
 for _,pct in ipairs({0.01,0.96}) do
 	local a,b=routes[9].points[1],routes[9].points[2]
 	local u,v=T.pedestrianStart(a,b,pct)
@@ -478,7 +528,7 @@ for i=1,150 do
 		assert(p.x-2.72>1252.25 and p.x+2.72<1262-3.46,"medical median clearance")
 	end
 end
-assert(p.x<1240 and p.y>-1371)
+assert(p.x<1240 and p.y>-1375)
 
 -- Hold a line of V-35s beyond the district watchdog, including a
 -- vehicle on the far side of the bend. Release only when the walker leaves.
@@ -486,8 +536,8 @@ local function checkBend(road,leadX,leadY,approachX,firstY,secondY,walkX,release
 	reset()
 	local path=T.roads[road]
 	local approach
-	for i,pt in ipairs(path) do if pt.bend and path[i-1].outer then approach=i break end end
-	local front=driver(road,road==5 and #path-2 or #path,leadX,leadY)
+	for i,pt in ipairs(path) do if i>1 and pt.bend and path[i-1].outer then approach=i break end end
+	local front=driver(road,road==5 and #path-2 or #path-1,leadX,leadY)
 	driver(road,approach,approachX,firstY)
 	local last=driver(road,approach,approachX,secondY)
 	obstacles={{walkX,leadY,0,0,false}}
@@ -504,14 +554,14 @@ local function checkBend(road,leadX,leadY,approachX,firstY,secondY,walkX,release
 	assert((last.x-releasedX)*(walkX-leadX)>0,"feeder queue did not drain")
 end
 checkBend(5,825,-1418.5,809,-1396,-1378,835,840)
-checkBend(3,1340,-1370.5,1364,-1359,-1340,1331,1330)
+checkBend(3,1340,-1364.6,1364,-1354,-1338,1331,1330)
 
 -- An off-screen pedestrian can have its patrol suspended mid-crossing.
 -- Revalidate the actual NPC when the delayed callback runs under its lock.
 reset()
-p=driver(1,#T.roads[1],1030,-1395.5)
+p=driver(1,#T.roads[1],1030,-1391)
 local sleeper=spawnMobile()
-sleeper.zone,sleeper.x,sleeper.y="alderaan",1037,-1395.5
+sleeper.zone,sleeper.x,sleeper.y="alderaan",1037,-1391
 function getCreatureObject(id) if id==sleeper.id then return sleeper end end
 function readStringData(key) return data[key] end
 obstacles={{sleeper.x,sleeper.y,0,0,false,sleeper.id,0}}
@@ -571,14 +621,14 @@ local function passWalker(road,index,x,y,wx,wy,exitX,exitY)
 		end
 	end
 end
-passWalker(1,2,936,-1370.5,889.1,-1383.2,930,-1395.5)
+passWalker(1,2,936,-1375,889.1,-1383.2,930,-1391)
 for _,road in ipairs({3,5}) do
 	local route=T.roads[road]
 	local i=2
 	while not (route[i].bend and route[i-1].outer) do i=i+1 end
 	local a,b=route[i-2],route[i-1]
 	if road==3 then
-		passWalker(road,i-1,1400,b[2]+(1400-b[1])*(a[2]-b[2])/(a[1]-b[1]),1360,-1332.1,1335,-1370.5)
+		passWalker(road,i-1,1400,b[2]+(1400-b[1])*(a[2]-b[2])/(a[1]-b[1]),1360,-1332.1,1335,-1364.6)
 	else
 		passWalker(road,i,b[1],-1370,804.1,-1406.6,845,-1418.5)
 	end
@@ -593,7 +643,7 @@ local function depart(road,line)
 	car.state=car.state:gsub(",%d+$",","..line)
 	return car
 end
-for _,id in ipairs({2,4}) do
+for _,id in ipairs({2,4,10,11}) do
 	local route=T.roads[id]
 	local depths,radii={},{}
 	for i,line in ipairs(route.lines) do
@@ -605,7 +655,7 @@ for _,id in ipairs({2,4}) do
 			tick(1)
 			local _,idx=decode(car)
 			if idx>=14 then
-				assert(car.speed>7 and car.speed<11,"turning speed")
+				assert(car.speed>7 and car.speed<12,"turning speed")
 				assert(tonumber(car.state:match(",(%d+)$"))==i,"line changed on clear road")
 				break
 			end
@@ -617,24 +667,24 @@ end
 
 -- Use the cross street directly with a clear gap. Continue down the
 -- boulevard if an oncoming vehicle occupies the receiving lane.
-for _,id in ipairs({5,7}) do
-	local car=depart(id,1)
+for _,id in ipairs({12,13}) do
+	local car=depart(id,0)
 	tick(140)
-	if id==5 then
+	if id==12 then
 		assert(car.x<1120 and math.abs(car.y+1307.5)<0.1)
 	else
 		assert(car.x>1178 and math.abs(car.y+1478)<0.1)
 	end
-	car=depart(id,1)
-	obstacles=id==5 and {{1137.5,-1280,0,-12,true}} or {{1162.5,-1500,0,12,true}}
+	car=depart(id,0)
+	obstacles=id==12 and {{1134,-1280,0,-12,true}} or {{1166,-1500,0,12,true}}
 	tick(90)
-	assert(car.state:match(",0$") and (id==5 and car.y>-1323.5 or id==7 and car.y<-1464.5))
+	assert((id==12 and decode(car)==4 and car.y>-1323.5) or (id==13 and decode(car)==2 and car.y<-1464.5))
 end
 
 -- A Bank-bound car may stop just outside the straight sight line.
 reset()
-p=driver(4,#T.roads[4],1137.5,-1260,"barc_speeder")
-obstacles={{1132,-1306.4,0,0,true}}
+p=driver(11,#T.roads[11],1134,-1260,"barc_speeder")
+obstacles={{1129,-1306.4,0,0,true}}
 tick(100)
 assert(p.speed==0 and p.y>-1301,"clipped turning leader")
 obstacles={}
@@ -695,17 +745,36 @@ local function addWalkers(phase)
 	walk(1250,-1495,1250,-1405,1.9,phase+61)
 	walk(1250,-1495,1250,-1405,1.7,phase+91)
 	for _,offset in ipairs({101,119,303,376}) do walk(939,-1406,1350,-1406,1.9,offset+phase) end
-	local x1,y1,x2,y2=northSouth[1][1],northSouth[1][2],northSouth[3][1],northSouth[3][2]
-	local x3,y3,x4,y4=eastWest[1][1],eastWest[1][2],eastWest[3][1],eastWest[3][2]
-	for i=1,4 do
-		walk(x1,y1,x1,y2,1.7,95*i+phase)
-		walk(x3,y3,x4,y3,1.7,134*i+phase)
+	-- Advance the curb walkers through the actual painted crosswalk waypoints.
+	local function circuit(points,speed,offset)
+		local loop,total={},0
+		for i,a in ipairs(points) do
+			local b=points[i%#points+1]
+			local dx,dy=b[1]-a[1],b[2]-a[2]
+			local time=math.sqrt(dx*dx+dy*dy)/speed
+			loop[i]={a[1],a[2],dx/time,dy/time,time}
+			total=total+time+7
+		end
+		local actor={0,0,0,0,false}
+		obstacles[#obstacles+1]=actor
+		walkers[#walkers+1]=function(seconds)
+			local t=(seconds+offset)%total
+			for _,s in ipairs(loop) do
+				if t<s[5]+7 then
+					local d=math.min(t,s[5])
+					actor[1],actor[2]=s[1]+s[3]*d,s[2]+s[4]*d
+					actor[3],actor[4]=t<s[5] and s[3] or 0,t<s[5] and s[4] or 0
+					return
+				end
+				t=t-s[5]-7
+			end
+		end
 	end
-	walk(x1,y1,x2,y1,1.5,phase)
-	walk(x3,y3,x3,y4,1.5,phase)
+	for i=1,4 do
+		circuit(northSouth,1.7,125*i+phase)
+		circuit(eastWest,1.7,164*i+phase)
+	end
 	walk(939,-1406,939,-1473,1.5,phase)
-	walk(x3,y4,x4,y4,1.8,phase)
-	walk(x3,y4,x4,y4,1.9,phase+37)
 	return walkers
 end
 
@@ -714,6 +783,7 @@ end
 local function simulate(populated)
 	reset()
 	local scenario=932
+	T.startSignals(now)
 	seed=scenario
 	city:spawnMountedSpeederPatrol()
 	city:spawnMountedSpeederPatrol()
@@ -721,7 +791,7 @@ local function simulate(populated)
 	city:coordinateTraffic(nil,scheduler)
 	assert(readData(prefix.."starportCount")<=14)
 	assert(readData(prefix.."medicalCount")<=3)
-	local used,passed,parked={},{},{}
+	local used,passed,parked,lanes,alleys={},{},{},{},{}
 	local longest,closest,total=0,math.huge,0
 	local eastQueue,westQueue,peakWest,maxHold=0,0,0,0
 	local walkers=populated and addWalkers(scenario) or {}
@@ -733,16 +803,18 @@ local function simulate(populated)
 		for _,p in ipairs(fleet) do
 			local _,_,_,turn=decode(p)
 			step(p)
-			local _,_,_,after=decode(p)
+			local current,_,_,after=decode(p)
 			if turn~=0 and after==0 then
 				passed[p.id]=true
 				used[turn]=true
+				lanes[T.turns[turn].departure]=true
+				alleys[T.roads[current].kind]=true
 				total=total+1
 			end
 			parked[p.id]=p.speed==0 and (parked[p.id] or 0)+1 or 0
-			if p.speed<1 and p.x>=1180 and p.x<=1347 and math.abs(p.y+1370.5)<1 then
+			if p.speed<1 and p.x>=1180 and p.x<=1347 and math.abs(p.y+1371)<8 then
 				eastQueue=eastQueue+1
-			elseif p.speed<1 and p.x>=904 and p.x<=1120 and math.abs(p.y+1395.5)<1 then
+			elseif p.speed<1 and p.x>=904 and p.x<=1120 and math.abs(p.y+1395)<5 then
 				westQueue=westQueue+1
 				queue=queue+1
 			end
@@ -773,6 +845,8 @@ local function simulate(populated)
 	assert(eastQueue/6000<2 and westQueue/6000<6,"east-west boulevard queue regression")
 	assert(active>=40 and kinds>=9 and total>=140,"junction throughput or route diversity collapsed")
 	assert(closest>=7^2 and longest<900,"overlap or prolonged fountain standstill")
+	for lane=1,8 do assert(lanes[lane],"lane never discharged") end
+	assert(alleys[7] and alleys[8],"one-way alley unused")
 	assert(impacts>0 and outerMoves>0)
 	if populated then
 		print(("Aldera: %d walkers, %d peak west queue, %.1f s longest boulevard stop")

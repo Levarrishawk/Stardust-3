@@ -3,28 +3,30 @@ includeFile("cities/aldera_traffic.lua")
 local alderaPedestrianPatrolMultiplier = 2 / 3
 
 local alderaSidewalkRoutes = {
-	{population = 3, points = {{1181, -1543, 0}, {1181, -1228, 180}}},
-	{population = 3, points = {{1182, -1535, 0}, {1182, -1242, 180}}},
-	{population = 3, points = {{1183, -1522, 0}, {1183, -1260, 180}}},
-	{population = 4, points = {{1184, -1540, 0}, {1184, -1236, 180}}},
-	{population = 3, points = {{1185, -1512, 0}, {1185, -1280, 180}}},
-	{population = 4, points = {{1186, -1543, 0}, {1186, -1305, 180}}},
-	{population = 3, points = {{1187, -1500, 0}, {1187, -1340, 180}}},
-	{population = 3, points = {{1187.75, -1538, 0}, {1187.75, -1380, 180}}},
-	{population = 3, points = {{1188, -1422, 0}, {1188, -1228, 180}}},
-	{population = 3, points = {{1189, -1414, 0}, {1189, -1242, 180}}},
-	{population = 3, points = {{1190.5, -1420, 0}, {1190.5, -1260, 180}}},
-	{population = 3, points = {{1192, -1408, 0}, {1192, -1236, 180}}},
-	{population = 3, points = {{1193.5, -1418, 0}, {1193.5, -1280, 180}}},
-	{population = 2, points = {{1195, -1405, 0}, {1195, -1305, 180}}},
+	-- Cross the boulevard on the painted walks at X 1174 and 1126.
+	-- Local foot traffic stays on its own block, clear of the stop lines.
+	{population = 3, points = {{1174, -1424, 0}, {1174, -1318, 180}}},
+	{population = 3, points = {{1182, -1535, 0}, {1182, -1414, 180}}},
+	{population = 3, points = {{1183, -1352, 0}, {1183, -1260, 180}}},
+	{population = 4, points = {{1184, -1540, 0}, {1184, -1412, 180}}},
+	{population = 3, points = {{1185, -1354, 0}, {1185, -1280, 180}}},
+	{population = 4, points = {{1186, -1543, 0}, {1186, -1411, 180}}},
+	{population = 3, points = {{1187, -1500, 0}, {1187, -1413, 180}}},
+	{population = 3, points = {{1187.75, -1538, 0}, {1187.75, -1412, 180}}},
+	{population = 3, points = {{1188, -1352, 0}, {1188, -1228, 180}}},
+	{population = 3, points = {{1189, -1355, 0}, {1189, -1242, 180}}},
+	{population = 3, points = {{1190.5, -1352, 0}, {1190.5, -1260, 180}}},
+	{population = 3, points = {{1192, -1355, 0}, {1192, -1236, 180}}},
+	{population = 3, points = {{1193.5, -1354, 0}, {1193.5, -1280, 180}}},
+	{population = 2, points = {{1195, -1353, 0}, {1195, -1305, 180}}},
 
 	-- Opposite sidewalk, north of the cross street.
 	{population = 3, points = {{1126, -1410, 0}, {1126, -1230, 180}}},
-	{population = 4, points = {{1116, -1410, 0}, {1116, -1230, 180}}},
-	{population = 4, points = {{1113, -1410, 0}, {1113, -1230, 180}}},
-	{population = 4, points = {{1110, -1410, 0}, {1110, -1230, 180}}},
-	{population = 4, points = {{1107, -1410, 0}, {1107, -1230, 180}}},
-	{population = 3, points = {{1100, -1410, 0}, {1100, -1230, 180}}},
+	{population = 4, points = {{1116, -1353, 0}, {1116, -1230, 180}}},
+	{population = 4, points = {{1113, -1353, 0}, {1113, -1230, 180}}},
+	{population = 4, points = {{1110, -1353, 0}, {1110, -1230, 180}}},
+	{population = 4, points = {{1107, -1353, 0}, {1107, -1230, 180}}},
+	{population = 3, points = {{1100, -1353, 0}, {1100, -1230, 180}}},
 
 	-- Opposite sidewalk, south of the cross street.
 	{population = 3, points = {{1126, -1415, 0}, {1126, -1544, 180}}},
@@ -182,6 +184,7 @@ function AlderaCityScreenPlay:start()
 		self:spawnMobiles()
 		self:spawnTheaterSceneObjects()
 		self:spawnGrandTowerLounge()
+		AlderaTraffic.startSignals(getTimestampMilli())
 		self:spawnMountedSpeederPatrol()
 	end
 end
@@ -1031,10 +1034,17 @@ end
 -- Aldera City in terrain/alderaan.trn. Every segment stays inside its layer.
 -- Each worker loads its own copy before any walkPatrol callback runs.
 AlderaCityScreenPlay.pedestrianRoutes = {
-	-- Keep the two long walks at the curb. Their former inner edges
-	-- ran along the fountain arcs and across the ends of the U-turns.
-	{population = 7, points = {{1130, -1543, 0}, {1170, -1543, 0}, {1170, -1205, 0}, {1130, -1205, 0}}},
-	{population = 7, points = {{886, -1404, 0}, {1390, -1404, 0}, {1390, -1362, 0}, {886, -1362, 0}}},
+	-- Step out to the painted crossings around the fountain.
+	{population = 7, points = {
+		{1130, -1545, 0}, {1170, -1545, 0}, {1170, -1426, 0}, {1174, -1411, 0},
+		{1174, -1355, 0}, {1170, -1340, 0}, {1170, -1205, 0}, {1130, -1205, 0},
+		{1130, -1340, 0}, {1126, -1355, 0}, {1126, -1411, 0}, {1130, -1426, 0}
+	}},
+	{population = 7, points = {
+		{886, -1404, 0}, {1100, -1404, 0}, {1120, -1407, 0}, {1180, -1407, 0},
+		{1200, -1404, 0}, {1390, -1404, 0}, {1390, -1362, 0}, {1200, -1362, 0},
+		{1180, -1359, 0}, {1120, -1359, 0}, {1100, -1362, 0}, {886, -1362, 0}
+	}},
 	{population = 3, points = {{945, -1473, 0}, {1006, -1473, 0}, {1006, -1408, 0}, {945, -1408, 0}}},
 	{population = 3, points = {{1360, -1359, 0}, {1389, -1359, 0}, {1389, -1331, 0}, {1360, -1331, 0}}},
 	{population = 5, points = {{902, -1297, 0}, {1046, -1297, 0}, {1046, -1178, 0}, {902, -1178, 0}}},
