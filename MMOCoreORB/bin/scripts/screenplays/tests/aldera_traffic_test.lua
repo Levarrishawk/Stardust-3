@@ -18,7 +18,7 @@ local now=1800000000000
 local data, fleet, obstacles = {},{},{}
 local terrain,clearance = 27.6,1000
 local outerMoves,impacts,stops = 0,0,0
-local scheduler
+local scheduler,wake
 function getTimestampMilli() return now end
 function readData(k) return data[k] or 0 end
 function writeData(k,v) data[k]=v end
@@ -33,6 +33,16 @@ function object:getSlottedObject(key) assert(key=="rider") return self.rider end
 function object:isAiAgent() return self.npc end
 function object:isDead() return false end
 function object:isInCombat() return false end
+function object:isPet() return false end
+function object:getNumberOfPlayersInRange() return self.players or 0 end
+function object:checkCooldownRecovery(key)
+	assert(key=="alderaTrafficCrossing")
+	return now>=(self.expires or 0)
+end
+function object:addCooldown(key,duration)
+	assert(self:checkCooldownRecovery(key))
+	self.expires=now+duration
+end
 function object:setMovementState() end
 function object:stopWaiting() end
 function object:setWait() end
@@ -86,6 +96,9 @@ function createEvent(delay,screen,key,p,args)
 	assert(screen==city.screenplayName)
 	if key=="coordinateTraffic" then
 		scheduler=args
+	elseif key=="resumeTrafficWalker" then
+		assert(delay==3000 and p.npc)
+		wake={p,args}
 	else
 		assert(p and key=="moveMountedSpeederPatrol" and delay>=100)
 		p.state=args
@@ -490,8 +503,86 @@ local function checkBend(road,leadX,leadY,approachX,firstY,secondY,walkX,release
 	tick(180)
 	assert((last.x-releasedX)*(walkX-leadX)>0,"feeder queue did not drain")
 end
-checkBend(5,825,-1418.5,806,-1396,-1378,835,840)
-checkBend(3,1340,-1370.5,1363,-1359,-1340,1331,1330)
+checkBend(5,825,-1418.5,809,-1396,-1378,835,840)
+checkBend(3,1340,-1370.5,1364,-1359,-1340,1331,1330)
+
+-- An off-screen pedestrian can have its patrol suspended mid-crossing.
+-- Revalidate the actual NPC when the delayed callback runs under its lock.
+reset()
+p=driver(1,#T.roads[1],1030,-1395.5)
+local sleeper=spawnMobile()
+sleeper.zone,sleeper.x,sleeper.y="alderaan",1037,-1395.5
+function getCreatureObject(id) if id==sleeper.id then return sleeper end end
+function readStringData(key) return data[key] end
+obstacles={{sleeper.x,sleeper.y,0,0,false,sleeper.id,0}}
+tick(30)
+assert(wake and wake[1]==sleeper and p.x==1030 and p.speed==0)
+local function resume() city:resumeTrafficWalker(wake[1],wake[2]) end
+resume()
+assert(not sleeper.walking,"unrelated NPC woken")
+writeData(sleeper.id..":AlderaCity:route",9)
+sleeper.players=1
+resume()
+assert(not sleeper.walking,"attended walker woken")
+sleeper.players=0
+sleeper.x=1038
+resume()
+assert(not sleeper.walking,"moving walker woken")
+sleeper.x=1037
+resume()
+assert(sleeper.walking and sleeper.expires==now+12000)
+sleeper.walking=false
+resume()
+assert(not sleeper.walking,"double wake")
+local priorPrint=print
+report={}
+print=function(line) report[#report+1]=line end
+tick(180)
+print=priorPrint
+assert(p.x==1030 and p.speed==0 and #report==1)
+assert(report[1]:find("id="..sleeper.id.." players=0",1,true))
+writeData(sleeper.id..":AlderaCity:route",0)
+data[sleeper.id..":patrolPoints"]="alderaSidewalk1Npc1"
+resume()
+assert(sleeper.walking,"sidewalk patrol not resumed")
+obstacles={}
+tick(1)
+assert(p.x>1030)
+
+-- The three persistent pedestrian holds from the Starport, Bank and West
+-- queues. Keep each pedestrian stationary while every hull passes the bend.
+local function passWalker(road,index,x,y,wx,wy,exitX,exitY)
+	for _,models in ipairs({city.mountedSpeederTemplates,city.mountedSpeederAdditionalTemplates}) do
+		for _,model in ipairs(models) do
+			reset()
+			obstacles={{wx,wy,0,0,false}}
+			local car=driver(road,index,x,y,model)
+			local passed=false
+			for frame=1,200 do
+				now=now+100
+				step(car)
+				if (car.x-exitX)*(road==3 and -1 or 1)>0 and math.abs(car.y-exitY)<1 then
+					passed=true
+					break
+				end
+			end
+			assert(passed,
+				("stalled %s on road %d at %.1f,%.1f"):format(model,road,car.x,car.y))
+		end
+	end
+end
+passWalker(1,2,936,-1370.5,889.1,-1383.2,930,-1395.5)
+for _,road in ipairs({3,5}) do
+	local route=T.roads[road]
+	local i=2
+	while not route[i].bend do i=i+1 end
+	local a,b=route[i-2],route[i-1]
+	if road==3 then
+		passWalker(road,i-1,1400,b[2]+(1400-b[1])*(a[2]-b[2])/(a[1]-b[1]),1360,-1332.1,1335,-1370.5)
+	else
+		passWalker(road,i,b[1],-1370,804.1,-1406.6,845,-1418.5)
+	end
+end
 
 -- Exercise the populated sidewalks, including walkers crossing the far exit.
 local northSouth,eastWest=routes[1].points,routes[2].points

@@ -3177,6 +3177,17 @@ float AiAgentImplementation::getWorldZ(const Vector3& position) {
 	return zCoord;
 }
 
+// A blocked Aldera crossing can briefly keep its own pedestrian walking
+// while out of player range. The normal behavior tree and avoidance still run.
+static bool isClearingAlderaCrossing(AiAgent* agent) {
+	if (agent == nullptr || agent->checkCooldownRecovery("alderaTrafficCrossing"))
+		return false;
+
+	ManagedReference<Zone*> zone = agent->getZone();
+	return zone != nullptr && zone->getZoneName() == "alderaan" && agent->getParent() == nullptr &&
+			!agent->isInCombat() && !agent->isDead();
+}
+
 void AiAgentImplementation::runBehaviorTree() {
 	try {
 		if (getZoneUnsafe() == nullptr || !(getOptionsBitmask() & OptionBitmask::AIENABLED))
@@ -3205,7 +3216,8 @@ void AiAgentImplementation::runBehaviorTree() {
 
 		ZoneServer* zoneServer = getZoneServer();
 
-		if ((!alwaysActive && !mountedVehicleActive && numberOfPlayersInRange.get() <= 0 && getFollowObject().get() == nullptr && !isRetreating()) || zoneServer == nullptr || zoneServer->isServerLoading() || zoneServer->isServerShuttingDown()) {
+		if ((!alwaysActive && !mountedVehicleActive && numberOfPlayersInRange.get() <= 0 && getFollowObject().get() == nullptr &&
+				!isRetreating() && !isClearingAlderaCrossing(asAiAgent())) || zoneServer == nullptr || zoneServer->isServerLoading() || zoneServer->isServerShuttingDown()) {
 			cancelBehaviorEvent();
 			setFollowObject(nullptr);
 			return;
@@ -3994,7 +4006,8 @@ void AiAgentImplementation::activateAiBehavior(bool reschedule) {
 
 	ZoneServer* zoneServer = getZoneServer();
 
-	if ((!alwaysActive && !mountedVehicleActive && numberOfPlayersInRange.get() <= 0 && getFollowObject().get() == nullptr && !isRetreating()) || zoneServer == nullptr || zoneServer->isServerLoading() || zoneServer->isServerShuttingDown()) {
+	if ((!alwaysActive && !mountedVehicleActive && numberOfPlayersInRange.get() <= 0 && getFollowObject().get() == nullptr &&
+			!isRetreating() && !isClearingAlderaCrossing(asAiAgent())) || zoneServer == nullptr || zoneServer->isServerLoading() || zoneServer->isServerShuttingDown()) {
 		cancelBehaviorEvent();
 		return;
 	}

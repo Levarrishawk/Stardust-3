@@ -61,7 +61,8 @@ local function feederBend(path,x,y,offset)
 end
 
 local path = trip("West boulevard",west,west,2)
-returnLane(path,west,246)
+-- Keep the turn east of the pedestrian path near X 889.
+returnLane(path,west,242)
 add(path,1120,-1395.5)
 
 path = trip("Capitol approach",south,south,3)
@@ -71,14 +72,16 @@ add(path,1162.5,-1413)
 path = trip("Starport district",east,east,4)
 add(path,1180,-1395.5)
 add(path,1347,-1395.5)
-outer(path,{{1370,-1391},{1371,-1343},{1402,-1340},{1401,-1262},
+-- Separate the outbound and inbound lanes and stay clear of the
+-- sidewalk corner at (1360,-1332) on the way back.
+outer(path,{{1370,-1391},{1371,-1343.5},{1402,-1343.5},{1402,-1262},
 	{1375,-1106},{1216,-1106},{1216,-1029},{1022,-1026},
 	{1020,-1054},{1071,-1057},{1084,-1033},{1212,-1033},
 	{1216,-1108},{1366,-1108},{1364,-1173},{1379,-1207},
-	{1377,-1243},{1455,-1257},{1455,-1334},{1363,-1335.5}})
+	{1377,-1243},{1455,-1257},{1455,-1336.5},{1364,-1336.5}})
 -- Leave room for the turn before entering the westbound queue.
-add(path,1363,-1361.5,9)
-feederBend(path,1354,-1361.5,9)
+add(path,1364,-1361.5,9)
+feederBend(path,1355,-1361.5,9)
 add(path,1347,-1370.5,9)
 add(path,1180,-1370.5)
 
@@ -90,11 +93,12 @@ path = trip("Bank district",north,west,2)
 returnLane(path,north,157)
 add(path,1137.5,-1289)
 outer(path,{{1135,-1307},{1044,-1306},{1040,-1201},{834,-1201},
-	{828,-1325},{805,-1345}})
+	{828,-1325},{809,-1345}})
+-- Keep the approach east of the foot traffic near X 804.
 -- Use boulevard following through the bank bend. The district spacing
 -- watchdog can otherwise release a follower into a stationary queue.
-add(path,806,-1406.5)
-feederBend(path,818,-1406.5,-12)
+add(path,809,-1406.5)
+feederBend(path,821,-1406.5,-12)
 add(path,947,-1419)
 add(path,997,-1395.5,10)
 add(path,1120,-1395.5)
@@ -613,11 +617,23 @@ local function hold(d,p,vehicle,x,y,reason,blocker)
 	if d.speed>0 then publish(p,vehicle,x,y,vehicle:getPositionZ(),0) end
 	d.speed=0
 	local now=getTimestampMilli()
+	-- Recheck a potentially sleeping walker on its own task, outside the
+	-- vehicle lock. A hold never grants permission to drive through it.
+	if now>=d.report and blocker and blocker[6] and blocker[7]==0 then
+		local walker=getCreatureObject(blocker[6])
+		if walker then
+			createEvent(3000,"AlderaCityScreenPlay","resumeTrafficWalker",walker,
+				("%.3f,%.3f"):format(blocker[1],blocker[2]))
+		end
+	end
 	if d.report==0 then
 		d.report=now+20000
 	elseif now>=d.report then
 		if blocker then
 			reason=("%s at %.1f,%.1f"):format(blocker[5] and "vehicle" or "pedestrian",blocker[1],blocker[2])
+			if blocker[6] then
+				reason=reason..(" id=%d players=%d"):format(blocker[6],blocker[7])
+			end
 		end
 		print(("[Aldera traffic] stopped slot=%d road=%s turn=%d x=%.1f y=%.1f reason=%s")
 			:format(d.slot,roads[d.road].name,d.turn,x,y,reason))

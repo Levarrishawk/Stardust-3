@@ -3273,7 +3273,7 @@ int DirectorManager::surveyAlderaTraffic(lua_State* L) {
 			// Include ordinary townsperson templates, mounts and player vehicles.
 			// The existing, narrower impact eligibility remains independent.
 			float angle = actor->getDirection()->getRadians();
-			lua_createtable(L, 5, 0);
+			lua_createtable(L, 7, 0);
 			lua_pushnumber(L, pos.getX());
 			lua_rawseti(L, -2, 1);
 			lua_pushnumber(L, pos.getY());
@@ -3284,6 +3284,17 @@ int DirectorManager::surveyAlderaTraffic(lua_State* L) {
 			lua_rawseti(L, -2, 4);
 			lua_pushboolean(L, actor->isVehicleObject() || actor->isMount());
 			lua_rawseti(L, -2, 5);
+			// The screenplay can schedule a check on the blocking AI's own
+			// task. Do not lock or wake a pedestrian in the vehicle survey.
+			if (actor->isAiAgent() && !actor->isVehicleObject() && !actor->isMount()) {
+				auto agent = cast<AiAgent*>(actor);
+				if (agent != nullptr) {
+					lua_pushinteger(L, agent->getObjectID());
+					lua_rawseti(L, -2, 6);
+					lua_pushinteger(L, agent->getNumberOfPlayersInRange());
+					lua_rawseti(L, -2, 7);
+				}
+			}
 			lua_rawseti(L, -2, ++count);
 			continue;
 		}

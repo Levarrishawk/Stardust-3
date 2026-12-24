@@ -206,6 +206,30 @@ function AlderaCityScreenPlay:coordinateTraffic()
 	createEvent(200,self.screenplayName,"coordinateTraffic",nil,"")
 end
 
+-- A patrol can be suspended mid-crossing when the last player leaves.
+-- Resume only our own outdoor walkers, using their existing destination.
+function AlderaCityScreenPlay:resumeTrafficWalker(pMobile, args)
+	if not pMobile or not args then return end
+	local mobile = SceneObject(pMobile)
+	if not mobile:isAiAgent() or mobile:getZoneName() ~= self.planet or mobile:getParentID() ~= 0 then return end
+
+	local id = mobile:getObjectID()
+	if not self.pedestrianRoutes[readData(id .. ":AlderaCity:route")] then
+		local route = readStringData(id .. ":patrolPoints") or ""
+		if not route:match("^alderaSidewalk") or not self.patrolPoints[route] then return end
+	end
+	local x,y = args:match("^([%d.-]+),([%d.-]+)$")
+	x,y = tonumber(x),tonumber(y)
+	if not x or not y or (mobile:getPositionX()-x)^2 + (mobile:getPositionY()-y)^2 > 0.25 then return end
+
+	local agent = AiAgent(pMobile)
+	local creature = CreatureObject(pMobile)
+	if agent:getNumberOfPlayersInRange() > 0 or agent:isPet() or creature:isDead() or creature:isInCombat() then return end
+	if not creature:checkCooldownRecovery("alderaTrafficCrossing") then return end
+	creature:addCooldown("alderaTrafficCrossing", 12000)
+	agent:executeBehavior()
+end
+
 function AlderaCityScreenPlay:customizeMountedSpeeder(pVehicle, templateName, colorSet, vehiclesPerType)
 	local vehicle = TangibleObject(pVehicle)
 	local combination = colorSet - 1
