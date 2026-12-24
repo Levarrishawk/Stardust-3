@@ -469,6 +469,7 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	luaEngine->registerFunction("spawnSceneObject", spawnSceneObject);
 	luaEngine->registerFunction("mountNpc", mountNpc);
 	luaEngine->registerFunction("checkVehiclePatrolImpact", checkVehiclePatrolImpact);
+	luaEngine->registerFunction("surveyAlderaTraffic", surveyAlderaTraffic);
 	luaEngine->registerFunction("canMoveVehiclePatrol", canMoveVehiclePatrol);
 	luaEngine->registerFunction("spawnActiveArea", spawnActiveArea);
 	luaEngine->registerFunction("spawnRectangularActiveArea", spawnRectangularActiveArea);
@@ -3221,6 +3222,93 @@ int DirectorManager::mountNpc(lua_State* L) {
 
 	lua_pushboolean(L, true);
 	return 1;
+}
+
+// Only the Aldera boulevard screenplay calls this, from a vehicle-locked
+// ScreenPlayTask. Return a numeric snapshot, never live objects for a later tick.
+int DirectorManager::surveyAlderaTraffic(lua_State* L) {
+	if (lua_gettop(L) != 5 || !lua_islightuserdata(L, 1))
+		return 0;
+
+	SceneObject* object = static_cast<SceneObject*>(lua_touserdata(L, 1));
+	CreatureObject* vehicle = object != nullptr ? object->asCreatureObject() : nullptr;
+	if (vehicle == nullptr || !vehicle->isVehicleObject())
+		return 0;
+
+	Locker locker(vehicle);
+	ManagedReference<Zone*> zone = vehicle->getZone();
+	ManagedReference<SceneObject*> rider = vehicle->getSlottedObject("rider");
+	if (zone == nullptr || zone->getZoneName() != "alderaan" || vehicle->getParent() != nullptr ||
+			rider == nullptr || !rider->isAiAgent() || rider->getParent().get() != vehicle)
+		return 0;
+
+	const Vector3 start = vehicle->getPosition();
+	float dx = lua_tonumber(L, 2);
+	float dy = lua_tonumber(L, 3);
+	float halfWidth = lua_tonumber(L, 4);
+	float length = Math::sqrt(dx * dx + dy * dy);
+	if (!(length > 0.001f && length < 100.f && halfWidth > 0.f && halfWidth <= 3.f))
+		return 0;
+	dx /= length;
+	dy /= length;
+
+	// Check the exit and opposing approach at yield and merge points.
+	float radius = lua_toboolean(L, 5) ? 92.f : 46.f;
+	SortedVector<ManagedReference<TreeEntry*> > nearby;
+	zone->getInRangeObjects(start.getX(), start.getZ(), start.getY(), radius, &nearby, true);
+	lua_newtable(L);
+	int count = 0;
+	float clearance = 1000.f;
+	for (int i = 0; i < nearby.size(); ++i) {
+		SceneObject* other = static_cast<SceneObject*>(nearby.get(i).get());
+		if (other == nullptr || other == vehicle || other->getParent() != nullptr || other->getZone() != zone)
+			continue;
+
+		const Vector3 pos = other->getPosition();
+		if (other->isCreatureObject()) {
+			CreatureObject* actor = other->asCreatureObject();
+			if (actor == nullptr || fabs(pos.getZ() - start.getZ()) > 3.f || actor->isRidingMount())
+				continue;
+
+			// Include ordinary townsperson templates, mounts and player vehicles.
+			// The existing, narrower impact eligibility remains independent.
+			float angle = actor->getDirection()->getRadians();
+			lua_createtable(L, 5, 0);
+			lua_pushnumber(L, pos.getX());
+			lua_rawseti(L, -2, 1);
+			lua_pushnumber(L, pos.getY());
+			lua_rawseti(L, -2, 2);
+			lua_pushnumber(L, sin(angle) * actor->getCurrentSpeed());
+			lua_rawseti(L, -2, 3);
+			lua_pushnumber(L, cos(angle) * actor->getCurrentSpeed());
+			lua_rawseti(L, -2, 4);
+			lua_pushboolean(L, actor->isVehicleObject() || actor->isMount());
+			lua_rawseti(L, -2, 5);
+			lua_rawseti(L, -2, ++count);
+			continue;
+		}
+
+		// Use short parallel probes at hover height. A long ray would cut across bends.
+		if (start.squaredDistanceTo(pos) > 32.f * 32.f)
+			continue;
+		const AppearanceTemplate* appearance = CollisionManager::getCollisionAppearance(other, 255);
+		if (appearance == nullptr)
+			continue;
+		const int steps = int(halfWidth * 2.f) + 1;
+		for (int j = -steps; j <= steps; ++j) {
+			float offset = halfWidth * j / steps;
+			// Model-space conversion takes X, height, Y in the raw Vector3 constructor.
+			Vector3 from(start.getX() + dy * offset, start.getZ() + 1.25f, start.getY() - dx * offset);
+			Vector3 to(from.getX() + 11.f * dx, from.getY(), from.getZ() + 11.f * dy);
+			Ray ray = CollisionManager::convertToModelSpace(from, to, other);
+			float hit;
+			Triangle* triangle = nullptr;
+			if (appearance->intersects(ray, 11.f, hit, triangle, true))
+				clearance = Math::min(clearance, hit);
+		}
+	}
+	lua_pushnumber(L, clearance);
+	return 2;
 }
 
 int DirectorManager::canMoveVehiclePatrol(lua_State* L) {

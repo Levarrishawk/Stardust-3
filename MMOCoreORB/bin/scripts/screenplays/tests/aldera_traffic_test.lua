@@ -1,0 +1,343 @@
+-- Run with Lua 5.3 from the Stardust-3 root. Use the actual screenplay
+-- callbacks; mock only the Core3 object, event, terrain and survey boundary.
+local root="MMOCoreORB/bin/scripts/screenplays/"
+function includeFile(file) dofile(root..file) end
+ScreenPlay={}
+function ScreenPlay:new(t) return setmetatable(t,{__index=self}) end
+function registerScreenPlay() end
+-- Keep the test fleet identical across C libraries and Lua versions.
+local seed=501
+function getRandomNumber(a,b)
+	seed=seed*16807%2147483647
+	return a+math.floor(seed/2147483647*(b-a+1))
+end
+includeFile("cities/city.lua")
+includeFile("cities/alderaan_aldera_city.lua")
+local city,T = AlderaCityScreenPlay,AlderaTraffic
+local now=1800000000000
+local data, fleet, obstacles = {},{},{}
+local terrain,clearance = 27.6,1000
+local outerMoves,impacts,stops = 0,0,0
+local scheduler
+function getTimestampMilli() return now end
+function readData(k) return data[k] or 0 end
+function writeData(k,v) data[k]=v end
+function isZoneEnabled(zone) return zone=="alderaan" end
+function getTerrainHeight() return terrain end
+function SceneObject(p) return p end
+CreatureObject,TangibleObject=SceneObject,SceneObject
+local object={}
+object.__index=object
+function object:getObjectID() return self.id end
+function object:getZoneName() return self.zone end
+function object:getParentID() return self.parent or 0 end
+function object:getSlottedObject(key) assert(key=="rider") return self.rider end
+function object:isAiAgent() return self.npc end
+function object:getPositionX() return self.x end
+function object:getPositionY() return self.y end
+function object:getPositionZ() return self.z end
+function object:setDirectionalHeading(a) self.angle=a end
+function object:teleport(x,z,y,cell)
+	assert(cell==0 and x==x and y==y)
+	local dist=math.sqrt((x-self.x)^2+(y-self.y)^2)
+	assert(dist<=1.801,"movement exceeded speed limit")
+	self.travel=self.travel+dist
+	self.x,self.z,self.y=x,z,y
+end
+function object:getPaletteColorCount() return 256 end
+function object:setCustomizationVariable() end
+function object:setPvpStatusBitmask() end
+function object:setCustomObjectName() end
+function object:setOptionBit() end
+function object:clearOptionBit() end
+function spawnSceneObject(zone,model,x,z,y,cell,heading)
+	local p=setmetatable({zone=zone,id=#fleet+1,x=x,y=y,z=z,angle=heading,speed=0,travel=0,model=model},object)
+	fleet[#fleet+1]=p
+	return p
+end
+function spawnMobile() return setmetatable({npc=true},object) end
+function mountNpc(n,p) p.rider=n return true end
+function createEvent(delay,screen,key,p,args)
+	assert(screen==city.screenplayName)
+	if key=="coordinateTraffic" then
+		scheduler=args
+	else
+		assert(p and key=="moveMountedSpeederPatrol" and delay>=100)
+		p.state=args
+	end
+end
+function canMoveVehiclePatrol(p,x,z,y,v)
+	outerMoves=outerMoves+1
+	-- Mirror the district patrol's spacing, crossing priority and stall timer.
+	-- Do not simulate native pathfinding around off-lane obstacles.
+	if not p.lx or (p.lx-p.x)^2+(p.ly-p.y)^2>0.01 then
+		p.lx,p.ly,p.watch=p.x,p.y,now+8000
+	elseif now>=p.watch then
+		p.bypass,p.watch=now+2000,now+8000
+	end
+	if p.bypass and now<p.bypass then return true end
+	local dx,dy=x-p.x,y-p.y
+	local dist=math.sqrt(dx*dx+dy*dy)
+	if dist<0.01 then return true end
+	for _,o in ipairs(fleet) do
+		local u,w=o.x-p.x,o.y-p.y
+		if p~=o and (u-dx)^2+(w-dy)^2<=u*u+w*w+0.01 then
+			local t=math.min(1,math.max(0,(u*dx+w*dy)/(dist*dist)))
+			if (u-dx*t)^2+(w-dy*t)^2<35^2 and
+					(dx*math.sin(o.angle)+dy*math.cos(o.angle)>=0.5*dist or p.id>o.id) then
+				return false
+			end
+		end
+	end
+	return true
+end
+function checkVehiclePatrolImpact(p,x,z,y,speed)
+	if speed==0 then
+		assert(x==p.x and y==p.y)
+		stops=stops+1
+	else
+		impacts=impacts+1
+	end
+	p.speed=speed
+end
+function surveyAlderaTraffic(p,dx,dy,width,entry)
+	assert(math.abs(dx*dx+dy*dy-1)<0.00001 and width>0 and width<=3)
+	local nearby={}
+	for _,o in ipairs(obstacles) do nearby[#nearby+1]=o end
+	local limit=entry and 92^2 or 46^2
+	for _,other in ipairs(fleet) do
+		if p~=other and (p.x-other.x)^2+(p.y-other.y)^2<limit then
+			nearby[#nearby+1]={other.x,other.y,math.sin(other.angle)*other.speed,math.cos(other.angle)*other.speed,true}
+		end
+	end
+	return nearby,clearance
+end
+
+local function step(p)
+	local args=p.state
+	p.state=nil
+	city:moveMountedSpeederPatrol(p,args)
+	assert(p.state,"driver dropped")
+end
+local function driver(road,idx,x,y,name)
+	local s={x,y,heading=0,road=road,index=idx}
+	local p=spawnSceneObject("alderaan",name,x,terrain,y,0,0)
+	p.rider=spawnMobile()
+	T.assign(p.id,p)
+	p.state=T.driver(p.id,name or "landspeeder_v35",s)
+	return p
+end
+local function tick(n)
+	for i=1,n do
+		now=now+100
+		if i%2==1 then T.coordinate(#fleet,now) end
+		for _,p in ipairs(fleet) do step(p) end
+	end
+end
+local function reset()
+	data,fleet,obstacles={},{},{}
+	clearance,terrain=1000,27.6
+end
+local function decode(p)
+	local r,i,n,t=p.state:match("^%d+,[%w_]+,%d+,(%d+),(%d+),(%d+),(%d+),")
+	return tonumber(r),tonumber(i),tonumber(n),tonumber(t)
+end
+
+local function same(a,b)
+	return math.abs(a[1]-b[1])<0.0001 and math.abs(a[2]-b[2])<0.0001
+end
+
+local choices=0
+for id,turn in pairs(T.turns) do
+	choices=choices+1
+	assert(turn.departure~=turn.arrival and turn.conflict[id]==#turn)
+	for _,trip in ipairs(T.roads) do
+		if trip.arrival==turn.departure then assert(same(trip[#trip],turn[1])) end
+		if trip.departure==turn.arrival then assert(same(trip[1],turn[#turn])) end
+	end
+	for i,p in ipairs(turn) do
+		local x,y=p[1]-1150,p[2]+1383
+		assert(x*x+y*y>16^2,"fountain clearance")
+		assert(math.abs(x)<20 or math.abs(y)<22,"outside boulevard")
+		if i>1 then
+			local a=turn[i-1]
+			assert((a[1]-p[1])^2+(a[2]-p[2])^2<=1.8^2,"turn sampling")
+		end
+	end
+end
+assert(choices==12)
+
+-- Stop before an ordinary pedestrian. No eight-second bypass, lateral jump,
+-- repeated zero-speed broadcast, or impact callback on stationary retries.
+reset()
+local p=driver(1,#T.roads[1],1030,-1395.5)
+tick(35)
+assert(p.speed>5 and p.speed<14)
+local origin=p.x
+obstacles={{origin+30,p.y,0,0,false}}
+tick(250)
+assert(p.x>origin and p.x<origin+24 and p.y==-1395.5 and p.speed==0)
+assert(stops==1 and outerMoves==0)
+local stopped=p.x
+tick(120)
+assert(p.x==stopped and stops==1)
+obstacles={}
+tick(1)
+assert(p.x>stopped and p.speed>0 and p.speed<0.4)
+
+-- A walker entering the lane should trigger braking before reaching it.
+reset()
+p=driver(1,#T.roads[1],1005,-1395.5)
+tick(60)
+local approach=p.speed
+assert(approach>=9)
+obstacles={{p.x+20,p.y+5,0,-4,false}}
+tick(1)
+assert(p.speed<approach)
+obstacles[1][4]=4
+local braking=p.speed
+tick(1)
+assert(p.speed>braking)
+
+-- A parked vehicle and a blocked piece of scenery must also hold the driver.
+reset()
+p=driver(1,#T.roads[1],1020,-1395.5)
+obstacles={{1040,-1395.5,0,0,true}}
+tick(180)
+assert(p.speed==0 and p.x<1028)
+obstacles={}
+clearance=4
+stopped=p.x
+tick(100)
+assert(p.x==stopped)
+clearance=1000
+terrain=31
+tick(2)
+assert(p.x==stopped)
+terrain=27.6
+tick(4)
+assert(p.x>stopped)
+local state=p.state
+p.zone="naboo"
+assert(T.move(p,state,100)==nil)
+p.zone="alderaan"
+p.rider=nil
+assert(T.move(p,state,100)==nil and T.move(nil,state,100)==nil)
+
+-- Simultaneous opposite through movements can run together. A conflicting
+-- left turn waits and acquires the space after abandoned tickets expire.
+reset()
+local prefix="Aldera:traffic:"
+local function submit(slot,id,expiry)
+	local key=(now+slot)*100+id
+	writeData(prefix.."ticket"..slot,key)
+	writeData(prefix.."expires"..slot,now+expiry)
+	writeData(prefix.."progress"..slot,1)
+	return key
+end
+local a,b,c=submit(1,13,2000),submit(2,31,2000),submit(3,43,3000)
+T.coordinate(3,now)
+assert(readData(prefix.."grant1")==a and readData(prefix.."grant2")==b)
+assert(readData(prefix.."grant3")==0)
+T.coordinate(3,now+2100)
+assert(readData(prefix.."grant3")==c)
+
+-- A follower cannot reserve the junction through the car at the stop line.
+reset()
+local lead=driver(1,#T.roads[1],1119.9,-1395.5)
+local follower=driver(1,#T.roads[1],1110,-1395.5,"speederbike_swoop")
+tick(1)
+assert(readData(prefix.."ticket1")~=0 and readData(prefix.."ticket2")==0)
+local _,_,planned=decode(lead)
+local endPoint=T.roads[planned][1]
+obstacles={{endPoint[1],endPoint[2],0,0,true}}
+tick(52)
+local _,_,rerouted=decode(lead)
+assert(T.roads[planned].departure~=T.roads[rerouted].departure)
+assert(lead.x<1120 and follower.x<lead.x-7)
+obstacles={}
+tick(200)
+assert(lead.travel>30 and follower.travel>10)
+
+-- The medical feeder waits south of both lanes for oncoming traffic.
+reset()
+local leg=T.roads[6]
+local target
+for i,v in ipairs(leg) do if v[2]==-1407 then target=i end end
+p=driver(6,target,1255,-1425)
+obstacles={{1250,-1395.5,0,0,true}}
+tick(180)
+assert(p.speed==0 and p.y<=-1412)
+obstacles={}
+tick(120)
+assert(p.y>-1383)
+
+-- Give the boulevard the next gap after a feeder crosses. Once a
+-- vehicle passes its yield line, the opposing queue must keep waiting.
+for priority=0,1 do
+	reset()
+	local westbound=driver(3,#T.roads[3],1278,-1370.5)
+	local medical=driver(6,target,1255,-1412)
+	writeData(prefix.."westPriority",priority)
+	tick(3)
+	assert((westbound.x<1278)==(priority==1))
+	assert((medical.y>-1412)==(priority==0))
+	assert(readData(prefix.."westPriority")==1-priority)
+
+	reset()
+	local eastbound=driver(1,#T.roads[1],950,-1395.5)
+	local bank=driver(5,#T.roads[5]-1,970,-1408.19)
+	writeData(prefix.."eastPriority",priority)
+	tick(3)
+	assert((eastbound.x>950)==(priority==1))
+	assert((bank.x>970)==(priority==0))
+	assert(readData(prefix.."eastPriority")==1-priority)
+end
+
+-- Ten simulated minutes with all mounted drivers, independent events,
+-- local vehicle observations and the district spacing and stall model above.
+reset()
+seed=932
+city:spawnMountedSpeederPatrol()
+city:spawnMountedSpeederPatrol()
+assert(#fleet==43,"missing or duplicate vehicles")
+city:coordinateTraffic(nil,scheduler)
+assert(readData(prefix.."starportCount")<=14)
+local used,passed,parked={},{},{}
+local longest,closest,total=0,math.huge,0
+for frame=1,6000 do
+	now=now+100
+	if frame%2==1 then city:coordinateTraffic(nil,scheduler) end
+	for _,p in ipairs(fleet) do
+		local _,_,_,turn=decode(p)
+		step(p)
+		local _,_,_,after=decode(p)
+		if turn~=0 and after==0 then
+			passed[p.id]=true
+			used[turn]=true
+			total=total+1
+		end
+		parked[p.id]=p.speed==0 and (parked[p.id] or 0)+1 or 0
+		if math.abs(p.x-1150)<40 and math.abs(p.y+1383)<40 then
+			longest=math.max(longest,parked[p.id])
+		end
+	end
+	for i,p in ipairs(fleet) do
+		if (p.x>884 and p.x<1347 and math.abs(p.y+1383)<22) or
+				(math.abs(p.x-1150)<20 and p.y>-1544 and p.y<-1201) then
+			for j,q in ipairs(fleet) do
+				if i~=j then
+					closest=math.min(closest,(p.x-q.x)^2+(p.y-q.y)^2)
+				end
+			end
+		end
+	end
+end
+local active,kinds=0,0
+for _ in pairs(passed) do active=active+1 end
+for _ in pairs(used) do kinds=kinds+1 end
+print(("Aldera: %d drivers crossed, %d trips, %d turns used, %.2f m minimum separation, %.1f s maximum fountain stop")
+	:format(active,total,kinds,math.sqrt(closest),longest/10))
+assert(active>=40 and kinds>=9 and total>=95,"junction throughput or route diversity collapsed")
+assert(closest>=7^2 and longest<900,"overlap or prolonged fountain standstill")
+assert(impacts>0 and outerMoves>0)

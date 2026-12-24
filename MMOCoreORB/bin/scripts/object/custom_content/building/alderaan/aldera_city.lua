@@ -1,3 +1,14 @@
+local scheduledCraft = {
+    shuttleport = {
+        stock = "object/creature/npc/theme_park/player_shuttle.iff",
+        replacement = "object/creature/npc/theme_park/coruscant_port_shuttle.iff"
+    },
+    starport = {
+        stock = "object/mobile/player_transport.iff",
+        replacement = "object/mobile/crsc_star_commuter_2000.iff"
+    }
+}
+
 -- Aldera City keeps one building definition per original type.
 -- Materialize the overrides because Core3 reads raw Lua fields.
 local function register(name, source, prototype)
@@ -12,6 +23,24 @@ local function register(name, source, prototype)
         if key ~= "__index" and key ~= "clientTemplateFileName" then
             overrides[key] = value
         end
+    end
+    -- Keep the original pads, terminals and collectors. Other cities share the source tables.
+    local flights = scheduledCraft[name]
+    if flights then
+        local children = {}
+        for i, child in ipairs(source.childObjects) do
+            if child.templateFile == flights.stock then
+                local craft = {}
+                for key, value in pairs(child) do
+                    craft[key] = value
+                end
+                craft.templateFile = flights.replacement
+                children[i] = craft
+            else
+                children[i] = child
+            end
+        end
+        overrides.childObjects = children
     end
     if name == "grand_tower" then overrides.publicStructure = 1 end
     ObjectTemplates:addTemplate(shared:new(overrides), path .. "aldera_" .. name .. ".iff")
@@ -64,3 +93,17 @@ register("skyscraper_05_white", object_building_corellia_skyscraper_corellia_sty
 register("garden_corellia_med_02", object_building_player_city_garden_corellia_med_02, SharedInstallationObjectTemplate)
 register("garden_endor_med_01", object_building_player_city_garden_endor_med_01, SharedInstallationObjectTemplate)
 register("garden_naboo_sml_05", object_building_player_city_garden_naboo_sml_05, SharedInstallationObjectTemplate)
+
+-- The parked ship at Aldera is a static snapshot object.
+local corvette = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/space/ship/shared_aldera_tantive_iii.iff"
+}
+ObjectTemplates:addClientTemplate(corvette, corvette.clientTemplateFileName)
+ObjectTemplates:addTemplate(corvette:new {}, "object/static/space/ship/aldera_tantive_iii.iff")
+
+-- The basin is shared with the filtered snapshot. The apron and inset lamps are client-only.
+local firstSnow = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/structure/alderaan/shared_aldera_first_snow_fountain.iff"
+}
+ObjectTemplates:addClientTemplate(firstSnow, firstSnow.clientTemplateFileName)
+ObjectTemplates:addTemplate(firstSnow:new {}, "object/static/structure/alderaan/aldera_first_snow_fountain.iff")

@@ -1,3 +1,5 @@
+includeFile("cities/aldera_traffic.lua")
+
 local alderaPedestrianPatrolMultiplier = 2 / 3
 
 local alderaSidewalkRoutes = {
@@ -152,7 +154,6 @@ AlderaCityScreenPlay = CityScreenPlay:new {
 	screenplayName = "AlderaCityScreenPlay",
 	planet = "alderaan",
 	pedestrianPatrolPopulation = 0.8 * alderaPedestrianPatrolMultiplier,
-	mountedSpeederSpeed = 17,
 	mountedSpeederUpdateInterval = 100,
 	mountedSpeederCount = 43,
 	mountedSpeederBaseCount = 32,
@@ -163,20 +164,6 @@ AlderaCityScreenPlay = CityScreenPlay:new {
 	},
 	mountedSpeederAdditionalTemplates = {
 		"landspeeder_x34", "barc_speeder"
-	},
-	mountedSpeederRoute = {
-		{1138, -1211}, {1135, -1307}, {1044, -1306}, {1040, -1201},
-		{834, -1201}, {828, -1325}, {805, -1345}, {807, -1417},
-		{947, -1419}, {997, -1395}, {1367, -1396}, {1385, -1417},
-		{1424, -1418}, {1426, -1481}, {1353, -1483}, {1352, -1504},
-		{1255, -1508}, {1254, -1371}, {894, -1369}, {896, -1394},
-		{1143, -1398}, {1144, -1535}, {1165, -1534}, {1166, -1396},
-		{1370, -1391}, {1371, -1343}, {1402, -1340}, {1401, -1262},
-		{1375, -1106}, {1216, -1106}, {1216, -1029}, {1022, -1026},
-		{1020, -1054}, {1071, -1057}, {1084, -1033}, {1212, -1033},
-		{1216, -1108}, {1366, -1108}, {1364, -1173}, {1379, -1207},
-		{1377, -1243}, {1455, -1257}, {1455, -1334}, {1361, -1340},
-		{1360, -1365}, {1165, -1365}, {1164, -1212}
 	},
 	patrolNpcs = {
 		"commoner_patrol", "commoner_patrol", "commoner_patrol",
@@ -203,10 +190,23 @@ function AlderaCityScreenPlay:start()
 end
 
 function AlderaCityScreenPlay:spawnMountedSpeederPatrol()
-	local distances = self:getVehiclePatrolSpawnDistances(self.mountedSpeederRoute, self.mountedSpeederCount)
-	for trafficIndex, distance in ipairs(distances) do
-		self:spawnMountedSpeeder(trafficIndex, distance)
+	-- A second start would orphan the previous fleet and its event chains.
+	if readData("Aldera:traffic:started")~=0 then return end
+	writeData("Aldera:traffic:started",1)
+	local layout = AlderaTraffic.spawnLayout(self.mountedSpeederCount)
+	if #layout~=self.mountedSpeederCount then
+		print("Aldera traffic could place "..#layout.." vehicles at 35 m spacing")
 	end
+	for trafficIndex,spawn in ipairs(layout) do
+		self:spawnMountedSpeeder(trafficIndex,spawn)
+	end
+	createEvent(100,self.screenplayName,"coordinateTraffic",nil,"")
+end
+
+function AlderaCityScreenPlay:coordinateTraffic()
+	if not isZoneEnabled(self.planet) then return end
+	AlderaTraffic.coordinate(self.mountedSpeederCount,getTimestampMilli())
+	createEvent(200,self.screenplayName,"coordinateTraffic",nil,"")
 end
 
 function AlderaCityScreenPlay:customizeMountedSpeeder(pVehicle, templateName, colorSet, vehiclesPerType)
@@ -233,27 +233,8 @@ function AlderaCityScreenPlay:customizeMountedSpeeder(pVehicle, templateName, co
 	end
 end
 
-function AlderaCityScreenPlay:spawnMountedSpeeder(trafficIndex, distance)
-	local spawn = self.mountedSpeederRoute[1]
-	local pointIndex = 2
-
-	for i = 1, #self.mountedSpeederRoute do
-		local point = self.mountedSpeederRoute[i]
-		local nextIndex = i % #self.mountedSpeederRoute + 1
-		local nextPoint = self.mountedSpeederRoute[nextIndex]
-		local dx = nextPoint[1] - point[1]
-		local dy = nextPoint[2] - point[2]
-		local segmentLength = math.sqrt(dx * dx + dy * dy)
-		if (distance < segmentLength) then
-			spawn = {point[1] + dx * distance / segmentLength, point[2] + dy * distance / segmentLength}
-			pointIndex = nextIndex
-			break
-		end
-		distance = distance - segmentLength
-	end
-
-	local target = self.mountedSpeederRoute[pointIndex]
-	local heading = math.atan(target[1] - spawn[1], target[2] - spawn[2])
+function AlderaCityScreenPlay:spawnMountedSpeeder(trafficIndex, spawn)
+	local heading = spawn.heading
 	local templateName = self.mountedSpeederTemplates[(trafficIndex - 1) % #self.mountedSpeederTemplates + 1]
 	local colorSet = math.floor((trafficIndex - 1) / #self.mountedSpeederTemplates) + 1
 	local vehiclesPerType = math.ceil(self.mountedSpeederBaseCount / #self.mountedSpeederTemplates)
@@ -291,64 +272,16 @@ function AlderaCityScreenPlay:spawnMountedSpeeder(trafficIndex, distance)
 		return
 	end
 
-	writeData(SceneObject(pVehicle):getObjectID() .. ":alderaSpeederRoutePoint", pointIndex)
-	createEvent(self.mountedSpeederUpdateInterval + (trafficIndex - 1) * 2, self.screenplayName, "moveMountedSpeederPatrol", pVehicle, "")
+	AlderaTraffic.assign(trafficIndex,SceneObject(pVehicle))
+	local state = AlderaTraffic.driver(trafficIndex,templateName,spawn)
+	createEvent(self.mountedSpeederUpdateInterval + (trafficIndex - 1) * 2, self.screenplayName, "moveMountedSpeederPatrol", pVehicle, state)
 end
 
-function AlderaCityScreenPlay:moveMountedSpeederPatrol(pVehicle)
-	if (pVehicle == nil or SceneObject(pVehicle):getZoneName() ~= self.planet) then
-		return
+function AlderaCityScreenPlay:moveMountedSpeederPatrol(pVehicle,args)
+	local nextState = AlderaTraffic.move(pVehicle,args,self.mountedSpeederUpdateInterval)
+	if nextState then
+		createEvent(self.mountedSpeederUpdateInterval,self.screenplayName,"moveMountedSpeederPatrol",pVehicle,nextState)
 	end
-
-	local vehicle = SceneObject(pVehicle)
-	local routeKey = vehicle:getObjectID() .. ":alderaSpeederRoutePoint"
-	local pointIndex = readData(routeKey)
-	local currentX = vehicle:getPositionX()
-	local currentY = vehicle:getPositionY()
-	local remaining = self.mountedSpeederSpeed * self.mountedSpeederUpdateInterval / 1000
-	local heading
-
-	while (remaining > 0) do
-		local target = self.mountedSpeederRoute[pointIndex]
-		local dx = target[1] - currentX
-		local dy = target[2] - currentY
-		local distance = math.sqrt(dx * dx + dy * dy)
-
-		if (distance > 0) then
-			heading = math.atan(dx, dy)
-		end
-
-		if (distance <= remaining) then
-			currentX = target[1]
-			currentY = target[2]
-			remaining = remaining - distance
-			pointIndex = pointIndex % #self.mountedSpeederRoute + 1
-		else
-			currentX = currentX + dx / distance * remaining
-			currentY = currentY + dy / distance * remaining
-			remaining = 0
-		end
-	end
-
-	local nextZ = getTerrainHeight(pVehicle, currentX, currentY)
-	local canMove, detourX, detourZ, detourY = canMoveVehiclePatrol(pVehicle, currentX, nextZ, currentY, self.mountedSpeederSpeed, self.mountedSpeederUpdateInterval)
-	if not canMove then
-		if (detourX ~= nil) then
-			vehicle:setDirectionalHeading(math.atan(detourX - vehicle:getPositionX(), detourY - vehicle:getPositionY()))
-			checkVehiclePatrolImpact(pVehicle, detourX, detourZ, detourY, self.mountedSpeederSpeed)
-			vehicle:teleport(detourX, detourZ, detourY, 0)
-		end
-		createEvent(self.mountedSpeederUpdateInterval, self.screenplayName, "moveMountedSpeederPatrol", pVehicle, "")
-		return
-	end
-
-	writeData(routeKey, pointIndex)
-	if (heading ~= nil) then
-		vehicle:setDirectionalHeading(heading)
-	end
-	checkVehiclePatrolImpact(pVehicle, currentX, nextZ, currentY, self.mountedSpeederSpeed)
-	vehicle:teleport(currentX, nextZ, currentY, 0)
-	createEvent(self.mountedSpeederUpdateInterval, self.screenplayName, "moveMountedSpeederPatrol", pVehicle, "")
 end
 
 function AlderaCityScreenPlay:spawnPatrols(routes)

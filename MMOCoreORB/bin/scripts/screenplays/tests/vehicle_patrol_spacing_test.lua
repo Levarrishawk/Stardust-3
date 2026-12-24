@@ -7,6 +7,11 @@ end
 getRandomNumber = function(a, b) return math.random(a, b) end
 dofile(root .. "cities/city.lua")
 
+function includeFile(path)
+	assert(path=="cities/aldera_traffic.lua")
+	dofile(root..path)
+end
+
 local scenarios = {
 	{"cities/alderaan_aldera_city.lua", "AlderaCityScreenPlay"},
 	{"cities/corellia_coronet.lua", "CorelliaCoronetScreenPlay"},
@@ -54,6 +59,7 @@ end
 mountNpc = function() return true end
 getTerrainHeight = function() return 0 end
 writeData = function(key, value) data[key] = value end
+readData = function(key) return data[key] or 0 end
 createEvent = function() end
 
 local function pointOnRoute(route, vehicle)
@@ -102,7 +108,18 @@ for _, scenario in ipairs(scenarios) do
 		for i, vehicle in ipairs(vehicles) do
 			local route = sp.mountedSwoopRoute or sp.mountedSpeederRoute
 			if (sp.mountedSpeederSecondRoute and data[vehicle.id .. ":theedSpeederRouteIndex"] == 2) then route = sp.mountedSpeederSecondRoute end
-			assert(pointOnRoute(route, vehicle), scenario[2] .. ": spawn left its designated route")
+			if sp == AlderaCityScreenPlay then
+				local onTrip = false
+				for _,trip in ipairs(AlderaTraffic.roads) do
+					for k=2,#trip do
+						if pointOnRoute({trip[k-1],trip[k]},vehicle) then onTrip=true break end
+					end
+					if onTrip then break end
+				end
+				assert(onTrip, "Aldera spawn left its trip")
+			else
+				assert(pointOnRoute(route, vehicle), scenario[2] .. ": spawn left its designated route")
+			end
 			for j = i + 1, #vehicles do
 				local other = vehicles[j]
 				assert((vehicle.x - other.x) ^ 2 + (vehicle.y - other.y) ^ 2 >= 35 * 35 - 0.000001,
