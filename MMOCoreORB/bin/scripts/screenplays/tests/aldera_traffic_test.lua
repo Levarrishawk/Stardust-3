@@ -486,7 +486,7 @@ local function checkBend(road,leadX,leadY,approachX,firstY,secondY,walkX,release
 	reset()
 	local path=T.roads[road]
 	local approach
-	for i,pt in ipairs(path) do if pt.bend then approach=i break end end
+	for i,pt in ipairs(path) do if pt.bend and path[i-1].outer then approach=i break end end
 	local front=driver(road,road==5 and #path-2 or #path,leadX,leadY)
 	driver(road,approach,approachX,firstY)
 	local last=driver(road,approach,approachX,secondY)
@@ -575,13 +575,92 @@ passWalker(1,2,936,-1370.5,889.1,-1383.2,930,-1395.5)
 for _,road in ipairs({3,5}) do
 	local route=T.roads[road]
 	local i=2
-	while not route[i].bend do i=i+1 end
+	while not (route[i].bend and route[i-1].outer) do i=i+1 end
 	local a,b=route[i-2],route[i-1]
 	if road==3 then
 		passWalker(road,i-1,1400,b[2]+(1400-b[1])*(a[2]-b[2])/(a[1]-b[1]),1360,-1332.1,1335,-1370.5)
 	else
 		passWalker(road,i,b[1],-1370,804.1,-1406.6,845,-1418.5)
 	end
+end
+
+-- Exercise the same event state the server hands across worker VMs.
+-- Force a particular choice once, then let the driver keep or extend it.
+local function depart(road,line)
+	reset()
+	local a=T.roads[road][1]
+	local car=driver(road,2,a[1],a[2])
+	car.state=car.state:gsub(",%d+$",","..line)
+	return car
+end
+for _,id in ipairs({2,4}) do
+	local route=T.roads[id]
+	local depths,radii={},{}
+	for i,line in ipairs(route.lines) do
+		assert(same(route[1],line[1]) and same(route[#route],line[#line]))
+		depths[line[2][2]]=true
+		radii[line[3].radius]=true
+		local car=depart(id,i)
+		for frame=1,300 do
+			tick(1)
+			local _,idx=decode(car)
+			if idx>=14 then
+				assert(car.speed>7 and car.speed<11,"turning speed")
+				assert(tonumber(car.state:match(",(%d+)$"))==i,"line changed on clear road")
+				break
+			end
+			assert(frame<300,"turn not reached")
+		end
+	end
+	assert(next(depths,next(depths)) and next(radii,next(radii)),"identical U-turns")
+end
+
+-- Use the cross street directly with a clear gap. Continue down the
+-- boulevard if an oncoming vehicle occupies the receiving lane.
+for _,id in ipairs({5,7}) do
+	local car=depart(id,1)
+	tick(140)
+	if id==5 then
+		assert(car.x<1120 and math.abs(car.y+1307.5)<0.1)
+	else
+		assert(car.x>1178 and math.abs(car.y+1478)<0.1)
+	end
+	car=depart(id,1)
+	obstacles=id==5 and {{1137.5,-1280,0,-12,true}} or {{1162.5,-1500,0,12,true}}
+	tick(90)
+	assert(car.state:match(",0$") and (id==5 and car.y>-1323.5 or id==7 and car.y<-1464.5))
+end
+
+-- A Bank-bound car may stop just outside the straight sight line.
+reset()
+p=driver(4,#T.roads[4],1137.5,-1260,"barc_speeder")
+obstacles={{1132,-1306.4,0,0,true}}
+tick(100)
+assert(p.speed==0 and p.y>-1301,"clipped turning leader")
+obstacles={}
+tick(30)
+assert(p.speed>0)
+
+-- Both alleys must carry a long V-35 through the connections and back
+-- to the fountain without handing off to the district stall bypass.
+for _,id in ipairs({7,8}) do
+	local car=depart(id,0)
+	local mouth,exit=false,false
+	local before=outerMoves
+	for frame=1,1800 do
+		tick(1)
+		if id==7 then
+			if math.abs(car.x-1210)<1 and math.abs(car.y+1478)<0.1 then mouth=true end
+			if mouth and car.y>-1440 and math.abs(car.x-1255)<1 then exit=true end
+		else
+			if math.abs(car.x-1120)<1 and math.abs(car.y+1532)<0.1 then mouth=true end
+			if mouth and car.x<1100 and math.abs(car.y+1658.5)<1 then exit=true end
+		end
+		local _,_,_,turn=decode(car)
+		if turn~=0 then break end
+		assert(frame<1800,"alley failed to rejoin traffic")
+	end
+	assert(mouth and exit and outerMoves==before,"alley route skipped a connection")
 end
 
 -- Exercise the populated sidewalks, including walkers crossing the far exit.
