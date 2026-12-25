@@ -153,6 +153,10 @@ return function(circuit, handler)
 		elseif index < #cfg.waypoints then
 			mark(p, index + 1)
 			tell(p, string.format("Gate %d of %d. %.2f seconds. Next up, %s.", index, #cfg.waypoints - 1, self:getLaptime(p) / 1000, cfg.waypoints[index + 1].label))
+			if cfg.onGatePassed then
+				local started = tonumber(read(p, "starttime"))
+				cfg.onGatePassed(p, index, started, now - started)
+			end
 		else
 			local elapsed = now - tonumber(read(p, "starttime"))
 			clear(p)
@@ -161,6 +165,7 @@ return function(circuit, handler)
 			CreatureObject(p):playMusicMessage("sound/music_combat_bfield_vict.snd")
 			self:checkPersonalTime(p, elapsed)
 			self:checkServerRecordTime(p, elapsed)
+			if cfg.onGatePassed then cfg.onGatePassed(p, index, now - elapsed, elapsed) end
 		end
 		return 0
 	end

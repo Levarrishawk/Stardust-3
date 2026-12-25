@@ -1,4 +1,5 @@
 local ObjectManager = require("managers.object.object_manager")
+includeFile("cities/bilbousa_street_life.lua")
 
 BilbousaCityScreenPlay = ScreenPlay:new {
 	numberOfActs = 1,
@@ -226,7 +227,7 @@ function BilbousaCityScreenPlay:spawnMobiles()
     spawnMobile("hutta", "ig_88", 60, -4.2, 3.4, -20.8, 39, 390000049)  
     spawnMobile("hutta", "bounty_hunter", 60, 4.1, 3.3, -20.9, -39, 390000049)
     spawnMobile("hutta", "bounty_hunter", 60, 38.0, 2.3, -2.8, 87, 390000056)
-    spawnMobile("hutta", "medic", 60, 21.2, 4.2, -31.5, 170, 390000057)  
+    spawnMobile("hutta", "hutta_guild_medic", 60, 21.2, 4.2, -31.5, 170, 390000057)
     
     spawnMobile("hutta", "informant_npc_lvl_1", 60, -11.7, 2.3, 5.8, 129, 390000049) 
     spawnMobile("hutta", "informant_npc_lvl_2", 60, -0.2, 2.3, 7.9, 180, 390000049)   
@@ -241,30 +242,11 @@ function BilbousaCityScreenPlay:spawnMobiles()
     spawnMobile("hutta", "hutt_enforcer", 60, 5.4, 4.1, 17.7, 180, 390000049)
     
     spawnMobile("hutta", "trainer_imagedesigner", 60, -8.2, 0.6, -4.1, 79, 390000204)
-    
-    spawnMobile("hutta", "hutt_commoner", 60, -758.6, 80.5, 1570, -50, 0)
-    
-    pNpc = spawnMobile("hutta", "commoner", 60, -760.6, 80.5, 1572, 115, 0)
-    self:setMoodString(pNpc, "conversation")
-    
-    pNpc = spawnMobile("hutta", "commoner", 60, -757.7, 80.5, 1573.3, -163, 0)
-    self:setMoodString(pNpc, "conversation")
-    
-    spawnMobile("hutta", "hutt_commoner", 60, -805.1, 80, 1638.7, 36, 0)
-    
-    pNpc = spawnMobile("hutta", "commoner", 60, -803.3, 80, 1644, -158, 0)
-    self:setMoodString(pNpc, "conversation")
-    
-    spawnMobile("hutta", "hutt_commoner", 60, -737.5, 80, 1663.1, 16, 0)
-    
-    pNpc = spawnMobile("hutta", "commoner", 60, -735.9, 80, 1670.4, -175, 0)
-    self:setMoodString(pNpc, "conversation")
-    
-    pNpc = spawnMobile("hutta", "commoner", 60, -728.7, 80, 1662.2, -109, 0)
-    self:setMoodString(pNpc, "conversation")
-    
+
+    -- Dockside and exchange groups are in bilbousa_street_life.lua.
     pNpc = spawnMobile("hutta", "bartender",60,-11.5,-0.9,2,230,390000021)
     self:setMoodString(pNpc, "conversation")
+    BilbousaStreetLife:registerLocal("barkeep", pNpc)
     pNpc = spawnMobile("hutta", "businessman",60,10.65,-0.894992,1.91,330,390000021)
     self:setMoodString(pNpc, "npc_standing_drinking")
     pNpc = spawnMobile("hutta", "businessman",60,-4.11,-0.894992,5.4,26.8951,390000021)
@@ -298,20 +280,16 @@ function BilbousaCityScreenPlay:spawnMobiles()
     self:setMoodString(pNpc, "calm")
     pNpc = spawnMobile("hutta", "patron",60,20.2,-0.9,5,107,390000021)
     self:setMoodString(pNpc, "happy")
+    BilbousaStreetLife:registerLocal("regular", pNpc)
     pNpc = spawnMobile("hutta", "noble",60,8.49,-0.894992,4.64,128.74,390000021)
     self:setMoodString(pNpc, "conversation")
-    pNpc = spawnMobile("hutta", "patron",60,14.2,-0.9,-4.8,67,390000021)
-    self:setMoodString(pNpc, "npc_sitting_chair")
-    pNpc = spawnMobile("hutta", "patron",60,14.7,-0.9,-3,147,390000021)
-    self:setMoodString(pNpc, "npc_sitting_chair")
-    pNpc = spawnMobile("hutta", "patron",60,16.5,-0.9,-4.8,320,390000021)
-    self:setMoodString(pNpc, "npc_sitting_chair")
     pNpc = spawnMobile("hutta", "patron",60,24.5,-0.9,-8.1,51,390000021)
     self:setMoodString(pNpc, "npc_sitting_table")
     pNpc = spawnMobile("hutta", "patron",60,26.1,-0.9,-8.2,317,390000021)
     self:setMoodString(pNpc, "npc_sitting_table_eating")
     pNpc = spawnMobile("hutta", "patron",60,8.8,-0.9,-6,208,390000021)
     self:setMoodString(pNpc, "entertained")
+    BilbousaStreetLife:registerLocal("dancer", pNpc)
     pNpc = spawnMobile("hutta", "patron",60,6.8,-0.9,-6.5,230,390000021)
     self:setMoodString(pNpc, "entertained")
     pNpc = spawnMobile("hutta", "patron",60,-2.2,-0.9,11.8,97,390000021)
@@ -326,6 +304,7 @@ function BilbousaCityScreenPlay:spawnMobiles()
     self:setMoodString(pNpc, "npc_sitting_table")
     pNpc = spawnMobile("hutta", "patron_ishitib",60,22.3,-0.9,3.1,339,390000021)
     self:setMoodString(pNpc, "npc_sitting_chair")
+    BilbousaStreetLife:registerLocal("dockhand", pNpc)
     pNpc = spawnMobile("hutta", "patron_ithorian",60,14.9,-0.9,4.9,51,390000021)
     self:setMoodString(pNpc, "npc_sitting_table")
     pNpc = spawnMobile("hutta", "patron_klaatu",60,15,-0.9,6.9,139,390000021)
@@ -419,22 +398,10 @@ function BilbousaCityScreenPlay:spawnMobiles()
     self:setMoodString(pNpc, "neutral") 
     pNpc = spawnMobile("hutta", "commoner",60,-835,80,1641,178,0)
     self:setMoodString(pNpc, "conversation") 
-    pNpc = spawnMobile("hutta", "commoner",60,-876,80,1434,0,0)
-    self:setMoodString(pNpc, "conversation") 
-    
-    pNpc = spawnMobile("hutta", "commoner",60,-801,80,1560,-78,0)
-    self:setMoodString(pNpc, "conversation") 
-    pNpc = spawnMobile("hutta", "commoner",60,-803.5,80,1563,117,0)
-    self:setMoodString(pNpc, "conversation") 
-    
+
     pNpc = spawnMobile("hutta", "smuggler",60,-838,80,1602,115,0)
     self:setMoodString(pNpc, "neutral") 
-    
-    pNpc = spawnMobile("hutta", "commoner",60,-720.1,80,1623.8,-86,0)
-    self:setMoodString(pNpc, "conversation") 
-    pNpc = spawnMobile("hutta", "commoner",60,-723.5,80,1623.1,89,0)
-    self:setMoodString(pNpc, "conversation") 
-    
+
     pNpc = spawnMobile("hutta", "commoner",60,-727,80,1559.8,133,0)
     self:setMoodString(pNpc, "npc_accusing") 
     
@@ -443,40 +410,18 @@ function BilbousaCityScreenPlay:spawnMobiles()
     
     pNpc = spawnMobile("hutta", "commoner_fat",60,-694.7,80,1505,-66,0)
     self:setMoodString(pNpc, "angry") 
-    
-    pNpc = spawnMobile("hutta", "commoner",60,-676,80,1427.2,43,0)
-    self:setMoodString(pNpc, "conversation") 
-    
-    pNpc = spawnMobile("hutta", "commoner",60,-674.3,80,1430.2,-125,0)
-    self:setMoodString(pNpc, "conversation") 
-    -- slave pen
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-762,80,1498,134,0)
-    self:setMoodString(pNpc, "sad")
-    
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-764,80,1499,134,0)
-    self:setMoodString(pNpc, "sad") 
-    
+
+    -- Four speakers stay in the pen. Two more walk the bazaar in bilbousa_street_life.lua.
+
     pNpc = spawnMobile("hutta", "twilek_slave",60,-768,80,1498,134,0)
     self:setMoodString(pNpc, "sad")
-    
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-771,80,1498,134,0)
-    self:setMoodString(pNpc, "sad")
-    
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-768,80,1499,123,0)
-    self:setMoodString(pNpc, "angry")
-    
+
     pNpc = spawnMobile("hutta", "twilek_slave",60,-770,80,1502,134,0)
     self:setMoodString(pNpc, "sad")
     
     pNpc = spawnMobile("hutta", "twilek_slave",60,-767,80,1503,-90,0)
     self:setMoodString(pNpc, "sad")
-    
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-771,80,1507,-48,0)
-    self:setMoodString(pNpc, "sad")
-    
-    pNpc = spawnMobile("hutta", "twilek_slave",60,-767,80,1508,-6,0)
-    self:setMoodString(pNpc, "angry")
-    
+
     pNpc = spawnMobile("hutta", "twilek_slave",60,-761,80,1509,34,0)
     self:setMoodString(pNpc, "sad")
     
@@ -515,6 +460,7 @@ function BilbousaCityScreenPlay:spawnMobiles()
     
     pNpc = spawnMobile("hutta", "vendor",60,-732,80,1482,-111,0)
     self:setMoodString(pNpc, "neutral")
+    BilbousaStreetLife:registerLocal("eastVendor", pNpc)
     
     pNpc = spawnMobile("hutta", "vendor",60,-731.6,80,1455.9,-58,0)
     self:setMoodString(pNpc, "neutral")
@@ -524,6 +470,7 @@ function BilbousaCityScreenPlay:spawnMobiles()
     
     pNpc = spawnMobile("hutta", "vendor",60,-804.9,80,1443.3,100,0)
     self:setMoodString(pNpc, "neutral")
+    BilbousaStreetLife:registerLocal("westVendor", pNpc)
     
     pNpc = spawnMobile("hutta", "vendor",60,-805,80,1462.6,100,0)
     self:setMoodString(pNpc, "neutral")
@@ -561,6 +508,7 @@ function BilbousaCityScreenPlay:spawnMobiles()
     
     pNpc = spawnMobile("hutta", "commoner_fat",60,-677.4,80,1492.1,94,0)
     self:setMoodString(pNpc, "neutral")
+    BilbousaStreetLife:registerLocal("witness", pNpc)
     
     pNpc = spawnMobile("hutta", "entertainer",60,-629.9,80,1542.1,-135,0)
     self:setMoodString(pNpc, "npc_accusing")
@@ -626,14 +574,6 @@ function BilbousaCityScreenPlay:spawnMobiles()
     
     pNpc = spawnMobile("hutta", "businessman",60,-22.3,1.6,9.9,132,390000080)
     self:setMoodString(pNpc, "npc_consoling")
-    
-    pNpc = spawnMobile("hutta", "commoner_fat",60,-18.9,1.0,0.4,129,390000080)
-    self:setMoodString(pNpc, "conversation")
-    
-    pNpc = spawnMobile("hutta", "hutt_commoner",60,-15.8,1.0,-1.8,-54,390000080)
-    self:setMoodString(pNpc, "conversation")
-    
-    
 end
   
 --[[

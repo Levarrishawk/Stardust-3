@@ -11,6 +11,11 @@ bilbousa_circuit_screenplay = RaceTrack:new {
 		startAtDroid = true,
 		startMessage = "Clock running! Mount up and ride northeast to the first checkpoint.",
 		timeResolution = 2, waypointRadius = 20, expiryTime = 3600, resetTime = 22 * 3600 + 10 * 60,
+		onGatePassed = function(p, gate, started, elapsed)
+			if BilbousaHouseAlwaysWins and (gate == 1 or gate == 3 or gate == 4 or gate == 5) then
+				BilbousaHouseAlwaysWins:recordGate(p, gate, started, elapsed)
+			end
+		end,
 		waypoints = {
 			{x = 1271, y = 1363, label = "1/4 - Northeast turn"},
 			{x = -2, y = 1985, label = "2/4 - Northern turn"},

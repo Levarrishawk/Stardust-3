@@ -23,13 +23,15 @@ zirta_the_hutt = Creature:new {
 	ferocity = 0,
 	pvpBitmask = NONE,
 	creatureBitmask = NONE,
-	optionsBitmask = AIENABLED, -- + CONVERSABLE,
+	optionsBitmask = AIENABLED + CONVERSABLE + INTERESTING + INVULNERABLE,
+	randomNameType = NAME_TAG,
+	randomNameTag = false,
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/borvo.iff"},
 	lootGroups = {},
 	weapons = {},
-	conversationTemplate = "",
+	conversationTemplate = "bilbousa_black_list",
 	attacks = {
 	}
 }

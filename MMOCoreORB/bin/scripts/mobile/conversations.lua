@@ -322,6 +322,13 @@ includeFile("conversations/racetracks/lokconversation.lua")
 includeFile("conversations/racetracks/nashalconversation.lua")
 includeFile("conversations/racetracks/coruscantconversation.lua")
 includeFile("conversations/racetracks/huttaconversation.lua")
+includeFile("conversations/hutta/bilbousa_matter_of_interest.lua")
+includeFile("conversations/hutta/bilbousa_black_list.lua")
+includeFile("conversations/hutta/bilbousa_house_always_wins.lua")
+includeFile("conversations/hutta/bilbousa_hutt_behind_the_curtain.lua")
+includeFile("conversations/hutta/bilbousa_tin_finch.lua")
+includeFile("conversations/hutta/bilbousa_nothing_to_declare.lua")
+includeFile("conversations/hutta/bilbousa_third_bell.lua")
 
 -- Space
 includeFile("conversations/space/space_conversations.lua")
@@ -378,6 +385,7 @@ includeFile("conversations/pet/pets_conv.lua")
 
 -- Misc
 includeFile("conversations/alderaan/aldera_grand_tower_elevator.lua")
+includeFile("conversations/alderaan/aldera_stories.lua")
 includeFile("conversations/tatooine/lars_homestead_ben.lua")
 includeFile("conversations/misc/bartender_conv.lua")
 includeFile("conversations/misc/philosopher_conv.lua")

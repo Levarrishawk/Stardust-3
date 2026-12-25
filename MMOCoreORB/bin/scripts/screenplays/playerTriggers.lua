@@ -14,6 +14,14 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	ServerEventAutomation:playerLoggedIn(pPlayer)
 	BestineElection:playerLoggedIn(pPlayer)
 	MissionJournal:onPlayerLoggedIn(pPlayer)
+	if AlderaStories then AlderaStories:playerLoggedIn(pPlayer) end
+	if BilbousaTinFinch then BilbousaTinFinch:playerLoggedIn(pPlayer) end
+	if BilbousaThirdBell then BilbousaThirdBell:playerLoggedIn(pPlayer) end
+	if BilbousaMatterOfInterest then BilbousaMatterOfInterest:playerLoggedIn(pPlayer) end
+	if BilbousaNothingToDeclare then BilbousaNothingToDeclare:playerLoggedIn(pPlayer) end
+	if BilbousaBlackList then BilbousaBlackList:playerLoggedIn(pPlayer) end
+	if BilbousaCurtain then BilbousaCurtain:playerLoggedIn(pPlayer) end
+	if BilbousaHouseAlwaysWins then BilbousaHouseAlwaysWins:playerLoggedIn(pPlayer) end
 	KashyyykQuestJournal.playerLoggedIn(pPlayer)
 	if (MyyydrilCaverns ~= nil) then
 		MyyydrilCaverns:playerLoggedIn(pPlayer)

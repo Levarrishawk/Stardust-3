@@ -17,8 +17,8 @@ local groups = {
 			{"keeper", "Tessa Vael (Fountain Keeper)", 1256.5, 28.407, -1273.6, -31, "conversation"},
 			{"technician", "Waterworks Apprentice", 1255.5, 28.407, -1271.9, 149, "neutral"},
 			{"envoy", "Orin Pel (Retired Diplomat)", 1245.4, 28.407, -1278.2, 154, "calm"},
-			{"guest", "Visiting Delegate", 1246.2, 28.407, -1279.8, -26, "conversation"},
-			{"artisan", "Landscape Painter", 1246.7, 28.407, -1271.6, 134, "calm"}
+			{"delegate", "Jori (Visiting Delegate)", 1246.2, 28.407, -1279.8, -26, "conversation"},
+			{"painter", "Landscape Painter", 1246.7, 28.407, -1271.6, 134, "calm"}
 		},
 		scenes = {
 			{{1, "Close your eyes. Which spillway needs cleaning?"},
@@ -84,7 +84,8 @@ local groups = {
 		cell = 0,
 		cast = {
 			{"mechanic", "Pell Runo (Windward Mechanic)", 867.8, 28, -1600.5, 83, "neutral"},
-			{"local", "Speeder Owner", 869.4, 28, -1600.3, -97, "npc_worried"}
+			{"local", "Speeder Owner", 869.4, 28, -1600.3, -97, "npc_worried"},
+			{"labdroid", "B4-N (University Lab Droid)", 867.2, 28, -1602.4, 24, "neutral"}
 		},
 		scenes = {
 			{{2, "It only rattles on the way to the palace."},
@@ -112,9 +113,9 @@ local groups = {
 	northSeminar = {
 		building = 610000110, cell = 610000114,
 		cast = {
-			{"elder", "Lecturer in Alderaanian History", -3.12, 1.133, -3.26, 180, "conversation"},
+			{"historian", "Lecturer in Alderaanian History", -3.12, 1.133, -3.26, 180, "conversation"},
 			{"student", "History Student", -3.923, 1.133, -5.967, 21, seated},
-			{"student", "Student Archivist", -2.131, 1.133, -5.997, 0, seated},
+			{"archivist", "Student Archivist", -2.131, 1.133, -5.997, 0, seated},
 			{"local", "Visiting Naturalist", 6.416, 1.133, 2.89, -117, seated},
 			{"student", "Field Assistant", 4.68, 1.133, 1.08, 44, "calm"}
 		},
@@ -157,7 +158,7 @@ local groups = {
 		cast = {
 			{"technician", "Droid Lab Instructor", -12.6, 1.133, -11.4, 79, "conversation"},
 			{"student", "Droid Engineering Student", -10.45, 1.133, -11, -101, "npc_worried"},
-			{"artisan", "Bench Technician", -8.6, 1.133, -9.35, 42, "neutral"}
+			{"labtech", "Bench Technician", -8.6, 1.133, -9.35, 42, "neutral"}
 		},
 		scenes = {
 			{{1, "Tell me what happened before the sparks.", "rub_chin_thoughtful"},
@@ -185,7 +186,7 @@ local groups = {
 		building = 610000343, cell = 610000353,
 		cast = {
 			{"rancher", "Berren Vos (Nerf Rancher)", -2.566, 1.154, -7.346, 35, seated},
-			{"grower", "Valley Grower", -2.929, 1.154, -2.96, 165, seated},
+			{"orchardist", "Mara (Valley Grower)", -2.929, 1.154, -2.96, 165, seated},
 			{"elder", "Cooperative Chair", 0.106, 1.154, -7.335, 0, seated},
 			{"clerk", "Market Treasurer", -0.175, 1.154, -2.933, 165, seated}
 		},
@@ -201,7 +202,7 @@ local groups = {
 		building = 610000289, cell = 610000291,
 		cast = {
 			{"reporter", "Lena Senn (Aldera Correspondent)", 3.9, 2.25, 9.6, 112, "neutral"},
-			{"local", "Relief Driver", 5.63, 2.25, 8.92, -68, "npc_worried"}
+			{"driver", "Relief Driver", 5.63, 2.25, 8.92, -68, "npc_worried"}
 		},
 		scenes = {
 			{{1, "How long did the inspectors keep the medicine on the pad?", "check_wrist_device"},
@@ -216,7 +217,7 @@ local groups = {
 			{"nurse", "District Nurse", 2.888, 1.154, -3.205, -176, seated},
 			{"clerk", "Relief Dispatcher", 2.847, 1.154, -7.251, 0, seated},
 			{"local", "Clinic Volunteer", -0.175, 1.154, -2.933, 165, seated},
-			{"artisan", "Cold Storage Specialist", 0.106, 1.154, -7.335, 0, seated}
+			{"coldstore", "Cold Storage Specialist", 0.106, 1.154, -7.335, 0, seated}
 		},
 		scenes = {
 			{{1, "The upper valley clinic closes before the last shuttle."},
@@ -243,8 +244,8 @@ local groups = {
 		cast = {
 			{"guest", "Ward Speaker", -5.295, 1.154, -5.294, 86, seated},
 			{"local", "West Ward Delegate", -2.929, 1.154, -2.96, 165, seated},
-			{"clerk", "Council Recorder", -2.566, 1.154, -7.346, 35, seated},
-			{"grower", "Hill District Delegate", 0.106, 1.154, -7.335, 0, seated}
+			{"recorder", "Council Recorder", -2.566, 1.154, -7.346, 35, seated},
+			{"hill", "Tal (Hill District Delegate)", 0.106, 1.154, -7.335, 0, seated}
 		},
 		scenes = {
 			{{1, "The motion is to keep the west shuttle running after the evening performance."},
@@ -296,7 +297,7 @@ local groups = {
 		building = 610000031, cell = 610000032,
 		cast = {
 			{"nurse", "Triage Nurse", 23.43, 0.26, -14.51, -90, seated},
-			{"technician", "Injured Apprentice", 20.62, 0.26, -13.75, 105, "npc_worried"}
+			{"injured", "Injured Apprentice", 20.62, 0.26, -13.75, 105, "npc_worried"}
 		},
 		scenes = {
 			{{1, "Which end of the soldering iron did you pick up?"},
@@ -308,7 +309,7 @@ local groups = {
 	clinic = {
 		building = 610000031, cell = 610000036,
 		cast = {
-			{"clerk", "Clinic Registrar", -23.43, 0.26, -14.51, 90, seated}
+			{"registrar", "Clinic Registrar", -23.43, 0.26, -14.51, 90, seated}
 		}
 	},
 	family = {
@@ -348,8 +349,8 @@ local groups = {
 	reception = {
 		building = 610000018, cell = 610000027,
 		cast = {
-			{"guest", "Cultural Attache", 15.14, 3.225, 22.91, 90, seated},
-			{"clerk", "Protocol Secretary", 18.86, 3.225, 22.91, -90, seated}
+			{"attache", "Vela (Cultural Attache)", 15.14, 3.225, 22.91, 90, seated},
+			{"secretary", "Protocol Secretary", 18.86, 3.225, 22.91, -90, seated}
 		},
 		scenes = {
 			{{1, "Has anyone seen Ambassador Pel?"},
@@ -361,8 +362,8 @@ local groups = {
 	salon = {
 		building = 610000153, cell = 610000154,
 		cast = {
-			{"performer", "Salon Stylist", -6.55, 0.612, -3.27, 5, "happy"},
-			{"guest", "Salon Client", -6.501, 0.612, -1.555, 180, seated},
+			{"stylist", "Salon Stylist", -6.55, 0.612, -3.27, 5, "happy"},
+			{"subscriber", "Salon Client", -6.501, 0.612, -1.555, 180, seated},
 			{"local", "Waiting Friend", -9.553, 0.612, -6.014, -6, seated}
 		},
 		scenes = {
@@ -372,11 +373,19 @@ local groups = {
 			 {2, "I promised that last year. He paints very slowly."}}
 		}
 	},
+	wings = {
+		building = 610000081, cell = 610000087,
+		cast = {
+			{"musician", "Pit Musician", -7.05, 0.7, 43.6, 136, "calm"},
+			{"director", "Stage Director", 7.05, 0.7, 43.6, 171, "conversation"},
+			{"lead", "Leading Actor", 7.3, 0.7, 42, -9, "entertained"}
+		}
+	},
 	theater = {
 		building = 610000081, cell = 610000082,
 		cast = {
 			{"critic", "Nilo Brek (Theater Critic)", -9.15, 0.6, -5.75, 95, "calm"},
-			{"performer", "Understudy", -7.36, 0.6, -5.89, -85, "conversation"}
+			{"understudy", "Understudy", -7.36, 0.6, -5.89, -85, "conversation"}
 		},
 		scenes = {
 			{{2, "Did you like anything about the performance?"},
