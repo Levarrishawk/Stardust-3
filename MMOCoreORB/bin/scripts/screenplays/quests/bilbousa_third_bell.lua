@@ -302,6 +302,7 @@ local function settle(p, ending)
 	CreatureObject(p):addBankCredits(outcomes[ending].credits, true)
 	tell(p, title .. " complete. " .. outcomes[ending].credits .. " credits deposited.")
 	tell(p, "The Hutt Behind the Curtain - Nima's embroidered map recorded. Nub keeps a copy of the pattern.")
+	tell(p, "The Third Bell - Ask Tev Anlo at the river landing (-1155, 1714) about two more bowls.")
 	if BilbousaCurtain then BilbousaCurtain:invite(p) end
 end
 

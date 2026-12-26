@@ -193,6 +193,9 @@ TinFinchHandler = conv_handler:new {}
 
 function TinFinchHandler:getInitialScreen(p, npc, template)
 	local page = meeting(p, npc)
+	local topic = page and BilbousaSpiceHandler and BilbousaSpiceHandler:topic(p, npc)
+	if not topic and page and BilbousaStoryHandler then topic = BilbousaStoryHandler:topic(p, npc) end
+	if topic then return LuaConversationTemplate(template):getScreen(topic) end
 	return LuaConversationTemplate(template):getScreen(page or "away")
 end
 
@@ -208,6 +211,17 @@ function TinFinchHandler:runScreenHandlers(template, p, npc, selected, screen)
 	local convo = LuaConversationTemplate(template)
 	if not page then return convo:getScreen("away") end
 	local action = LuaConversationScreen(screen):getScreenID()
+	if action == "sp_other" and BilbousaSpiceHandler and BilbousaSpiceHandler:topic(p, npc) then
+		action = BilbousaStoryHandler and BilbousaStoryHandler:topic(p, npc) or page
+		screen = convo:getScreen(action)
+	elseif BilbousaSpiceHandler and action:match("^sp_") then
+		return BilbousaSpiceHandler:runScreenHandlers(template, p, npc, selected, screen)
+	end
+	if action == "bs_resume" then
+		action, screen = page, convo:getScreen(page)
+	elseif BilbousaStoryHandler and action:match("^bs_") then
+		return BilbousaStoryHandler:runScreenHandlers(template, p, npc, selected, screen)
+	end
 	if HouseWinsHandler and action:match("^hw_") then
 		return HouseWinsHandler:runScreenHandlers(template, p, npc, selected, screen)
 	end

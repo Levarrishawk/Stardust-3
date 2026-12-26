@@ -136,7 +136,7 @@ function spawnMobile(z, t, delay, x, h, y, a, cell)
 	local spec = assert(templates[t], t)
 	if spec.conversationTemplate == "bilbousa_tin_finch" then
 		local role = t:match("^bilbousa_(.+)$")
-		assert(spec.optionsBitmask == INVULNERABLE + CONVERSABLE + ((role == "clerk" or role == "debtor") and INTERESTING or 0))
+		assert(spec.optionsBitmask == INVULNERABLE + CONVERSABLE + ((role == "clerk" or role == "debtor" or role == "scrapper" or role == "gunner") and INTERESTING or 0))
 		assert(not cast[role] or cast[role].dead)
 		cast[role] = npc
 	end

@@ -35,7 +35,10 @@ function getHashCode(s) return s end
 function createEvent(ms, play, fn, p, args)
 	if play == "AlderaCivilianLife" then return end
 	assert(not p and play == "AlderaStories")
-	if fn == "checkTrail" then
+	if fn == "checkShelter" or fn == "checkWind" or fn == "fadeFigure" then
+		assert(ms == (fn == "checkWind" and 3000 or 1000))
+		events[fn .. args:match("^%d+")] = args
+	elseif fn == "checkTrail" then
 		assert(ms == 3000)
 		local owner = tonumber(args:match("^%d+"))
 		events[owner] = args
@@ -45,7 +48,7 @@ function createEvent(ms, play, fn, p, args)
 	end
 end
 function createObserver(event, play, fn, mob)
-	assert(event == OBJECTDESTRUCTION and play == "AlderaStories" and fn == "tigerDown" and not mob.observer)
+	assert(event == OBJECTDESTRUCTION and play == "AlderaStories" and (fn == "tigerDown" or fn == "poacherDown") and not mob.observer)
 	mob.observer = fn
 end
 
@@ -68,7 +71,10 @@ function obj:isRidingMount() return self.mount end
 function obj:getPlayerObject() if self.player then return self end end
 function obj:getSlottedObject(k) assert(k == "inventory") return self end
 function obj:isContainerFullRecursive() return self.full end
+function obj:getForceSensitiveSkillCount() return self.sensitive and 1 or 0 end
+function obj:isJedi() return false end
 function obj:hasSkill(skill)
+	if skill == "outdoors_creaturehandler_novice" then return self.handler end
 	if skill == "social_entertainer_novice" then return self.entertainer end
 	if skill == "crafting_droidengineer_novice" then return self.engineer end
 	assert(skill == "crafting_artisan_novice")
@@ -96,6 +102,7 @@ function obj:addWaypoint(zone, name, desc, x, h, y, color, active, notify, k)
 end
 -- Exercise the real Journal helper against Core3's task-0 grant and 16-bit masks.
 local keys = {
+	spirit="quest/aldera_spirit_of_appenza", photo="quest/aldera_photograph_that_never_was", wind="quest/aldera_wind_riders",
 	old="quest/aldera_old_ways", star="quest/aldera_star_out_of_place", encore="quest/aldera_empty_encore",
 	waters="quest/aldera_still_waters", record="quest/aldera_off_the_record",
 	machine="quest/aldera_machine_that_said_no", seating="quest/aldera_matter_of_seating"
@@ -145,12 +152,15 @@ function obj:setQuestCounter(k, n) self.book[k].counter = n end
 function obj:sendQuestTaskCounter(k, n, label, current, maximum)
 	assert(self:isJournalQuestActive(k) and current == self.book[k].counter and current >= 0 and current <= maximum)
 	assert((k == keys.old and n == 3 and maximum == 2 and label == "@quest/ground/aldera_city:defend_count")
+		or (k == keys.photo and n == 2 and maximum == 3 and label == "@quest/ground/aldera_wilderness:detail_count")
+		or (k == keys.wind and n == 7 and maximum == 2 and label == "@quest/ground/aldera_wilderness:poachers_count")
 		or (k == keys.seating and n == 5 and maximum == 4 and label == "@quest/ground/aldera_city:cards_count"))
 	self.book[k].shown = current
 	self.hud[k] = current
 end
 function obj:sendQuestTaskTimer(k, n, label, seconds)
-	assert(k == keys.old and self.book[k].live[n] and label == "@quest/ground/aldera_city:escort_time")
+	assert(self.book[k].live[n] and (((k == keys.old or (k == keys.wind and n >= 4 and n <= 9)) and label == "@quest/ground/aldera_city:escort_time")
+		or (k == keys.spirit and n == 4 and label == "@quest/ground/aldera_wilderness:shelter_time")))
 	assert(seconds >= 0 and seconds <= 900)
 	self.book[k].timers[n] = seconds
 end
@@ -188,7 +198,7 @@ for _, base in ipairs({"commoner","commoner_old","commoner_naboo","farmer","arti
 	"businessman","commoner_technician","aldera_civilians"}) do
 	dofile(root .. "mobile/townsperson/" .. base .. ".lua")
 end
-for _, mob in ipairs({"nerf","thranta","vorn_tiger","aldera_story_animals"}) do
+for _, mob in ipairs({"nerf","thranta","great_thranta","vorn_tiger","aldera_story_animals"}) do
 	dofile(root .. "mobile/alderaan/" .. mob .. ".lua")
 end
 assert(templates.aldera_trail_tiger.level == 39 and templates.aldera_trail_tiger.baseXp == 0 and vorn_tiger.baseXp > 0)
@@ -233,7 +243,7 @@ for building, rooms in pairs({
 	for _, cell in ipairs(rooms) do make{id=610000000+cell,cell=610000000+building,room=true} end
 end
 AlderaCivilianLife:start()
-assert(count(cast) == 28)
+assert(count(cast) == 34)
 for role, npc in pairs(cast) do
 	assert(handler:getInitialScreen(nil, npc, convo).id == "away", role)
 end
@@ -738,3 +748,164 @@ for story, variants in pairs(ends) do
 end
 print("Aldera journal passed: 7 concurrent entries, 13 outcomes, login recovery, counters and escort timer")
 print("Aldera stories passed: seven concurrent quests, all endings, 24 seating orders, profession routes and recovery")
+
+-- The same character can hold all ten quests without losing any waypoints.
+local expedition = player()
+for story, first in pairs({old="orchard", star="sight", encore="interview", waters="filter",
+	record="witness", machine="wake", seating="dairy"}) do play:advance(expedition, story, first) end
+local function beginSpirit(who) say(who, "pilgrim", "spirit", "pilgrimage", "take_spirit") end
+local function beginPhoto(who) say(who, "holographer", "photo", "take_photo") end
+local function beginWind(who) say(who, "handler", "wind", "field_kit", "take_wind") end
+beginSpirit(expedition)
+beginPhoto(expedition)
+beginWind(expedition)
+play:playerLoggedIn(expedition)
+assert(count(expedition.wp) == 10 and count(expedition.book) == 10)
+for story in pairs(keys) do journal(expedition, story, 0) end
+local function fire(fn, id)
+	local k = fn .. id
+	local args = assert(events[k], k)
+	events[k] = nil
+	play[fn](play, nil, args)
+end
+
+for i, ending in ipairs({"wonder", "reason"}) do
+	local who = player()
+	who.sensitive = i == 2
+	beginSpirit(who)
+	use(who, "ribbons")
+	local figure = readData("AlderaStories:figure:1748")
+	assert(world[figure])
+	for n=1,11 do fire("fadeFigure", 1748) end
+	assert(not world[figure])
+	use(who, "echo")
+	journal(who, "spirit", 1, 0)
+	use(who, "echo", 21)
+	use(who, "chimes")
+	use(who, "refuge", 21)
+	assert(journal(who, "spirit", 4, 0,1,2,3).timers[4] == 9)
+	who.x = who.x + 12
+	fire("checkShelter", who.id)
+	journal(who, "spirit", 3, 0,1,2)
+	use(who, "refuge", 21)
+	who.offline = true
+	fire("checkShelter", who.id)
+	who.offline = false
+	play:playerLoggedIn(who)
+	journal(who, "spirit", 3, 0,1,2)
+	use(who, "refuge", 21)
+	for n=1,9 do clock = clock+1 fire("checkShelter", who.id) end
+	journal(who, "spirit", 5, 0,1,2,3,4)
+	use(who, "cairn")
+	say(who, "child", "found", "beacon_reply", i == 1 and "keep_story" or "compare_tracks")
+	who.full = true
+	assert(say(who, "pilgrim", ending, ending.."_reward") == "full" and #who.items == 0)
+	who.full = false
+	say(who, "pilgrim", ending, ending.."_reward")
+	journal(who, "spirit", nil, 0,1,2,3,4,5,6,5+2*i,6+2*i)
+	assert(#who.items == 1 and not next(who.wp))
+end
+
+for i, ending in ipairs({"restore", "return_plate", "leave"}) do
+	local who = player()
+	beginPhoto(who)
+	use(who, "wide")
+	assert(who.hud[keys.photo] == 0)
+	use(who, "wide", 21)
+	use(who, "double")
+	play:playerLoggedIn(who)
+	assert(journal(who, "photo", 2, 0,1).shown == 2)
+	use(who, "detail", 21)
+	assert(who.hud[keys.photo] == 3)
+	say(who, "regular", "regular", "glass")
+	say(who, "visitor", "visitor", "tea")
+	use(who, "campsite")
+	use(who, "projector", 19+i)
+	say(who, "holographer", ending, i == 2 and "plate_reward" or ending.."_reward")
+	journal(who, "photo", nil, 0,1,2,3,4,5,6,5+2*i,6+2*i)
+	say(who, "visitor", ({"still_here","at_home","anniversary"})[i])
+	assert(#who.items == 1 and not next(who.wp))
+end
+
+local function rescueMob(who, part) return world[readData("AlderaStories:wind:"..who.id..":"..part)] end
+local function findNet(who)
+	beginWind(who)
+	use(who, "tracks")
+	use(who, "leaf", 21)
+	use(who, "willow")
+	use(who, "net")
+end
+local function dress(who)
+	if who.handler then
+		use(who, "net", 23)
+	else
+		assert(not menu(who, "net")[23])
+		use(who, "net", 22)
+		use(who, "net", 24)
+		journal(who, "wind", 5, 0,1,2,3,4)
+		use(who, "net", 25)
+	end
+	use(who, "net", 26)
+	assert(who.saved.wind == "poachers" and who.hud[keys.wind] == 0)
+	assert(who.book[keys.wind].timers[7] == 900)
+end
+local guests = {player(), player()}
+guests[2].handler = true
+for _, who in ipairs(guests) do findNet(who) dress(who) end
+clock = clock + 15
+play:playerLoggedIn(guests[2])
+assert(guests[2].book[keys.wind].timers[7] == 885)
+local first = guests[1]
+local abandoned = events["checkWind"..first.id]
+local lost = rescueMob(first,"beast")
+first.mount = true
+fire("checkWind",first.id)
+first.mount = false
+assert(not world[lost.id] and not rescueMob(first,1) and rescueMob(guests[2],1))
+journal(first, "wind", 3, 0,1,2)
+use(first,"net")
+play:checkWind(nil, abandoned)
+assert(rescueMob(first,"beast"))
+first.offline = true
+fire("checkWind",first.id)
+first.offline = false
+play:playerLoggedIn(first)
+journal(first,"wind",3,0,1,2)
+use(first, "net")
+dress(first)
+for _, who in ipairs(guests) do
+	local beast = rescueMob(who,"beast")
+	for n=1,2 do
+		local hunter = assert(rescueMob(who,n))
+		assert(hunter.target == who)
+		hunter.dead = true
+		play:poacherDown(hunter, who)
+		fire("checkWind",who.id)
+		assert(who.hud[keys.wind] == n)
+	end
+	assert(beast.follow == who and beast[AI_NOAIAGGRO])
+	assert(who.book[keys.wind].timers[7] == 0 and who.book[keys.wind].timers[8] > 0)
+	use(who, "saddle")
+	assert(who.saved.wind == "saddle")
+	move(beast, site("saddle"))
+	use(who, "saddle")
+	move(beast, site("release"))
+	use(who, "release")
+	assert(not world[beast.id])
+	say(who, "handler", "flight", "flight_reward")
+	if who.handler then journal(who, "wind", nil, 0,1,2,3,4,6,7,8,9,10,11)
+	else journal(who, "wind", nil, 0,1,2,3,4,5,6,7,8,9,10,11) end
+	assert(#who.items == 1 and not next(who.wp))
+end
+local quitter = player()
+findNet(quitter)
+clock = clock + 900
+fire("checkWind",quitter.id)
+journal(quitter, "wind", 3, 0,1,2)
+assert(not rescueMob(quitter,"beast") and quitter.book[keys.wind].timers[4] == 0)
+use(quitter,"net")
+dress(quitter)
+say(quitter,"handler","working","confirm","withdraw")
+assert(not rescueMob(quitter,"beast") and not rescueMob(quitter,1) and not rescueMob(quitter,2))
+assert(not next(quitter.book) and not next(quitter.wp))
+print("Aldera wilderness passed: ten concurrent quests, six new endings, timed shelter, plates, simultaneous rescues and recovery")

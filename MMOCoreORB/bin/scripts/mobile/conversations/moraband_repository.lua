@@ -1,0 +1,17 @@
+local t=ConvoTemplate:new{initialScreen="hello",templateType="Lua",luaClassHandler="MorabandRepositoryHandler",screens={}}
+t:addScreen(ConvoScreen:new{id="hello",customDialogText="Imperial Archaeological Repository",stopConversation="false",options={}})
+local function line(id,text)
+	t:addScreen(ConvoScreen:new{id=id,customDialogText=text,stopConversation="true",options={}})
+end
+line("iri","Mind the edge of the grille. That's where I lost my last witness slip.")
+line("q6","Retrieving the current label. And the one prior to that.")
+line("talla","Come and see what we kept.")
+line("holl","Hands off the little ones. Those have to last all season.")
+line("aven","I've saved you a seat. It's hers, but I've saved it for you.")
+line("senna","Read both copies. He always starts with his own.")
+line("nul","Keep your copy. The signature on the bottom is mine.")
+line("orsen","Take my chair. It faces the window in the partition.")
+line("mett","Do you know what they put down for the value of it? Nothing. A nice round zero.")
+line("later","Take your time.")
+line("gone","We'll have to do this another time.")
+addConversationTemplate("mora_repository",t)

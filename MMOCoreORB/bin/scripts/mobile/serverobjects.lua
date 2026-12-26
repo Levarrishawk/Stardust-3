@@ -95,6 +95,11 @@ includeFile("hutta/serverobjects.lua")
 -- Moraband
 includeFile("moraband/creatures/serverobjects.lua")
 includeFile("moraband/world_npcs.lua")
+includeFile("moraband/ministry.lua")
+includeFile("moraband/repository.lua")
+includeFile("moraband/dreshdae.lua")
+includeFile("moraband/shyrack.lua")
+includeFile("moraband/xoxaan.lua")
 
 -- Chandrila
 includeFile("chandrila/serverobjects.lua")

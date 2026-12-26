@@ -1,4 +1,5 @@
 local ObjectManager = require("managers.object.object_manager")
+includeFile("cities/chandrila_civilians.lua")
 
 HannaCityScreenPlay = ScreenPlay:new {
 	numberOfActs = 1,
@@ -156,14 +157,19 @@ function HannaCityScreenPlay:spawnMobiles()
 	
   
 
-	pNpc = spawnMobile("chandrila", "commoner",60,247.0,6.0,-2898.4,20,0)
+	pNpc = spawnMobile("chandrila", "chandrila_jann",60,247.0,6.0,-2898.4,20,0)
+	ChandrilaCivilianLife:bind("floor", 1, pNpc)
+	if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
 	self:setMoodString(pNpc, "conversation")
 	pNpc = spawnMobile("chandrila", "commoner",60,248.5,6.0,-2896.1,-150,0)
 	self:setMoodString(pNpc, "conversation")
 	
 	pNpc = spawnMobile("chandrila", "commoner",60,335.6,6.0,-2955.2,44,0)
+	ChandrilaCivilianLife:bind("garden", 1, pNpc)
   self:setMoodString(pNpc, "conversation")
-  pNpc = spawnMobile("chandrila", "commoner",60,338.9,6.0,-2952.5,-133,0)
+  pNpc = spawnMobile("chandrila", "chandrila_meda",60,338.9,6.0,-2952.5,-133,0)
+  ChandrilaCivilianLife:bind("garden", 2, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "conversation")
   
   pNpc = spawnMobile("chandrila", "noble",60,291.7,6.0,-2936.9,-90,0)
@@ -183,9 +189,11 @@ function HannaCityScreenPlay:spawnMobiles()
   self:setMoodString(pNpc, "npc_sitting_chair")
   CreatureObject(pNpc):clearOptionBit(AIENABLED)
   pNpc = spawnMobile("chandrila", "commoner",60,339.1,6.0,-2976.2,91,0)
+  ChandrilaCivilianLife:bind("audience", 1, pNpc)
   self:setMoodString(pNpc, "npc_sitting_chair")
-  CreatureObject(pNpc):clearOptionBit(AIENABLED)
+  if pNpc then CreatureObject(pNpc):clearOptionBit(AIENABLED) end
   pNpc = spawnMobile("chandrila", "commoner",60,339.2,6.0,-2974.3,94,0)
+  ChandrilaCivilianLife:bind("audience", 2, pNpc)
   self:setMoodString(pNpc, "npc_sitting_chair")
   
   
@@ -204,8 +212,10 @@ function HannaCityScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "imperial_pilot",60,160.2,6.0,-3014.5,-143,0)
   self:setMoodString(pNpc, "neutral")
   pNpc = spawnMobile("chandrila", "imperial_pilot",60,141.5,6.0,-3030.8,96,0)
+  ChandrilaCivilianLife:bind("pilots", 1, pNpc)
   self:setMoodString(pNpc, "angry")
   pNpc = spawnMobile("chandrila", "imperial_first_lieutenant",60,145.5,6.0,-3031.7,-74,0)
+  ChandrilaCivilianLife:bind("pilots", 2, pNpc)
   self:setMoodString(pNpc, "conversation")
 	
 	pNpc = spawnMobile("chandrila", "stormtrooper",60,134.0,6.0,-3016.0,130,0)
@@ -236,15 +246,23 @@ function HannaCityScreenPlay:spawnMobiles()
   -- Capitol
   pNpc = spawnMobile("chandrila", "noble",60,0.0,3.1,-9.5,-2,35791552)
   self:setMoodString(pNpc, "conversation")
-  pNpc = spawnMobile("chandrila", "commoner",60,5.3,0.3,-3.9,-168,35791552)
+  pNpc = spawnMobile("chandrila", "chandrila_cala",60,5.3,0.3,-3.9,-168,35791552)
+  ChandrilaCivilianLife:bind("capitol", 1, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "angry")
-  pNpc = spawnMobile("chandrila", "commoner",60,3.7,0.3,-2.5,-84,35791552)
+  pNpc = spawnMobile("chandrila", "chandrila_bessa",60,3.7,0.3,-2.5,-84,35791552)
+  ChandrilaCivilianLife:bind("capitol", 2, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "angry")
   pNpc = spawnMobile("chandrila", "commoner",60,4.1,0.3,0.3,-169,35791552)
   self:setMoodString(pNpc, "angry")
-  pNpc = spawnMobile("chandrila", "commoner",60,-2.5,0.3,-0.2,-96,35791552)
+  pNpc = spawnMobile("chandrila", "chandrila_leth",60,-2.5,0.3,-0.2,-96,35791552)
+  ChandrilaCivilianLife:bind("floor", 2, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "angry")
-  pNpc = spawnMobile("chandrila", "commoner",60,-5.3,0.3,-1.7,-126,35791552)
+  pNpc = spawnMobile("chandrila", "chandrila_viro",60,-5.3,0.3,-1.7,-126,35791552)
+  ChandrilaCivilianLife:bind("floor", 3, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "angry")
   pNpc = spawnMobile("chandrila", "stormtrooper",60,-0.1,3.1,22.8,177,35791551)
   self:setMoodString(pNpc, "neutral")
@@ -268,11 +286,15 @@ function HannaCityScreenPlay:spawnMobiles()
   self:setMoodString(pNpc, "conversation")
   pNpc = spawnMobile("chandrila", "commoner",60,-5.0,1.0,39.7,24,35791775)
   self:setMoodString(pNpc, "neutral")
-  pNpc = spawnMobile("chandrila", "commoner",60,2.8,1.4,35.9,-9,35791775)
+  pNpc = spawnMobile("chandrila", "chandrila_nim",60,2.8,1.4,35.9,-9,35791775)
+  ChandrilaCivilianLife:bind("theater", 1, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "neutral")
   pNpc = spawnMobile("chandrila", "commoner",60,7.0,0.7,43.3,-34,35791775)
   self:setMoodString(pNpc, "neutral")
-  pNpc = spawnMobile("chandrila", "commoner",60,3.5,1.8,31.4,-7,35791775)
+  pNpc = spawnMobile("chandrila", "chandrila_tem",60,3.5,1.8,31.4,-7,35791775)
+  ChandrilaCivilianLife:bind("theater", 2, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "neutral")
   pNpc = spawnMobile("chandrila", "commoner",60,-5.1,2.2,27.3,8,35791775)
   self:setMoodString(pNpc, "neutral")
@@ -300,7 +322,9 @@ function HannaCityScreenPlay:spawnMobiles()
   -- Starport
   pNpc = spawnMobile("chandrila", "bartender",60,-33.0,1.6,49.9,25,35791481)
   self:setMoodString(pNpc, "conversation")
-  pNpc = spawnMobile("chandrila", "patron",60,-27.4,1.6,49.5,0,35791481)
+  pNpc = spawnMobile("chandrila", "chandrila_oran",60,-27.4,1.6,49.5,0,35791481)
+  ChandrilaCivilianLife:bind("berth", 3, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "npc_sitting_chair")
   pNpc = spawnMobile("chandrila", "patron",60,-25.8,1.6,50.9,-87,35791481)
   self:setMoodString(pNpc, "npc_sitting_chair")
@@ -320,9 +344,12 @@ function HannaCityScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "patron",60,-29.7,1.6,64.2,62,35791481)
   self:setMoodString(pNpc, "npc_sitting_chair")
   
-  pNpc = spawnMobile("chandrila", "patron",60,-43.5,1.6,50.1,36,35791482)
+  pNpc = spawnMobile("chandrila", "chandrila_della",60,-43.5,1.6,50.1,36,35791482)
+  ChandrilaCivilianLife:bind("tickets", 1, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "conversation")
   pNpc = spawnMobile("chandrila", "patron",60,-41.0,1.6,52.2,-129,35791482)
+  ChandrilaCivilianLife:bind("tickets", 2, pNpc)
   self:setMoodString(pNpc, "conversation")
   
   pNpc = spawnMobile("chandrila", "stormtrooper",60,-56.9,1.0,8.7,-6,35791486)
@@ -330,11 +357,15 @@ function HannaCityScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "patron",60,-56.9,1.0,10.9,179,35791486)
   self:setMoodString(pNpc, "conversation")
   
-  pNpc = spawnMobile("chandrila", "patron",60,47.8,0.6,46.0,4,35791479)
+  pNpc = spawnMobile("chandrila", "chandrila_talla",60,47.8,0.6,46.0,4,35791479)
+  ChandrilaCivilianLife:bind("berth", 1, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "npc_sitting_chair")
   pNpc = spawnMobile("chandrila", "patron",60,48.1,0.6,48.9,-175,35791479)
   self:setMoodString(pNpc, "npc_sitting_chair")
-  pNpc = spawnMobile("chandrila", "patron",60,43.4,0.6,47.4,-67,35791479)
+  pNpc = spawnMobile("chandrila", "chandrila_kesh",60,43.4,0.6,47.4,-67,35791479)
+  ChandrilaCivilianLife:bind("berth", 2, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "npc_sitting_chair")
   pNpc = spawnMobile("chandrila", "patron",60,36.0,0.6,35.5,73,35791479)
   self:setMoodString(pNpc, "npc_sitting_chair")
@@ -377,8 +408,10 @@ function HannaCityScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "commoner_tatooine",60,4.11,-0.894992,5.4,158.443,35791444)
   self:setMoodString(pNpc, "npc_standing_drinking")
   pNpc = spawnMobile("chandrila", "commoner_tatooine",60,1.99,-0.894992,-8.44,325.01,35791444)
+  ChandrilaCivilianLife:bind("cantina", 1, pNpc)
   self:setMoodString(pNpc, "conversation")
   pNpc = spawnMobile("chandrila", "commoner_tatooine",60,1.19,-0.894992,-7.63,152.004,35791444)
+  ChandrilaCivilianLife:bind("cantina", 2, pNpc)
   self:setMoodString(pNpc, "conversation")
   pNpc = spawnMobile("chandrila", "entertainer",60,9.4,0,3.9,310,35791444)
   self:setMoodString(pNpc, "conversation")
@@ -508,26 +541,28 @@ function HannaCityScreenPlay:spawnSilverSteps()
         spawnSceneObject("chandrila", prop[1], prop[2], prop[3], prop[4], 0, math.rad(prop[5]))
     end
 
+    -- Optional final fields bind the visitor to an ambient pair and speaker number.
     local visitors = {
-        {"waiter_astromech_greeter", 140.849, 6.140, -3051.418, 125, "neutral", "a tea service droid"},
-        {"artisan", 143.024, 6.140, -3052.636, 305, "conversation", ""},
+        {"waiter_astromech_greeter", 140.849, 6.140, -3051.418, 125, "neutral", "a tea service droid", "tea", 2},
+        {"chandrila_sovel", 143.024, 6.140, -3052.636, 305, "conversation", "", "tea", 1},
         {"commoner_child", 147.016, 6.140, -3064.892, 57, "entertained", ""},
         {"commoner_child", 147.958, 6.140, -3066.162, 47, "applause_excited", ""},
         {"commoner", 146.861, 6.140, -3066.786, 47, "neutral", ""},
-        {"commoner_child", 158.664, 6.140, -3071.705, 354, "entertained", ""},
-        {"commoner_old", 159.713, 6.140, -3072.562, 343, "calm", ""},
+        {"chandrila_spectator", 158.664, 6.140, -3071.705, 354, "entertained", "", "basin", 1},
+        {"chandrila_grandfather", 159.713, 6.140, -3072.562, 343, "calm", "", "basin", 2},
         {"noble", 169.736, 6.140, -3070.730, 207, "conversation", ""},
         {"commoner", 169.042, 6.140, -3071.965, 29, "conversation", ""},
         {"commoner", 125.344, 6.140, -3085.730, 84, "conversation", ""},
         {"artisan", 126.737, 6.140, -3085.485, 263, "conversation", ""},
         {"commoner_old", 34.384, 1.060, -3139.098, 248, "fishing", ""},
-        {"commoner", 114.090, 1.060, -3192.810, 178, "fishing", ""},
-        {"commoner_child", 112.810, 1.060, -3192.546, 189, "entertained", ""},
+        {"commoner", 114.090, 1.060, -3192.810, 178, "fishing", "", "fishing", 1},
+        {"commoner_child", 112.810, 1.060, -3192.546, 189, "entertained", "", "fishing", 2},
         {"commoner", 77.004, 1.060, -3174.293, 215, "calm", ""},
         {"commoner_old", 81.800, 1.060, -3174.418, 128, "neutral", ""}
     }
     for _, actor in ipairs(visitors) do
         local pVisitor = spawnMobile("chandrila", actor[1], 60, actor[2], actor[3], actor[4], actor[5], 0)
+        if actor[8] then ChandrilaCivilianLife:bind(actor[8], actor[9], pVisitor) end
         if pVisitor ~= nil then
             AiAgent(pVisitor):addObjectFlag(AI_STATIC)
             CreatureObject(pVisitor):setMoodString(actor[6])

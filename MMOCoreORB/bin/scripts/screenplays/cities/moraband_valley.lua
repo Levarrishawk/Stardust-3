@@ -77,7 +77,9 @@ function MorabandValleyScreenPlay:spawnMobiles()
  
  
     -- Shyrack Cave
-    spawnMobile("moraband", "terentatek", 60, -58, -57.8, -231, -5, 42000085)
+    -- Remember the original agent. Core3 returns it to its home cell on respawn.
+    local denAnimal = spawnMobile("moraband", "terentatek", 60, -58, -57.8, -231, -5, 42000085)
+    writeData("MorabandCave:denSpawn", denAnimal and SceneObject(denAnimal):getObjectID() or 0)
     spawnMobile("moraband", "terentatek", 60, -80.8, -58.4, -187.4, 52, 42000084)
     spawnMobile("moraband", "terentatek", 60, -49.6, -58.8, -182.1, -52, 42000084)
     

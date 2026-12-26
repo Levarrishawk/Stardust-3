@@ -161,4 +161,6 @@ if addBilbousaBankTopics then addBilbousaBankTopics(story) end
 if addBilbousaWarrantTopics then addBilbousaWarrantTopics(story) end
 if addBilbousaCurtainTopics then addBilbousaCurtainTopics(story) end
 if addBilbousaHouseTopics then addBilbousaHouseTopics(story, false) end
+if addBilbousaReceiptTopics then addBilbousaReceiptTopics(story) end
+if addBilbousaSpiceDesk then addBilbousaSpiceDesk(story) end
 addConversationTemplate("bilbousa_tin_finch", story)

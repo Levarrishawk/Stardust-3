@@ -173,7 +173,13 @@ private:
 				}
 			}
 
+			if (reinforcementType == CONTAINMENTTEAM && !containmentTroops.isEmpty()) {
+				// These teams take prisoners when they incapacitate their assigned Jedi.
+				npc->setCreatureBitmask(npc->getCreatureBitmask() & ~ObjectFlag::KILLER);
+			}
 			npc->setAITemplate();
+			if (reinforcementType == CONTAINMENTTEAM && !containmentTroops.isEmpty())
+				npc->writeBlackboard("jediContainmentTarget", player->getObjectID());
 
 			if (forceContainmentTarget) {
 				npc->setDefender(player);
@@ -487,6 +493,12 @@ public:
 		}
 
 		Locker locker(player);
+
+		if (reinforcementType == CONTAINMENTTEAM && !containmentTroops.isEmpty() &&
+				(!player->checkCooldownRecovery("city_authority_contained") || player->containsPendingTask("city_authority_transport"))) {
+			squadObserver->despawnMembersCloseToLambdaShuttle(spawnPosition, true);
+			return;
+		}
 
 		if (faction == 0) {
 			if (player->getFactionStatus() == FactionStatus::COVERT || player->getFactionStatus() == FactionStatus::OVERT) {

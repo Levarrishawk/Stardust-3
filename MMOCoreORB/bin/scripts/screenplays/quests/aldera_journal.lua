@@ -1,5 +1,6 @@
 local Journal = require("managers.quest.journal")
 local AlderaJournal = {}
+local wild = require("screenplays.quests.aldera_wilds")
 
 -- Stable, zero-based questtask row numbers in array order. Append new rows
 -- without renumbering saved task bits. Each ending has its own journal note.
@@ -21,6 +22,8 @@ local previous = {
 	bypass_report = "hearing", gate_report = "hearing", debut = "rehearse",
 	invoice = "edition", shop_report = "consent", trade_report = "cards"
 }
+for k, rows in pairs(wild.tasks) do tasks[k] = rows end
+for k, name in pairs(wild.forks) do previous[k] = name end
 local index = {}
 for _, rows in pairs(tasks) do
 	for i, name in ipairs(rows) do
@@ -43,9 +46,8 @@ function AlderaJournal.sync(p, story, key, state, notify)
 	local path = {}
 	local step = state
 	while step do
-		-- The two profession shortcuts skip the technician. Older saves after
-		-- playback have no record of asking for help, so don't presume it.
-		if step ~= "repair" or state == step or Journal.taskActive(p, key, index[step]) or Journal.taskDone(p, key, index[step]) then
+		-- Do not credit the technician or the harness on profession shortcuts.
+		if (step ~= "repair" and step ~= "harness") or state == step or Journal.taskActive(p, key, index[step]) or Journal.taskDone(p, key, index[step]) then
 			path[step] = true
 		end
 		step = previous[step]
@@ -74,14 +76,15 @@ end
 function AlderaJournal.count(p, key, state, current, maximum)
 	-- Core3 sends the label and values at quest level, without a task ID.
 	if Journal.active(p, key) then
-		Journal.count(p, key, index[state], current, maximum, "@quest/ground/aldera_city:" .. state .. "_count")
+		local file = (state == "poachers" or state == "detail") and "aldera_wilderness" or "aldera_city"
+		Journal.count(p, key, index[state], current, maximum, "@quest/ground/" .. file .. ":" .. state .. "_count")
 	end
 end
 
-function AlderaJournal.timer(p, key, state, seconds)
+function AlderaJournal.timer(p, key, state, seconds, label)
 	local n = index[state]
 	if Journal.taskActive(p, key, n) then
-		Journal.timer(p, key, n, seconds, "@quest/ground/aldera_city:escort_time")
+		Journal.timer(p, key, n, seconds, label or "@quest/ground/aldera_city:escort_time")
 	end
 end
 

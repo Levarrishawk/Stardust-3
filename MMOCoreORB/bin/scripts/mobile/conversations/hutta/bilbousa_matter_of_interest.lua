@@ -120,4 +120,6 @@ page("blackmail", "Your money. Her deed. I do hope you live long enough to enjoy
 page("collect", "Welcome to the bank. Your first debtor is standing right behind you.")
 page("after", "We have already settled this account.")
 
+page("buyer_after", "We have already settled this account.")
+if addBilbousaSalvageTopics then addBilbousaSalvageTopics(story) end
 addConversationTemplate("bilbousa_matter_of_interest", story)

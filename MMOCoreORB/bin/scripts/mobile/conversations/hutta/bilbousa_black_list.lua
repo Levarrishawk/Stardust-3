@@ -125,11 +125,12 @@ page("sealed", "Strange. Every paper you brought me has a little hole the shape 
 page("blackmail", "The transfer cleared. Your friend at the hotel just bought the most expensive silence in Bilbousa.")
 page("hunters", "Kessk and Venn sent back their pucks. Both say PAYMENT DECLINED. A joke at my expense, I assume.")
 page("full", "Leave room for your copy of the puck. I'll keep the file until you return.")
-page("lead", "Pel kept his hand closed until the end. You were wise to keep a copy.", {
+page("lead", "Pel kept his hand closed until the end. You were wise to keep a copy. Ask Sivra Pell in the lobby about elite contracts for Master Bounty Hunters.", {
 	{"Read Sorn's master authorization.", "bl_record"}, {"What became of the file?", "bl_result"},
 	{"The Hutt Behind the Curtain. Compare my evidence.", "bl_links"}, {"That's all.", "bl_later"}
 })
 page("record", "Opening the master authorization.")
 page("result", "Checking dispatch.")
 page("links", "Let's see who paid for what.")
+if addBilbousaClaimTopics then addBilbousaClaimTopics(story) end
 addConversationTemplate("bilbousa_black_list", story)

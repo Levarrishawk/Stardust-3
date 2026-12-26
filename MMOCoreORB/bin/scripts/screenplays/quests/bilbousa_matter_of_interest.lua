@@ -243,6 +243,7 @@ local function meeting(p, npc)
 		return index[state] and index[state] >= index.gate and "safe" or "away", state, role
 	end
 	if role == "lender" and state == "rival" then return "carrying", state, role end
+	if role == "buyer" and ending then return "buyer_after", state, role end
 	return ending and "after" or role, state, role
 end
 
@@ -317,7 +318,7 @@ local function opening(p, convo, page, state)
 			collect = "If you're here for the payment, my father left it with your employer thirty years ago."
 		}
 		return personal(screen, replies[ending] .. " The seal left a print. You can still read it.")
-	elseif page == "after" then
+	elseif page == "after" or page == "buyer_after" then
 		return personal(screen, outcomes[BilbousaMatterOfInterest:getCase(p)].result)
 	end
 	return screen
@@ -339,6 +340,9 @@ local questions = {
 -- roster slot and current objective even for already-open conversations.
 function BilbousaInterestHandler:runScreenHandlers(template, p, npc, selected, screen)
 	if not screen then return screen end
+	if BilbousaStoryHandler and LuaConversationScreen(screen):getScreenID():match("^bs_") then
+		return BilbousaStoryHandler:runScreenHandlers(template, p, npc, selected, screen)
+	end
 	local convo = LuaConversationTemplate(template)
 	local page, state, role = meeting(p, npc)
 	local action = LuaConversationScreen(screen):getScreenID():match("^mi_(.+)$")

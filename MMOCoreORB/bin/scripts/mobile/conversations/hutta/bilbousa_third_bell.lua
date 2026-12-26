@@ -86,8 +86,8 @@ page("idle_purser", "People pay twice for salvage here. Once to lose it and once
 page("idle_loader", "Eat half. Save the rest for the night shift. That's what Pell always says.")
 page("idle_broker", "Every hour that lift stands still, somebody owes me another hour.")
 page("idle_bell_pilot", "I make one crossing after third bell. If anybody asks, I make none.")
-page("safe", "Two bowls less at Pell's table tonight. Two more at mine.")
-page("empty", "We waited until the tide turned. Nobody came.")
+page("safe", "Two bowls less at Pell's table tonight. Two more at mine. Ask Tev Anlo beside the landing about the next crossing.")
+page("empty", "We waited until the tide turned. Nobody came. Want to put it right? Talk to Tev Anlo beside the landing.")
 
 if addBilbousaTeaTopic then addBilbousaTeaTopic(story) end
 addConversationTemplate("bilbousa_third_bell", story)

@@ -111,8 +111,11 @@ function spawnMobile(z, t, timer, x, h, y, a, c)
 		or spec.conversationTemplate == "bilbousa_matter_of_interest" or spec.conversationTemplate == "bilbousa_nothing_to_declare"
 		or spec.conversationTemplate == "bilbousa_black_list" or spec.conversationTemplate == "bilbousa_hutt_behind_the_curtain"
 		or spec.conversationTemplate == "bilbousa_house_always_wins"
+		or spec.conversationTemplate == "bilbousa_city_stories"
+		or spec.conversationTemplate == "bilbousa_the_price_of_spice"
 	assert(not talks or not p.walks)
-	local flags = (talks and CONVERSABLE or 0) + ((t == "bilbousa_clerk" or t == "bilbousa_fitter" or t == "bilbousa_debtor" or t == "bilbousa_bookie") and INTERESTING or 0)
+	local flags = (talks and CONVERSABLE or 0) + ((t == "bilbousa_clerk" or t == "bilbousa_fitter" or t == "bilbousa_debtor" or t == "bilbousa_bookie" or t == "bilbousa_hauler"
+		or t == "bilbousa_buyer" or t == "bilbousa_scrapper" or t == "bilbousa_gunner" or t == "bilbousa_courier") and INTERESTING or 0)
 	assert(spec.optionsBitmask == INVULNERABLE + (p.walks and AIENABLED or 0) + flags)
 	assert(spec.baseXp == 0 and #spec.lootGroups == 0)
 	assert((talks or spec.conversationTemplate == "") and spec.faction == "" and spec.socialGroup == "")

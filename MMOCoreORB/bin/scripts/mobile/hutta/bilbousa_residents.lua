@@ -12,13 +12,17 @@ local function resident(role, skin, walks)
 	local dialogue = witnesses[role] and "bilbousa_tin_finch" or nightShift[role] and "bilbousa_third_bell"
 		or bankers[role] and "bilbousa_matter_of_interest"
 		or role == "fence" and "bilbousa_nothing_to_declare"
+		or role == "courier" and "bilbousa_the_price_of_spice"
 		or (role == "slicer" or role == "seeker") and "bilbousa_black_list"
 		or role == "morru" and "bilbousa_hutt_behind_the_curtain"
-		or (role == "bookie" or role == "shill") and "bilbousa_house_always_wins" or ""
+		or (role == "bookie" or role == "shill") and "bilbousa_house_always_wins"
+		or (role == "hauler" or role == "hutt" or role == "dealer" or role == "raider"
+			or role == "thief" or role == "lookout") and "bilbousa_city_stories" or ""
 	local options = INVULNERABLE
 	if walks then options = options + AIENABLED end
 	if dialogue ~= "" then options = options + CONVERSABLE end
-	if role == "clerk" or role == "fitter" or role == "debtor" or role == "bookie" then options = options + INTERESTING end
+	if role == "clerk" or role == "fitter" or role == "debtor" or role == "bookie" or role == "hauler"
+		or role == "buyer" or role == "scrapper" or role == "gunner" or role == "courier" then options = options + INTERESTING end
 	CreatureTemplates:addCreatureTemplate(commoner:new {
 		randomNameType = NAME_TAG, randomNameTag = false,
 		templates = {"object/mobile/" .. skin .. ".iff"},

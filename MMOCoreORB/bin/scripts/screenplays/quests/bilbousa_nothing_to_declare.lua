@@ -305,6 +305,7 @@ local function settle(p, ending)
 	CreatureObject(p):addBankCredits(outcomes[ending].credits, true)
 	tell(p, title .. " complete. " .. outcomes[ending].credits .. " credits deposited.")
 	tell(p, "The Hutt Behind the Curtain - Customs authorization recorded. Vessa can retrieve your copy.")
+	tell(p, "The Smuggler's Network - Ask Tessik Ro near Bilbousa starport (-738, 1623) about work for Master Smugglers.")
 	if BilbousaCurtain then BilbousaCurtain:invite(p) end
 end
 

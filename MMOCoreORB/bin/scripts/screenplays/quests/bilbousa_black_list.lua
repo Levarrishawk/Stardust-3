@@ -294,6 +294,7 @@ local function settle(p, ending)
 	CreatureObject(p):addBankCredits(outcomes[ending].credits, true)
 	tell(p, title .. " complete. " .. outcomes[ending].credits .. " credits deposited. " .. outcomes[ending].result)
 	tell(p, "The Hutt Behind the Curtain - Sorn's master authorization recorded. Review your copy at the Guild.")
+	tell(p, "Elite Guild contracts unlocked. Speak to Sivra Pell in the Guild lobby as a Master Bounty Hunter.")
 	if BilbousaCurtain then BilbousaCurtain:invite(p) end
 end
 
@@ -307,11 +308,16 @@ BlackListHandler = conv_handler:new {}
 
 function BlackListHandler:getInitialScreen(p, npc, template)
 	local page = meeting(p, npc)
+	local topic = page and BilbousaStoryHandler and BilbousaStoryHandler:topic(p, npc)
+	if topic then return LuaConversationTemplate(template):getScreen(topic) end
 	return LuaConversationTemplate(template):getScreen("bl_" .. (page or "away"))
 end
 
 function BlackListHandler:runScreenHandlers(template, p, npc, selected, screen)
 	if not screen then return screen end
+	if BilbousaStoryHandler and LuaConversationScreen(screen):getScreenID():match("^bs_") then
+		return BilbousaStoryHandler:runScreenHandlers(template, p, npc, selected, screen)
+	end
 	local function show(id) return LuaConversationTemplate(template):getScreen("bl_" .. id) end
 	local page, state = meeting(p, npc)
 	local action = LuaConversationScreen(screen):getScreenID():match("^bl_(.+)$")

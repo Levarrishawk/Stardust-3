@@ -642,6 +642,7 @@ local function settle(p, h, ending)
 	CreatureObject(p):addBankCredits(result[1], true)
 	tell(p, title .. " complete. " .. result[2] .. ". " .. result[1] .. " credits deposited.")
 	tell(p, result[3])
+	if BilbousaThirdBellRefuge then BilbousaThirdBellRefuge:afterCurtain(p) end
 end
 
 local function personal(screen, text)

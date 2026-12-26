@@ -41,6 +41,10 @@ CityAuthorityScreenPlay = ScreenPlay:new {
 registerScreenPlay("CityAuthorityScreenPlay", true)
 
 function CityAuthorityScreenPlay:start()
+	if (isZoneEnabled("hutta")) then
+		self:spawnHuttaIntercoms()
+	end
+
 	if (not isZoneEnabled("coruscant")) then
 		return
 	end
@@ -62,22 +66,36 @@ function CityAuthorityScreenPlay:start()
 	end
 end
 
-function CityAuthorityScreenPlay:arrestPlayer(pPlayer, offense)
+function CityAuthorityScreenPlay:arrestPlayer(pPlayer, offense, surrendered, custodyZone)
 	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
 		return
 	end
 
-	createEvent(self.arrestDelay, self.screenplayName, "completeArrest", pPlayer, offense or "")
+	createEvent(self.arrestDelay, self.screenplayName, "completeArrest", pPlayer,
+			(offense or "") .. "|" .. (custodyZone or "coruscant"))
 end
 
-function CityAuthorityScreenPlay:completeArrest(pPlayer, offense, surrendered)
+function CityAuthorityScreenPlay:completeArrest(pPlayer, offense, surrendered, custodyZone)
 	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
 		return
 	end
 
 	local scene = SceneObject(pPlayer)
 	local player = CreatureObject(pPlayer)
+	local eventOffense, eventZone = string.match(offense or "", "^(%a*)|(%a+)$")
+	if (eventZone ~= nil) then
+		offense, custodyZone = eventOffense, eventZone
+	end
+
 	local destination = self.arrestDestination
+	if (custodyZone == "hutta") then
+		destination = self:getHuttaArrestDestination()
+	end
+	if (destination == nil) then
+		player:sendSystemMessage("The detention transport is unable to reach a holding cell.")
+		return
+	end
+
 	if (scene:getZoneName() == "" or not isZoneEnabled(destination.zone) or player:isDead() or
 			(not surrendered and not player:isIncapacitated())) then
 		return
@@ -95,11 +113,20 @@ function CityAuthorityScreenPlay:completeArrest(pPlayer, offense, surrendered)
 	if (scene:getZoneName() ~= destination.zone or scene:getParentID() ~= destination.cellID) then
 		return
 	end
+	if (destination.heading ~= nil) then
+		scene:setDirectionalHeading(math.rad(destination.heading))
+	end
 
 	local sentence = self.sentences[offense] or self.sentences.surrender
+	local fine = sentence.fine
+	if (destination.zone == "hutta") then
+		fine = math.floor(fine * 1.5)
+	end
+
 	writeScreenPlayData(pPlayer, self.screenplayName, "sentenceEnd",
 			tostring(getTimestamp() + sentence.duration))
-	writeScreenPlayData(pPlayer, self.screenplayName, "sentenceFine", tostring(sentence.fine))
+	writeScreenPlayData(pPlayer, self.screenplayName, "sentenceFine", tostring(fine))
+	writeScreenPlayData(pPlayer, self.screenplayName, "sentenceZone", destination.zone)
 	player:sendSystemMessage("You have been arrested by local authorities.")
 end
 
@@ -121,7 +148,14 @@ function CityAuthorityScreenPlay:getReleaseFine(pPlayer)
 		return fine
 	end
 
-	return self.sentences.surrender.fine
+	return self.sentences.surrender.fine * (self:getCustodyZone(pPlayer) == "hutta" and 1.5 or 1)
+end
+
+function CityAuthorityScreenPlay:getCustodyZone(pPlayer)
+	if (readScreenPlayData(pPlayer, self.screenplayName, "sentenceZone") == "hutta") then
+		return "hutta"
+	end
+	return "coruscant"
 end
 
 function CityAuthorityScreenPlay:releasePlayer(pPlayer)
@@ -131,6 +165,12 @@ function CityAuthorityScreenPlay:releasePlayer(pPlayer)
 	end
 
 	local player = CreatureObject(pPlayer)
+	local custodyZone = self:getCustodyZone(pPlayer)
+	local destination = custodyZone == "hutta" and self.huttaPrison.releaseDestination or self.releaseDestination
+	if (not isZoneEnabled(destination.zone)) then
+		return false, "The release transport is currently unavailable."
+	end
+
 	local cash = player:getCashCredits()
 	local bank = player:getBankCredits()
 	local fine = self:getReleaseFine(pPlayer)
@@ -139,20 +179,39 @@ function CityAuthorityScreenPlay:releasePlayer(pPlayer)
 		return false, "You do not have the " .. fine .. " credits required to pay your release fine."
 	end
 
-	if (cash >= fine) then
-		player:subtractCashCredits(fine)
-	else
-		player:subtractCashCredits(cash)
-		player:subtractBankCredits(fine - cash)
+	local cashPayment = math.min(cash, fine)
+	local bankPayment = fine - cashPayment
+	if (cashPayment > 0) then
+		player:subtractCashCredits(cashPayment)
+	end
+	if (bankPayment > 0) then
+		player:subtractBankCredits(bankPayment)
+	end
+
+	SceneObject(pPlayer):switchZone(destination.zone, destination.x, destination.z,
+			destination.y, destination.cellID)
+	if (SceneObject(pPlayer):getZoneName() ~= destination.zone or
+			SceneObject(pPlayer):getParentID() ~= destination.cellID) then
+		if (cashPayment > 0) then
+			player:addCashCredits(cashPayment)
+		end
+		if (bankPayment > 0) then
+			player:addBankCredits(bankPayment)
+		end
+		return false, "The release transport failed. Your fine has been refunded."
 	end
 
 	deleteScreenPlayData(pPlayer, self.screenplayName, "sentenceEnd")
 	deleteScreenPlayData(pPlayer, self.screenplayName, "sentenceFine")
-	player:sendSystemMessage("Your fine has been paid. You are released from Imperial custody.")
-
-	local destination = self.releaseDestination
-	SceneObject(pPlayer):switchZone(destination.zone, destination.x, destination.z,
-			destination.y, destination.cellID)
+	deleteScreenPlayData(pPlayer, self.screenplayName, "sentenceZone")
+	if (destination.heading ~= nil) then
+		SceneObject(pPlayer):setDirectionalHeading(math.rad(destination.heading))
+	end
+	player:sendSystemMessage(custodyZone == "hutta" and
+			"Your fine has been paid. You are released from Hutt Cartel custody." or
+			"Your fine has been paid. You are released from Imperial custody.")
 
 	return true, "Your release has been processed."
 end
+
+includeFile("cities/city_authority_hutta.lua")

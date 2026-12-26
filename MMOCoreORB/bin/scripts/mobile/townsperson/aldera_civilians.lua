@@ -1,8 +1,10 @@
 -- Only the individual story roles have dialogue. Shared extras stay ambient.
 local givers = {
+	pilgrim = true, holographer = true, handler = true,
 	rancher = true, astronomer = true, critic = true, keeper = true, reporter = true, mechanic = true, envoy = true
 }
 local speakers = {
+	visitor = true, regular = true, child = true,
 	understudy = true, stylist = true, subscriber = true, musician = true, director = true, lead = true,
 	painter = true, historian = true, archivist = true, driver = true, registrar = true, coldstore = true,
 	recorder = true, labtech = true, injured = true, labdroid = true,
@@ -22,6 +24,14 @@ local function resident(role, looks)
 		primaryAttacks = {}, secondaryAttacks = {}
 	}, "aldera_civilian_" .. role)
 end
+
+resident("pilgrim", {"object/mobile/dressed_commoner_old_human_female_01.iff"})
+resident("holographer", {"object/mobile/dressed_commoner_naboo_human_male_06.iff"})
+resident("visitor", {"object/mobile/dressed_commoner_naboo_human_female_05.iff"})
+resident("regular", {"object/mobile/dressed_commoner_old_human_male_02.iff"})
+resident("handler", {"object/mobile/dressed_bounty_hunter_zabrak_female_01.iff"})
+resident("child", {"object/mobile/dressed_quest_farmer_child.iff"})
+resident("pale_figure", {"object/mobile/dressed_commoner_old_human_female_02.iff"})
 
 resident("local", commoner.templates)
 resident("elder", commoner_old.templates)

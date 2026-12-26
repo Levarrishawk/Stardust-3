@@ -66,6 +66,7 @@ namespace {
 	const char* const cityAuthorityContained = "city_authority_contained";
 	const char* const cityAuthorityMurder = "city_authority_murder";
 	const char* const cityAuthorityJediReported = "city_authority_jedi_reported";
+	const char* const jediContainmentPrison = "coruscant";
 	const int cityAuthorityTransportDelay = 5000;
 	const float cityAuthorityOutskirtsRange = 1000.f;
 	const int cityAuthorityOutskirtsDelay = 10000;
@@ -123,6 +124,11 @@ namespace {
 		return weapon != nullptr && (weapon->isJediWeapon() || weapon->getDamageType() == SharedWeaponObjectTemplate::LIGHTSABER);
 	}
 
+	bool isHuttCityAuthorityResponder(AiAgent* responder) {
+		return responder != nullptr && responder->getCreatureTemplate() != nullptr &&
+				responder->getCreatureTemplate()->getTemplateName() == "city_authority_hutt_security";
+	}
+
 	void reportCityAuthorityJedi(AiAgent* responder, CreatureObject* offender, uint64 cooldown, WeaponObject* weapon = nullptr) {
 		if (!offender->checkCooldownRecovery(cityAuthorityJediReported))
 			return;
@@ -132,7 +138,9 @@ namespace {
 			return;
 
 		offender->addCooldown(cityAuthorityJediReported, cooldown);
-		sendCityAuthorityChat(responder, "Command, inform the Inqusitorius.   The suspect is a Jedi.  Repeat, suspect is a Jedi!");
+		sendCityAuthorityChat(responder, isHuttCityAuthorityResponder(responder) ?
+				"Control, alert the Empire. The suspect is a Jedi. Send the Inquisitorius!" :
+				"Command, inform the Inqusitorius.   The suspect is a Jedi.  Repeat, suspect is a Jedi!");
 
 		const int containmentLevel = VisibilityManager::instance()->advanceToNextJediContainmentLevel(offender, /*allowGodMode=*/true);
 		if (containmentLevel == 0)
@@ -154,6 +162,11 @@ namespace {
 	bool isCityAuthorityResponderFor(AiAgent* responder, CreatureObject* offender) {
 		return responder != nullptr && !responder->checkCooldownRecovery(cityAuthorityResponder) &&
 				!responder->checkCooldownRecovery(getCityAuthorityOffenderMarker(offender->getObjectID()));
+	}
+
+	bool isJediContainmentResponderFor(AiAgent* responder, CreatureObject* offender) {
+		return responder != nullptr && responder->peekBlackboard("jediContainmentTarget") &&
+				responder->readBlackboard("jediContainmentTarget").get<uint64>() == offender->getObjectID();
 	}
 
 	bool reportCityAuthoritySaberWitness(AiAgent* responder, CreatureObject* offender, WeaponObject* weapon, Zone* zone, bool attacked) {
@@ -216,7 +229,7 @@ namespace {
 		return marker.toString();
 	}
 
-	void callCityAuthorityArrest(CreatureObject* offender, const char* callback, const char* offense, bool surrendered) {
+	void callCityAuthorityArrest(CreatureObject* offender, const char* callback, const char* offense, bool surrendered, const String& custodyZone) {
 		Lua* lua = DirectorManager::instance()->getLuaInstance();
 
 		if (lua == nullptr)
@@ -230,6 +243,7 @@ namespace {
 		*arrest << offender;
 		*arrest << offense;
 		*arrest << surrendered;
+		*arrest << custodyZone;
 		arrest->callFunction();
 	}
 
@@ -255,17 +269,19 @@ namespace {
 		sendCityAuthorityChat(responder, arrestMessage.toString());
 
 		StringBuffer transportMessage;
-		transportMessage << "Command this is " << responder->getDisplayedName() << ", suspect is in custody. Bring in the transport.";
+		transportMessage << (isHuttCityAuthorityResponder(responder) ? "Control, this is " : "Command this is ") <<
+				responder->getDisplayedName() << ", suspect is in custody. Bring in the transport.";
 		sendCityAuthorityChat(responder, transportMessage.toString());
 
+		const String custodyZone = isHuttCityAuthorityResponder(responder) ? "hutta" : "coruscant";
 		ManagedReference<CreatureObject*> strongOffender = offender;
-		Reference<Task*> transport = new LambdaTask([strongOffender, arrestRoot, rootCRC] {
+		Reference<Task*> transport = new LambdaTask([strongOffender, arrestRoot, rootCRC, custodyZone] {
 			Locker locker(strongOffender);
 			strongOffender->removePendingTask(cityAuthorityTransportTask);
 
 			if (strongOffender->getZone() != nullptr && !strongOffender->isDead()) {
 				const char* offense = strongOffender->checkCooldownRecovery(cityAuthorityMurder) ? "surrender" : "murder";
-				callCityAuthorityArrest(strongOffender, "completeArrest", offense, true);
+				callCityAuthorityArrest(strongOffender, "completeArrest", offense, true, custodyZone);
 			}
 
 			if (arrestRoot != nullptr && strongOffender->getBuff(rootCRC) == arrestRoot.get())
@@ -447,7 +463,8 @@ namespace {
 		if (!slot->isReserved())
 			return nullptr;
 
-		const String spawnTemplate = responderTemplate == "stormtrooper" ? "city_authority_stormtrooper" : responderTemplate;
+		const String spawnTemplate = zone->getZoneName() == "hutta" ? "city_authority_hutt_security" :
+				(responderTemplate == "stormtrooper" ? "city_authority_stormtrooper" : responderTemplate);
 		const Vector3 position = groundPosition != nullptr ? *groundPosition :
 				Vector3(offender->getPositionX() + offset, offender->getPositionY() + offset, offender->getPositionZ());
 		const uint64 parentID = groundPosition != nullptr ? 0 : offender->getParentID();
@@ -626,7 +643,9 @@ namespace {
 			return;
 		}
 
-		sendCityAuthorityChat(responder, "You are in violation of Imperial Law. Surrender Immediately!");
+		sendCityAuthorityChat(responder, isHuttCityAuthorityResponder(responder) ?
+				"You are in violation of Hutt Cartel law. Surrender immediately!" :
+				"You are in violation of Imperial Law. Surrender Immediately!");
 		reportCityAuthorityJedi(responder, strongAttacker, cleanupTime);
 		strongAttacker->sendSystemMessage("Local authorities order you to cease hostilities immediately.");
 		strongVictim->sendSystemMessage("Local authorities have warned your attacker to cease hostilities.");
@@ -930,18 +949,22 @@ void CombatManager::handleCityAuthorityIncapacitation(TangibleObject* source, Cr
 		return;
 
 	AiAgent* responder = source->asAiAgent();
-	if (!isCityAuthorityResponderFor(responder, offender) ||
+	const bool jediContainment = isJediContainmentResponderFor(responder, offender);
+	if ((!jediContainment && !isCityAuthorityResponderFor(responder, offender)) ||
 			offender->containsPendingTask(cityAuthorityTransportTask))
 		return;
 
 	const Time* responseEnd = offender->getCooldownTime(cityAuthorityResponse);
 	Time now;
+	uint64 custodyDuration = cityAuthorityTransportDelay;
 	if (responseEnd != nullptr && responseEnd->getMiliTime() > now.getMiliTime())
-		offender->updateCooldownTimer(cityAuthorityContained, responseEnd->getMiliTime() - now.getMiliTime());
+		custodyDuration = Math::max(custodyDuration, responseEnd->getMiliTime() - now.getMiliTime());
+	offender->updateCooldownTimer(cityAuthorityContained, custodyDuration);
 
 	sendCityAuthorityChat(responder, "Target down, Area Secure!");
 	const char* offense = offender->checkCooldownRecovery(cityAuthorityMurder) ? "escalation" : "murder";
-	callCityAuthorityArrest(offender, "arrestPlayer", offense, false);
+	callCityAuthorityArrest(offender, "arrestPlayer", offense, false,
+			jediContainment ? jediContainmentPrison : (isHuttCityAuthorityResponder(responder) ? "hutta" : "coruscant"));
 }
 
 /*

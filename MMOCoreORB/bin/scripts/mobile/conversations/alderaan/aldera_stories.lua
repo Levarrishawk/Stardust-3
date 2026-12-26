@@ -314,4 +314,81 @@ page("honey", "Mara kept the pot. I'll have to take her another next week.")
 page("freight", "The first cart arrived with a wheel of cheese for the palace. Tal asked whether it counted as a fifth wheel.")
 page("shared_cart", "We used to send the carts back empty. Now my drivers come home with cheese and half the gossip in the valley.")
 
+-- The Spirit of Appenza
+page("spirit", "Have you seen a little girl with two blue ribbons? Lio heard me tell the story of the stranger who comes down Appenza to choose a companion. This morning she left a note. 'It's a long way down. I'll meet them halfway.'", {
+	{"[The Spirit of Appenza] Where did she start?", "pilgrimage"}, {"I'll keep an eye out.", "later"}
+})
+page("pilgrimage", "By the basket on the southern path. She knows both trail riddles. Her father is flying search patterns, but he can't see a thing through this cloud. Take my rescue beacon.", {
+	{"I'll follow her trail and call him.", "take_spirit"}, {"Let me get ready first.", "later"}
+})
+page("take_spirit", "Look for the basket beyond the southeast edge of town. If the chimes go quiet, make for the fire ring. One bad gust can take a pilgrim right off that ridge.")
+page("idle_child", "I can see the whole city from here. I wonder if anyone down there can see me.")
+page("found", "Over here! The stranger told me to stay by the light. I gave them one of my ribbons so we'd know each other next time. Is that my father's beacon?", {
+	{"Switch it on. What did the stranger look like?", "beacon_reply"}
+})
+page("beacon_reply", "Dad says he's got my signal! He'll land on the north shelf. The stranger wore a pale coat with a blue ribbon. Only... it was tied on before I gave them mine.", {
+	{"I'll tell Pava exactly what you saw.", "keep_story"},
+	{"Let's look at those tracks while we wait.", "compare_tracks"}
+})
+page("keep_story", "There's Dad! Tell Pava the stranger chose me after all. I chose them back.")
+page("compare_tracks", "Those long marks could be a rescue ski. But how did it get here before Dad? There he is! I'll ask him.")
+page("wonder", "Her father just brought her home. Lio says a stranger kept her safe. Did she tell you about the ribbon?", {
+	{"It was already tied. She wants to hear the story again.", "wonder_reward"}
+})
+page("reason", "Lio's home. Her father found ski tracks near the light. The rescue team says they haven't used that shelf in years.", {
+	{"The wind could have covered the rest of the trail.", "reason_reward"}
+})
+page("wonder_reward", "When I was her age, the stranger wore red. So did I. Here, take the crystal from my first climb.")
+page("reason_reward", "Perhaps. I climbed there as a girl and once found my own footprints ahead of me. Keep my first wind crystal. See what you make of that.")
+page("done_wonder", "She leaves two ribbons in the basket now. One for herself, one for whoever comes down to meet her.")
+page("done_reason", "Lio has started a register of everyone who climbs Appenza. She leaves the first line blank.")
+
+-- The Photograph That Never Was
+page("photo", "My customer wants a stranger taken out of her picture of Istabith Falls. Look at this old plate from my grandfather's shop. Same woman. Same cup. Forty-three years between exposures.", {
+	{"[The Photograph That Never Was] Can we recreate the shots?", "take_photo"}, {"I'll come back.", "later"}
+})
+page("take_photo", "I've lined up three survey cameras along the shore. Match the old plates. The whole lake first, then the waterline through the middle, then the hand holding the cup.")
+page("idle_regular", "I used to make silver rings. These days I leave the fine work to my daughter.")
+page("regular", "Two moons? I made that ring for Nemi. Her husband cut little silver globes. They went to the falls every year with a flask of tea. She died the winter before the first camera went up.", {
+	{"Is anyone in the family still here?", "glass"}
+})
+page("glass", "Vina, their daughter. She visits the holographer at First Snow whenever she comes into town.")
+page("idle_visitor", "I'm waiting for a portrait. Father likes to keep them in the workshop.")
+page("visitor", "That's Mother. I was too little to remember her voice. Every year Father takes two cups to the lake and every year I wash them when he comes back.", {
+	{"Where did they sit?", "tea"}
+})
+page("tea", "A fire ring west of the water. He keeps a brass tea tin there. If he's left something of hers, please be gentle with it.")
+page("restore", "I tried a fresh plate. She smiled at the camera. What did you do?", {
+	{"Replaced a cell. Keep that portrait in the family.", "restore_reward"}
+})
+page("return_plate", "Vina has been waiting here all afternoon. Is that a memory plate?", {
+	{"It's her mother's voice. Let's play it for her.", "plate_reward"}
+})
+page("leave", "The customer wants an empty shoreline. Do I tell her what we found?", {
+	{"Give her a tighter crop. Leave the family their one day.", "leave_reward"}
+})
+page("restore_reward", "I'll have Vina take a third cup next year. Here's a framed study for you, just the falls.")
+page("plate_reward", "Vina laughed in exactly the same place as her mother. Here, I framed the picture of the falls for you.")
+page("leave_reward", "I'll mark the old plate 'private sitting'. Take this view of the falls. I shot it the next morning.")
+page("done_restore", "The family has booked a sitting by the water. Three people, they said.")
+page("done_plate", "Vina brought her father in to have a copy made. We spent the afternoon finding a machine old enough.")
+page("done_leave", "I close the shop one day a year now. No explanation on the door.")
+page("still_here", "Father brought an extra cup this year. I think he's been waiting a long time to ask me along.")
+page("at_home", "Mother always blew on her tea twice before she drank. I do that too.")
+page("anniversary", "I washed two cups this morning. Thank you for leaving them that day.")
+
+-- The Wind Riders
+page("wind", "Hear that low call? A great thranta is circling back for one of its own. I found a strand of cutting wire in the grass. My riding days are over, but I still know a poacher's knot.", {
+	{"[The Wind Riders] How do I bring it back?", "field_kit"}, {"I can't go just now.", "later"}
+})
+page("field_kit", "Follow the north shore west. Pick soft silverleaf for the cut and willow for a splint. Make a guiding loop from the net, unless you know how to settle a wild animal by hand. Expect company.", {
+	{"I'll get it back to the herd.", "take_wind"}, {"I'll gather a party first.", "later"}
+})
+page("take_wind", "You'll find their snapped line above the water. Keep close to the animal once you free it. If it bolts, look for it at the cache.")
+page("flight", "There! The one with the nick on its wing. See how the others slow down until it takes the lead?", {
+	{"It waited for their call before it took off.", "flight_reward"}
+})
+page("flight_reward", "That used to be my job, calling them in. Turns out they do it better. Take my old flight pack. The shoulder loops still have the original stitching.")
+page("done_flight", "They came low over the port at dawn. For the first time in years I caught myself reaching for my goggles.")
+
 addConversationTemplate("aldera_stories", story)

@@ -65,14 +65,15 @@ for b, rooms in pairs({
 	world[610000000 + b] = object{building = true}
 	for _, room in ipairs(rooms) do world[610000000 + room] = object{room = true, parent = 610000000 + b} end
 end
+function getWorldFloor(x,y,zone) assert(x == 2328 and y == -1320 and zone == "alderaan") return 459.74 end
 function spawnMobile(zone, name, timer, x, h, y, dir, parent)
 	assert(zone == "alderaan" and timer == 0 and (parent == 0 or world[parent].room))
 	local t = assert(templates[name], name)
 	assert(name:match("^aldera_civilian_") and #t.templates > 0 and t.faction == "" and t.socialGroup == "")
 	assert(t.pvpBitmask == NONE and t.baseXp == 0)
 	local role = name:match("^aldera_civilian_(.*)")
-	local giver = ({rancher=true, astronomer=true, critic=true, envoy=true, mechanic=true, keeper=true, reporter=true})[role]
-	local contact = giver or ({understudy=true, stylist=true, subscriber=true, musician=true, director=true, lead=true,
+	local giver = ({pilgrim=true, holographer=true, handler=true, rancher=true, astronomer=true, critic=true, envoy=true, mechanic=true, keeper=true, reporter=true})[role]
+	local contact = giver or ({visitor=true, regular=true, child=true, understudy=true, stylist=true, subscriber=true, musician=true, director=true, lead=true,
 		painter=true, historian=true, archivist=true, driver=true, registrar=true, coldstore=true, recorder=true,
 		labtech=true, injured=true, labdroid=true, delegate=true, orchardist=true, hill=true, attache=true, secretary=true})[role]
 	assert(t.conversationTemplate == (contact and "aldera_stories" or ""))
@@ -108,21 +109,21 @@ enabled = true
 local foyer = world[610000082]
 foyer.parent = 610000031
 play:start()
-assert(nextId == 73 and not member("theater", 1))
+assert(nextId == 76 and not member("theater", 1))
 foyer.parent = 610000081
 advance("theater")
 advance("springs")
-assert(nextId == 76 and outdoor == 19 and seated == 28 and #lines == 0)
+assert(nextId == 79 and outdoor == 22 and seated == 28 and #lines == 0)
 for i = 1, nextId do assert(world[i].name and world[i].mood and world[i].static) end
 local stale = events.theater.args
 events = {}
 play:start()
 play:visit(nil, stale)
-assert(nextId == 76 and #lines == 0, "duplicate population on restart")
+assert(nextId == 79 and #lines == 0, "duplicate population on restart")
 
 local keys = {}
 for key in pairs(events) do table.insert(keys, key) end
-assert(#keys == 28)
+assert(#keys == 30)
 for _, key in ipairs(keys) do advance(key) end
 assert(#lines == 0, "unsolicited speech")
 attend("theater")
@@ -143,10 +144,10 @@ advance("garage")
 local mechanic = member("garage", 1)
 world[mechanic.id] = nil
 advance("garage")
-assert(#lines == 2 and nextId == 76, "continued with missing partner")
+assert(#lines == 2 and nextId == 79, "continued with missing partner")
 listeners = {}
 advance("garage")
-assert(nextId == 77 and member("garage", 1) ~= mechanic)
+assert(nextId == 80 and member("garage", 1) ~= mechanic)
 attend("workshop")
 member("workshop", 1).combat = true
 advance("workshop")
@@ -163,7 +164,7 @@ for _, key in ipairs(keys) do
 		lines = {}
 		local delay = advance(key)
 		if #lines == 0 then
-			assert(key == "clinic" or key == "family" or key == "wings")
+			assert(key == "clinic" or key == "family" or key == "wings" or key == "flight" or key == "summit")
 			break
 		end
 		assert(lines[1] ~= last, "immediate repeat in " .. key)
@@ -176,7 +177,7 @@ for _, key in ipairs(keys) do
 		assert(#lines >= 2 and delay >= 120000 and delay <= 210000, key)
 	end
 end
-assert(total == 53 and gestures > 0 and nextId == 77)
+assert(total == 53 and gestures > 0 and nextId == 80)
 enabled = false
 for _, key in ipairs(keys) do assert(not advance(key)) end
-print("Aldera civilian life passed: 75 residents and one lab droid, 28 seats, 53 exchanges, restart, interruption and recovery")
+print("Aldera civilian life passed: 78 residents and one lab droid, 28 seats, 53 exchanges, restart, interruption and recovery")

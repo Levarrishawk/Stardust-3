@@ -39,9 +39,11 @@ function NayliOutpostScreenPlay:spawnMobiles()
 	self:setMoodString(pNpc, "neutral")
 
 	pNpc = spawnMobile("chandrila", "chandrila_park_ranger",60,-5255.0,23.0,345.1,151,0)
+	ChandrilaCivilianLife:bind("rangers", 1, pNpc)
 	self:setMoodString(pNpc, "conversation")
 	
 	pNpc = spawnMobile("chandrila", "chandrila_park_ranger",60,-5254.0,23.0,343.0,-18,0)
+	ChandrilaCivilianLife:bind("rangers", 2, pNpc)
 	self:setMoodString(pNpc, "conversation")
 	
 	pNpc = spawnMobile("chandrila", "chandrila_park_ranger",60,-5271.7,18.2,268.9,-123,0)
@@ -50,16 +52,23 @@ function NayliOutpostScreenPlay:spawnMobiles()
   pNpc = spawnMobile("chandrila", "chandrila_park_ranger",60,-5214.4,20.1,312.0,-90,0)
   self:setMoodString(pNpc, "conversation")
 
-	pNpc = spawnMobile("chandrila", "commoner",60,4.4,0.6,2.2,-42,35792086)
+	pNpc = spawnMobile("chandrila", "chandrila_len",60,4.4,0.6,2.2,-42,35792086)
+	if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
+	ChandrilaCivilianLife:bind("house", 1, pNpc)
   self:setMoodString(pNpc, "conversation")
 	
-	pNpc = spawnMobile("chandrila", "commoner",60,1.3,0.6,4.2,133,35792086)
+	pNpc = spawnMobile("chandrila", "chandrila_miri",60,1.3,0.6,4.2,133,35792086)
+	if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
+	ChandrilaCivilianLife:bind("house", 2, pNpc)
   self:setMoodString(pNpc, "conversation")
   
-  pNpc = spawnMobile("chandrila", "commoner",60,-5243.8,19.7,317.5,-140,0)
+  pNpc = spawnMobile("chandrila", "chandrila_ilo",60,-5243.8,19.7,317.5,-140,0)
+  ChandrilaCivilianLife:bind("pavilion", 1, pNpc)
+  if pNpc then AiAgent(pNpc):addObjectFlag(AI_STATIC) end
   self:setMoodString(pNpc, "conversation")
   
   pNpc = spawnMobile("chandrila", "noble",60,-5246.7,19.6,313.4,29,0)
+  ChandrilaCivilianLife:bind("pavilion", 2, pNpc)
   self:setMoodString(pNpc, "conversation")
   
   -- Squalls

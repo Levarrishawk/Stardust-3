@@ -6,6 +6,8 @@ AlderaStories = ScreenPlay:new { numberOfActs = 1, screenplayName = "AlderaStori
 registerScreenPlay("AlderaStories", true)
 includeFile("quests/aldera_trail.lua")
 includeFile("quests/aldera_reception.lua")
+includeFile("quests/aldera_field.lua")
+local wild = require("screenplays.quests.aldera_wilds")
 
 -- Only the state name is durable. Field actors and the civilian roster are
 -- resolved by their current object IDs, never persisted on a character.
@@ -163,6 +165,11 @@ local objectives = {
 	family_report = orin, trade_report = orin
 }
 
+for k, v in pairs(wild.stories) do stories[k] = v end
+for k, v in pairs(wild.contacts) do contacts[k] = v end
+for k, v in pairs(wild.talks) do talks[k] = v end
+for k, v in pairs(wild.objectives) do objectives[k] = v end
+
 local function tell(p, message)
 	CreatureObject(p):sendSystemMessage(message)
 end
@@ -191,7 +198,9 @@ local function syncJournal(p, story, state, notify)
 	if not path then return end
 	-- Quest-wide counters outlive a task change on the client. Replace them
 	-- on restart and resend them after login, even outside the counted step.
-	if story == "seating" then
+	if wild.stories[story] then
+		AlderaStories:wildProgress(p, story, state, path)
+	elseif story == "seating" then
 		if state == "cards" then
 			AlderaStories:cardCount(p, AlderaStories:placedCards(p))
 		elseif state == "dairy" or not notify then
@@ -217,7 +226,7 @@ function AlderaStories:playerLoggedIn(p)
 		if state ~= story then
 			if story == "old" and self:lostTrail(p) and isZoneEnabled(zone) then
 				self:resetTrail(p)
-			else
+			elseif not self:recoverWild(p, story, state) then
 				syncJournal(p, story, state, false)
 			end
 		end
@@ -233,6 +242,7 @@ function AlderaStories:advance(p, story, state)
 		local before = self:stage(p, story)
 		if before ~= state and self:trailSeconds(p, before) then AlderaJournal.timer(p, quest.key, before, 0) end
 	end
+	if wild.stories[story] then self:leaveWild(p, story, self:stage(p, story), state) end
 	writeScreenPlayData(p, self.screenplayName, story, state)
 	syncJournal(p, story, state, true)
 	if nextStop then
@@ -263,6 +273,8 @@ local followups = {
 	done_family = {orchardist = "reunion", hill = "honey"},
 	done_trade = {delegate = "freight", orchardist = "shared_cart"}
 }
+
+for k, v in pairs(wild.followups) do followups[k] = v end
 
 local function meeting(p, npc, action)
 	-- Verify the actual resident, including replacements after a city restart.
@@ -318,7 +330,7 @@ function AlderaStoryHandler:runScreenHandlers(template, p, npc, selected, screen
 		elseif action == "directions" then
 			if story == "old" and AlderaStories:lostTrail(p) then
 				AlderaStories:resetTrail(p)
-			else
+			elseif not AlderaStories:recoverWild(p, story, state) then
 				AlderaStories:advance(p, story, state)
 			end
 		elseif action == "working" and objectives[state] then
@@ -377,6 +389,8 @@ local sites = {
 		cell = 610000029, building = 610000018, x = 17, h = 3.225, y = -24.64, angle = 90}
 }
 
+for k, v in pairs(wild.sites) do sites[k] = v end
+
 local function siteKey(name) return "AlderaStories:site:" .. name end
 
 local function placed(name, cell)
@@ -387,7 +401,7 @@ end
 
 function AlderaStories:start()
 	if not isZoneEnabled(zone) then return end
-	local missing = false
+	local missing = not self:spawnHerd()
 	for name, site in pairs(sites) do
 		local parent = site.cell or 0
 		if not placed(name, parent) then
@@ -428,7 +442,9 @@ local function currentSite(item, p)
 		if readData(siteKey(name)) == id and SceneObject(item):getParentID() == (site.cell or 0) then
 			if site.story == "old" and AlderaStories:lostTrail(p) then return "lost", site end
 			local state = AlderaStories:stage(p, site.story)
-			if state == name or (name == "bench" and state == "playback") then return state, site end
+			if state == name or (name == "bench" and state == "playback") or (name == "net" and wild.cache[state]) then
+				return state, site
+			end
 			return
 		end
 	end
@@ -463,10 +479,12 @@ local choices = {
 	}
 }
 
+for k, v in pairs(wild.choices) do choices[k] = v end
+
 -- The bench and its playback use the same prop. Disjoint IDs keep a
 -- repeated repair click from selecting a recording on the next step.
 local function choiceBase(name)
-	return name == "playback" and 22 or 19
+	return wild.bases[name] or (name == "playback" and 22 or 19)
 end
 
 local function available(p, choice)
@@ -518,7 +536,10 @@ function AlderaStoryMenu:handleObjectMenuSelect(item, p, option)
 		AlderaStories:placeCard(p, option)
 	elseif choices[name] then
 		local choice = choices[name][option - choiceBase(name)]
-		if available(p, choice) then
+		if not available(p, choice) then return 0 end
+		if wild.choices[name] then
+			AlderaStories:wildChoice(p, name, site, choice)
+		else
 			tell(p, choice[3])
 			if choice[2] then AlderaStories:advance(p, site.story, choice[2]) end
 		end

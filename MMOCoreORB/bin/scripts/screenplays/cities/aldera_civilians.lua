@@ -34,7 +34,7 @@ local groups = {
 	grove = {
 		cell = 0,
 		cast = {
-			{"elder", "Grove Regular", 1193.7, 28.457, -1213.4, -12, "happy"},
+			{"regular", "Rell (Grove Regular)", 1193.7, 28.457, -1213.4, -12, "happy"},
 			{"local", "Off-duty Conductor", 1193.4, 28.457, -1211.9, 169, "conversation"},
 			{"student", "Botany Student", 1190.2, 28.457, -1220.3, -126, "calm"},
 			{"grower", "Arboretum Gardener", 1189.1, 28.457, -1221.3, 48, "neutral"}
@@ -66,11 +66,20 @@ local groups = {
 			 {4, "I let the students who built it sit through a whole lecture beside it."}}
 		}
 	},
+	flight = {
+		cell = 0,
+		cast = {{"handler", "Sela Tor (Retired Thranta Handler)", 1118, 28, -1160, 18, "neutral"}}
+	},
+	summit = {
+		cell = 0,
+		cast = {{"child", "Lio (Young Pilgrim)", 2328, false, -1320, -120, "neutral"}}
+	},
 	firstSnow = {
 		cell = 0,
 		cast = {
-			{"artisan", "Street Holographer", 1119, 27.6, -1346, 141, "neutral"},
-			{"guest", "Visitor from the Lake District", 1120.4, 27.6, -1347.7, -40, "happy"}
+			{"holographer", "Den Varo (Street Holographer)", 1119, 27.6, -1346, 141, "neutral"},
+			{"visitor", "Vina (Visitor from the Lake District)", 1120.4, 27.6, -1347.7, -40, "happy"},
+			{"pilgrim", "Pava Renn (Elder Pilgrim)", 1115, 27.6, -1345, 105, "calm"}
 		},
 		scenes = {
 			{{1, "Half a step to your left. Hold it there.", "point_left"},
@@ -426,7 +435,8 @@ local function castFor(key, group, populate)
 		local id = readData(slot)
 		local p = id ~= 0 and getSceneObject(id)
 		if populate and (not p or SceneObject(p):getZoneName() == "" or (SceneObject(p):isAiAgent() and CreatureObject(p):isDead())) then
-			p = spawnMobile(zone, "aldera_civilian_" .. spec[1], 0, spec[3], spec[4], spec[5], spec[6], group.cell)
+			local h = spec[4] or getWorldFloor(spec[3], spec[5], zone)
+			p = h and spawnMobile(zone, "aldera_civilian_" .. spec[1], 0, spec[3], h, spec[5], spec[6], group.cell)
 			if atPost(p, group, spec[1]) then
 				CreatureObject(p):setCustomObjectName(spec[2])
 				CreatureObject(p):setMoodString(spec[7])
