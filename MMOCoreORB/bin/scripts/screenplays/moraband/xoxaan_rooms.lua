@@ -3,7 +3,9 @@ local W=require("screenplays.moraband.outpost")
 local R={}
 local building,zone,prefix=42000004,"moraband","MorabandXoXaan:"
 local function post(room,x,y,heading,label,model,site,lift)
-	return {cell=building+room,x=x,y=y,floor=2.020203,h=2.020203+(lift or 0),heading=heading,
+	-- Both gallery cases stand on the high landing, clear of the two side ramps.
+	local floor=room>=9 and 2.700203 or 2.020203
+	return {cell=building+room,x=x,y=y,floor=floor,h=floor+(lift or 0),heading=heading,
 		label=label,site=site,path=model and "object/tangible/furniture/"..model..".iff"}
 end
 
@@ -24,7 +26,21 @@ R.posts={
 	screen=post(4,-81,10.5,0,"04 - Folding screen and row plan","all/frn_all_table_s03"),
 	light=post(4,-81,10.5,0,"04 - Field lamp","all/frn_all_lamp_desk_s01_lit","screen",0.75),
 	well=post(5,-73,-10,90,"05 - Dry well survey case","plain/plain_chest_s01"),
-	pickup=post(5,-73,-10,90,"05 - Well receiver","decorative/pitcher_full","well",0.942)
+	pickup=post(5,-73,-10,90,"05 - Well receiver","decorative/pitcher_full","well",0.942),
+	bench=post(6,38,11,0,"06 - Exercise bench and mould","all/frn_all_table_s03"),
+	benchLamp=post(6,38,11,0,"06 - Raking lamp","all/frn_all_lamp_desk_s01_lit","bench",0.75),
+	bays=post(7,71,12,0,"07 - Six bay fittings","plain/plain_chest_s01"),
+	tokens=post(7,71,12,0,"07 - Movement tokens","decorative/basket_closed","bays",0.942),
+	casts=post(8,57,-15,90,"08 - Field tray and slab index","all/frn_all_table_s02"),
+	castLamp=post(8,57,-15,90,"08 - Transfer lamp","all/frn_all_lamp_desk_s01_lit","casts",0.75),
+	handCast=post(8,60,-9,180,"08 - Mirror rubbing","all/frn_all_toolchest_med_s01"),
+	archCast=post(8,66,-10,270,"08 - Barred arch rubbing","all/frn_all_toolchest_med_s01"),
+	cupCast=post(8,65,-16,0,"08 - Cup rubbing","all/frn_all_toolchest_med_s01"),
+	gallery=post(9,-4.2,-11.25,180,"09 - Folding ward model","all/frn_all_table_s03"),
+	workLight=post(9,-4.35,-11.25,180,"09 - Gallery work light","all/frn_all_lamp_desk_s01_lit","gallery",0.75),
+	tracks=post(9,4.2,-11.25,180,"09 - Two track rubbings","plain/plain_chest_s01"),
+	sanctum=post(10,4,-21.4,270,"10 - Inspection screen transfer","all/frn_all_table_s02"),
+	folio=post(10,4,-21.4,270,"10 - Sanctum transparencies","decorative/basket_closed","sanctum",0.75)
 }
 
 local function validCell(d)

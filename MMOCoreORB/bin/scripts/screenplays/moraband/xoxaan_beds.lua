@@ -137,6 +137,8 @@ local function relay(k,id,f,add)
 	if not station(k) or not f.support then return end
 	if f.relay then
 		if id=="kite" then
+			if f.mould then add("Compare the kite on the mould.","tMarks") end
+			if not f.sequence then add("Find the left wing.","tLeft") end
 			add("Play the return journey.","reverse")
 			return "The pair goes away. The scrape comes back. At the well end, under the long scrape, a kite with a crooked tail. A nick halfway down, an extra loop where the string meets the frame.\n\n'Wait till he's gone.'\n\nVes  /  I'd like to know who he was."
 		end

@@ -46,7 +46,9 @@ local function sync(p,f)
 			for i=0,n-1 do
 				if not Journal.taskDone(p,key,i) then Journal.task(p,key,i,"complete",false) end
 			end
-			if n==#tasks then Journal.complete(p,key,true)
+			if n==#tasks then
+				Journal.complete(p,key,true)
+				if MorabandAwards then MorabandAwards:notice(p,key) end
 			elseif not Journal.taskActive(p,key,n) then Journal.task(p,key,n,"active",true) end
 		end
 		if n<#tasks then return end

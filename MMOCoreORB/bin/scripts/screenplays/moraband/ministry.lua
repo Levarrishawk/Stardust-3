@@ -28,7 +28,9 @@ local function journal(p,name,done,total)
 	for i=0,done-1 do
 		if not Journal.taskDone(p,k,i) then Journal.task(p,k,i,"complete",false) end
 	end
-	if done==total then Journal.complete(p,k,true)
+	if done==total then
+		Journal.complete(p,k,true)
+		if MorabandAwards then MorabandAwards:notice(p,k) end
 	elseif not Journal.taskActive(p,k,done) then Journal.task(p,k,done,"active",true) end
 end
 
@@ -166,6 +168,7 @@ local function intro(p,role,screen)
 		if role=="ct" then c:addOption("Mark Dreshdae. I'll travel overland.","dreshdae_way") end
 	end
 	if role=="omor" and MorabandAcademy then c:addOption("The Last Class - open the Academy study.","last_class") end
+	if role=="omor" and MorabandPall then c:addOption("Tomb of Ajunta Pall - Strangers in a Strange Land.","pall_strangers") end
 	if role=="reltha" and MorabandHouse then c:addOption("The House of Silence - Den Iven's transfer.","house_silence") end
 	if MorabandRepository and (role=="ct" or role=="reltha") then
 		c:addOption("Tell me about the Imperial Archaeological Repository.","repo_visit")
@@ -181,11 +184,16 @@ local function intro(p,role,screen)
 		c:addOption("Shyrack Cave - the search for Nara Peth.","cave_search")
 	end
 	if role=="kess" and n>=4 and n<6 then c:addOption("Who wrote the last line?","kess") end
-	if role=="orderly" and MorabandXoXaan then c:addOption("The Quiet Ward - call Dr. Seln about the brass bird.","ward_bird") end
+	if role=="orderly" and MorabandXoXaan then c:addOption("The Quiet Ward - brass bird and rescue drill.","ward_bird") end
+	if role=="bex" and MorabandReliquary then c:addOption("Sith Reliquary - the Low Quay claim.","reliq_claim") end
+	if role=="taelan" and MorabandHord then c:addOption("Tomb of Tulak Hord - Take the Weight.","hord_rescue") end
+	if role=="bray" and MorabandSadow then c:addOption("Tomb of Naga Sadow - A Tomb Without a Body.","sadow_body") end
+	if role=="bex" and MorabandRagnos then c:addOption("Tomb of Marka Ragnos - The Court of the Dead.","ragnos_rise") end
 	if role=="eleth" and n==7 then c:addOption("What's the valley still worth?","answer") end
 	if role=="kess" and get(p,"ending")=="release" then c:addOption("Show me the cutters' copy.","file") end
 	if role=="ct" then
 		c:addOption("Directions and local services.","directions")
+		if MorabandAwards then c:addOption("Collect field pay, titles and keepsakes.","field_awards") end
 		c:addOption("Mark an outpost contact.","route")
 		c:addOption("Mark a valley reader.","valley")
 		if n>=1 then c:addOption("Review my case notes.","archive") end
@@ -260,6 +268,9 @@ function MorabandMinistryHandler:runScreenHandlers(t,p,o,selected,screen)
 	if id=="archive" or id=="route" or id=="valley" or id=="roll_notes" or notes[id] then
 		if role~="ct" then return reject() end
 		return review(p,id,screen)
+	elseif id=="field_awards" then
+		if role~="ct" or from~="hello" or not MorabandAwards then return reject() end
+		MorabandAwards:open(p,o)
 	elseif id=="cave_search" then
 		if (role~="orderly" and role~="taelan") or from~="hello" or not MorabandCave then return reject() end
 		MorabandCave:open(p,o)
@@ -275,6 +286,21 @@ function MorabandMinistryHandler:runScreenHandlers(t,p,o,selected,screen)
 	elseif id=="ward_bird" then
 		if role~="orderly" or from~="hello" or not MorabandXoXaan then return reject() end
 		MorabandXoXaan:open(p,o)
+	elseif id=="reliq_claim" then
+		if role~="bex" or from~="hello" or not MorabandReliquary then return reject() end
+		MorabandReliquary:open(p,o)
+	elseif id=="hord_rescue" then
+		if role~="taelan" or from~="hello" or not MorabandHord then return reject() end
+		MorabandHord:open(p,o)
+	elseif id=="sadow_body" then
+		if role~="bray" or from~="hello" or not MorabandSadow then return reject() end
+		MorabandSadow:open(p,o)
+	elseif id=="ragnos_rise" then
+		if role~="bex" or from~="hello" or not MorabandRagnos then return reject() end
+		MorabandRagnos:open(p,o)
+	elseif id=="pall_strangers" then
+		if role~="omor" or from~="hello" or not MorabandPall then return reject() end
+		MorabandPall:open(p,o)
 	elseif id=="repo_comment" then
 		if role~="eleth" or from~="hello" or not MorabandRepository then return reject() end
 		local reply=MorabandRepository:directorReply(p)
@@ -390,6 +416,21 @@ local function choices(p,site,key)
 	if site=="xoxaan" and key=="index" and MorabandXoXaan then
 		add("The Quiet Ward - Seln's field channel","ward_bird")
 	end
+	if site=="reliquary" and key=="index" and MorabandReliquary then
+		add("The Empty Pedestals - Reliquary field desk","reliq_claim")
+	end
+	if site=="hord" and key=="index" and MorabandHord then
+		add("Expedition channel - Take the Weight / Dead Ground","hord_rescue")
+	end
+	if site=="sadow" and key=="index" and MorabandSadow then
+		add("Expedition channel - A Tomb Without a Body","sadow_body")
+	end
+	if site=="ragnos" and key=="index" and MorabandRagnos then
+		add("Expedition channel - All Rise","ragnos_rise")
+	end
+	if site=="pall" and key=="index" and MorabandPall then
+		add("Expedition channel - Strangers in a Strange Land","pall_strangers")
+	end
 	return list
 end
 
@@ -452,6 +493,26 @@ function S:readPlate(p,sui,event,row)
 	end
 	if id=="ward_bird" then
 		if site=="xoxaan" and from=="index" and MorabandXoXaan then MorabandXoXaan:open(p,o) end
+		return
+	end
+	if id=="reliq_claim" then
+		if site=="reliquary" and from=="index" and MorabandReliquary then MorabandReliquary:open(p,o) end
+		return
+	end
+	if id=="hord_rescue" then
+		if site=="hord" and from=="index" and MorabandHord then MorabandHord:open(p,o) end
+		return
+	end
+	if id=="sadow_body" then
+		if site=="sadow" and from=="index" and MorabandSadow then MorabandSadow:open(p,o) end
+		return
+	end
+	if id=="ragnos_rise" then
+		if site=="ragnos" and from=="index" and MorabandRagnos then MorabandRagnos:open(p,o) end
+		return
+	end
+	if id=="pall_strangers" then
+		if site=="pall" and from=="index" and MorabandPall then MorabandPall:open(p,o) end
 		return
 	end
 	local fact,job = findings[id],conclusions[id]

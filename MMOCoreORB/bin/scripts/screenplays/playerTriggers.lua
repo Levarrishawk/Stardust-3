@@ -56,6 +56,11 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	if MorabandHouse then MorabandHouse:playerLoggedIn(pPlayer) end
 	if MorabandRepository then MorabandRepository:playerLoggedIn(pPlayer) end
 	if MorabandXoXaan then MorabandXoXaan:playerLoggedIn(pPlayer) end
+	if MorabandReliquary then MorabandReliquary:playerLoggedIn(pPlayer) end
+	if MorabandHord then MorabandHord:playerLoggedIn(pPlayer) end
+	if MorabandSadow then MorabandSadow:playerLoggedIn(pPlayer) end
+	if MorabandRagnos then MorabandRagnos:playerLoggedIn(pPlayer) end
+	if MorabandPall then MorabandPall:playerLoggedIn(pPlayer) end
 	if RebelPassenger then RebelPassenger:playerLoggedIn(pPlayer) end
 	if (RebelAppraisal ~= nil) then
 		RebelAppraisal:playerLoggedIn(pPlayer)

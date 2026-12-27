@@ -11,11 +11,19 @@ local window=15321
 local marker=Journal.key("mora_xoxaan_bird")
 local jobs={
 	{"bird",{"perch","screen","folded"},"field"},
-	{"beds",{"outer","inner","support","relay"},"folded"}
+	{"beds",{"outer","inner","support","relay"},"folded"},
+	{"trials",{"exercise","fittings","faces","sequence"},"folded"},
+	{"round",{"orientation","observed","warning","count","joined"},"bothWings"},
+	{"ward",{"visit","sheet","wishes","withdrawn","handover"},"joined"},
+	{"watch",{"watchDuty","washer"},"watchJob"},
+	{"sling",{"sling","shortcut","extraction","turn","returned"},"slingJob"}
 }
+-- Inclusive Lua positions for each group of independent tasks.
+local parallel={beds={1,2},trials={1,3},ward={2,3},watch={1,2}}
 
 local function evidence(p)
 	return setmetatable({}, {__index=function(t,k)
+		if k=="bothWings" then return t.relay and t.sequence end
 		local value=readScreenPlayData(p,S.screenplayName,k)
 		if value and value~="" then t[k]=value return value end
 	end})
@@ -26,9 +34,10 @@ local function sync(p,f)
 		local key=Journal.key("mora_xoxaan_"..job[1])
 		if f[job[3]] and not Journal.done(p,key) and (Journal.active(p,key) or Journal.begin(p,key,true)) then
 			local ready=true
+			local group=parallel[job[1]]
 			for i,flag in ipairs(job[2]) do
-				-- The two sets of couches can be inspected in either order.
-				if not ready and not (job[1]=="beds" and i==2) then break end
+				-- A missing prerequisite blocks the group's first row as well.
+				if not ready and not (group and i>group[1] and i<=group[2]) then break end
 				if f[flag] then
 					if not Journal.taskDone(p,key,i-1) then Journal.task(p,key,i-1,"complete",false) end
 				else
@@ -36,7 +45,10 @@ local function sync(p,f)
 					if not Journal.taskActive(p,key,i-1) then Journal.task(p,key,i-1,"active",true) end
 				end
 			end
-			if ready then Journal.complete(p,key,true) end
+			if ready then
+				Journal.complete(p,key,true)
+				if MorabandAwards then MorabandAwards:notice(p,key) end
+			end
 		end
 	end
 end
@@ -49,23 +61,56 @@ local function point(p,k)
 	end
 end
 
-local function record(p,k,f,flag,value)
-	if not C.valid(k,f,flag) then return false end
+-- Share a single approach marker. A practice game never opens a job.
+local function busy(f)
+	return (f.field and not f.handover) or (f.watchJob and not (f.watchDuty and f.washer))
+		or (f.slingJob and not f.returned)
+end
+local mutable={roundModel=true,watchGame=true,routeBoard=true}
+local function record(p,k,f,flag,value,page)
+	if not C.valid(k,f,flag,value,page) then return false end
 	if flag=="telling" then
 		if value~="field" and value~="incident" then return false end
-	elseif f[flag] then return false end
+	elseif not mutable[flag] and f[flag] then return false end
+	local wasBusy=busy(f)
 	writeScreenPlayData(p,S.screenplayName,flag,value or "1")
 	writeScreenPlayData(p,S.screenplayName,"revision",tostring((tonumber(f.revision) or 0)+1))
-	if flag=="field" then point(p,"xoxaan") end
-	if flag=="relay" then
-		if not f.paidRelay then
-			writeScreenPlayData(p,S.screenplayName,"paidRelay","1")
+	if flag=="relay" or flag=="sequence" then
+		local beds=flag=="relay"
+		local paid=beds and "paidRelay" or "paidSequence"
+		if not f[paid] then
+			writeScreenPlayData(p,S.screenplayName,paid,"1")
 			CreatureObject(p):addBankCredits(250,true)
-			CreatureObject(p):sendSystemMessage("Where Fingers Reach - 250 credits deposited for the acoustic survey.")
+			CreatureObject(p):sendSystemMessage(beds and "Where Fingers Reach - 250 credits deposited for the acoustic survey."
+				or "Fit to Be Kept - 250 credits deposited for the reconstruction.")
 		end
-		Journal.clearWaypoint(p,marker)
+		if beds then writeScreenPlayData(p,S.screenplayName,"trialsLead","1") end
+		if (beds and f.sequence) or (not beds and f.relay) then
+			writeScreenPlayData(p,S.screenplayName,"roundLead","1")
+			CreatureObject(p):sendSystemMessage("The Attendant's Round - the folding model is in gallery 09, through the well or slab room.")
+		end
+	elseif flag=="joined" then
+		writeScreenPlayData(p,S.screenplayName,"wardLead","1")
+		CreatureObject(p):sendSystemMessage("The Quiet Ward - Seln has one last question. Use either row tray or the listening case in 04.")
+	elseif flag=="handover" then
+		if not f.paidWard then
+			writeScreenPlayData(p,S.screenplayName,"paidWard","1")
+			CreatureObject(p):addBankCredits(500,true)
+			CreatureObject(p):sendSystemMessage("The Quiet Ward - 500 credits deposited for the reconstruction.")
+		end
+	elseif flag=="watchGame" and not f.watchDuty then
+		local duty=C.watchResult(value)
+		if duty then writeScreenPlayData(p,S.screenplayName,"watchDuty",duty) end
+	elseif flag=="returned" and not f.paidSling then
+		writeScreenPlayData(p,S.screenplayName,"paidSling","1")
+		CreatureObject(p):addBankCredits(250,true)
+		CreatureObject(p):sendSystemMessage("A Dry Run - 250 credits deposited for the checked route.")
 	end
-	sync(p,evidence(p))
+	local updated=evidence(p)
+	-- A visitor can accept with both practice results already saved.
+	if not wasBusy and busy(updated) then point(p,"xoxaan")
+	elseif (wasBusy or flag=="watchJob") and not busy(updated) then Journal.clearWaypoint(p,marker) end
+	sync(p,updated)
 	return true
 end
 
@@ -76,7 +121,23 @@ end
 function S:playerLoggedIn(p)
 	if p and isZoneEnabled("moraband") and SceneObject(p):isPlayerCreature() and CreatureObject(p):getPlayerObject() then
 		deleteData(session(p))
-		sync(p,evidence(p))
+		local f=evidence(p)
+		-- The original end of the right wing removed the approach marker.
+		if f.folded and f.relay and not f.sequence and not f.trialsLead then
+			point(p,"xoxaan")
+			writeScreenPlayData(p,S.screenplayName,"trialsLead","1")
+		end
+		-- Older records lost the reader marker on finishing the second wing.
+		if f.bothWings and not f.joined and not f.roundLead then
+			point(p,"xoxaan")
+			writeScreenPlayData(p,S.screenplayName,"roundLead","1")
+		end
+		-- The previous gallery ending cleared the marker on joining the two sheets.
+		if f.joined and not f.handover and not f.wardLead then
+			point(p,"xoxaan")
+			writeScreenPlayData(p,S.screenplayName,"wardLead","1")
+		end
+		sync(p,f)
 	end
 end
 
@@ -133,7 +194,7 @@ function S:inspect(p,sui,event,row)
 	local _,rows=C.page(p,k,id,f)
 	local pick=rows and rows[row+1]
 	if not pick or pick[2]~=data:getStoredData(tostring(math.floor(row))) then return end
-	if pick[3] and not record(p,k,f,pick[3],pick[4]) then return end
+	if pick[3] and not record(p,k,f,pick[3],pick[4],id) then return end
 	if pick[5] then point(p,pick[5]) end
 	show(p,o,k,pick[2])
 end
@@ -163,14 +224,22 @@ function MorabandXoXaanHandler:runScreenHandlers(t,p,o,selected,screen)
 		local copy=LuaConversationScreen(screen):cloneScreen()
 		local c=LuaConversationScreen(copy)
 		local f=evidence(p)
-		if k=="seln" then
-			c:setCustomDialogText(f.relay and "Wait till he's gone. I keep wondering how long they had to wait." or
+		local line=C.hello(k,f)
+		if line then c:setCustomDialogText(line)
+		elseif k=="seln" then
+			c:setCustomDialogText(f.joined and "One that I know of. I keep wanting to fill the other boxes." or
+				f.bothWings and "The examiner carried a board. I'd like you to take a turn with it in the gallery." or
+				f.sequence and "I've turned my demonstration card face down. I owe Ves a conversation." or
+				f.relay and "Wait till he's gone. I keep wondering how long they had to wait." or
 				f.folded and "I've crossed out the title. What did you find under the beds?" or "Close your hand. Now tell me what you saw.")
 		else
-			c:setCustomDialogText(f.relay and "That last scrape. Did you feel it through the cup?" or
+			c:setCustomDialogText(f.joined and "The sleeve on the model needs mending. Somebody's put a pencil through it." or
+				f.bothWings and "I can work either end of the model. You choose which way to come in." or
+				f.sequence and "I've taken the strip off our copy. Here. You choose the weight." or
+				f.relay and "That last scrape. Did you feel it through the cup?" or
 				f.folded and "There was a mirror in the drawing. She's put it on the wrong side." or "Would you mind telling the doctor that birds have feet?")
 		end
-		c:addOption(f.field and "Go over the survey with me." or "Tell me about the brass bird.",k)
+		c:addOption(f.handover and "How did the demonstration go?" or f.visit and "Let's talk about tomorrow." or f.field and "Go over the survey with me." or "Tell me about the brass bird.",k)
 		c:addOption("Another time.","later")
 		return copy
 	end

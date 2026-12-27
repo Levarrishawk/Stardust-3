@@ -38,7 +38,7 @@ function C.page(k,id,f,add)
 	if id=="dispute" and (k=="aven" or k=="senna") then
 		add("I'll compare the tablets. Keep both papers for now.","mediate","dispute")
 		add("I'll leave you to lunch.","site")
-		return "Two papers give different years for the death of the same governor. Aven wants Senna's retracted. Senna wants Aven's. Both have offered you the same sandwich. There is no fee."
+		return "Two papers give different years for the death of the same governor. Aven wants Senna's retracted. Senna wants Aven's. Both have offered you the same sandwich. The Ministry pays 10,000 credits for the review."
 	end
 	if id=="mediate" or id=="copies" then
 		if f.dispute and not f.dates then add("Try switching the dates.","swap") end

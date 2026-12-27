@@ -1,19 +1,23 @@
 -- The two demonstrations are public. Asking Seln to take the case is a separate act.
 local B=require("screenplays.moraband.xoxaan_beds")
-local C={}
-local function atBird(k)
-	return k=="seln" or k=="ves" or k=="table" or k=="set"
-end
+local T=require("screenplays.moraband.xoxaan_trials")
+local G=require("screenplays.moraband.xoxaan_round")
+local Q=require("screenplays.moraband.xoxaan_ward")
+local A=require("screenplays.moraband.xoxaan_watch")
+local D=require("screenplays.moraband.xoxaan_sling")
+local C={hello=Q.hello,watchResult=A.result}
+local atBird=Q.basin
 local function contact(k)
 	return atBird(k) or k=="xoxaan" or k=="orderly"
 end
 
-function C.valid(k,f,flag)
+function C.valid(k,f,flag,value,page)
 	if flag=="field" then return contact(k) end
 	if flag=="perch" or flag=="screen" then return atBird(k) end
 	if flag=="folded" then return f.field and f.perch and f.screen end
 	if flag=="telling" then return true end
-	return B.valid(k,f,flag)
+	return B.valid(k,f,flag) or T.valid(k,f,flag) or G.valid(k,f,flag,value)
+		or Q.valid(k,f,flag,value,page) or A.valid(k,f,flag,value,page) or D.valid(k,f,flag,value,page)
 end
 
 local greeting={
@@ -36,12 +40,15 @@ local notes={
 	relay="Two knocks pass from bed to bed. One scrape comes back. The last mark is a little kite with a crooked tail.\n\nUnderneath, in a small hand, 'Wait till he's gone.'"
 }
 local function nextStep(f)
-	if f.relay then return "The acoustic survey is complete. Seln paid 250 credits. Your copy of the kite and its inscription is in the field book. Try the relay again at the listening cup or ask Ves about the mirror." end
+	if f.joined then return Q.nextStep(f) end
+	if f.bothWings then return G.nextStep(f) end
+	if f.relay then return "The acoustic survey is complete. Open the left wing sheets for Fit to Be Kept. From the well in 05 take the gallery in 09 to the ring of slabs in 08. From the basin in 02 take the left passage to 06." end
 	if not f.field then return "The expedition is taking visitors. Talk to Seln by the basin, call her through the orderly or use the XoXaan reader outside. Your own observations are kept even if you never take the work." end
 	if not f.perch then return "A Bird in the Hand  /  Inside the temple, go straight past the entrance figures to the basin in 02. Take the holder's seat at the brass bird table. Find what moves both wings together." end
 	if not f.screen then return "A Bird in the Hand  /  Take the observer's seat at the basin in 02. Compare the folded wings with what is underneath the cloth. Lift the screen on the last trial." end
 	if not f.folded then return "Both trials are recorded. Open Seln's print. Tell her what the attendant could actually have seen." end
-	if not f.outer and not f.inner then return "Where Fingers Reach  /  Face into the temple from the entrance. Take the right branch at the basin to the two outer couches in 03. Continue through the passage to the eight inner beds in 04. Take either rubbing first." end
+	if not f.sequence and not f.outer and not f.inner then return "Facing in from the entrance, choose either passage at the basin. Left to 06 for Fit to Be Kept. Right to 03 for Where Fingers Reach. Open the left wing sheets for the workroom, bays and slab ring." end
+	if not f.outer and not f.inner then return "Where Fingers Reach  /  From 08 cross the gallery in 09 to well 05. Go into the ward in 04 or take the shortcut to the outer couches in 03. From the entrance take the right branch at the basin." end
 	if not f.outer then return "Return from the ward to the two outer couches in 03. Look at both sides of the lip and try the sighting cord." end
 	if not f.inner then
 		if f.aisle and f.wall then return "At either row tray in 04, put the two wax sheets together and work out who could reach the marks." end
@@ -58,17 +65,29 @@ end
 
 local function book(k,id,f,add)
 	if id=="book" then
+		if f.joined then add("The Quiet Ward - visit and handover.","qBook") end
+		if f.bothWings or f.orientation then add("The Attendant's Round - gallery notes.","rNotes") end
+		if f.mould and f.relay then add(f.paired and "Review the kite marks." or "Compare the two kite marks.","tMarks") end
+		add(f.folded and "Fit to Be Kept - left wing sheets." or "Workroom, bays and slab ring.","tFolder")
 		if f.field and not f.folded and f.perch and f.screen then add("Read Seln's print.","print") end
 		if contact(k) and not f.field then add("Ask about the commission.","offer") end
+		if f.perch or f.screen or f.outer or f.inner or f.well or f.support then add("Bird and right wing observations.","sheets") end
+		if f.relay then add("The kite and the line underneath.","note_relay") end
+		add("First Watch - Ves's game at the well.","wNotes")
+		add("A Dry Run - rescue drill.","sNotes")
+		if f.returned then add("Show the nearest exit.","sExit") end
+		if not f.joined and (f.aisle or f.wall) then add("Which rows have I copied?","rows") end
+		if f.field then add("Turn the attendant's print over.","overlay") end
+		add("Choose how to tell the story.","telling")
+		return nextStep(f)
+	end
+	if id=="sheets" then
 		for _,v in ipairs({{"perch","The split perch"},{"screen","The empty glove"},{"folded","The attendant's print"},
 			{"outer","The two outer couches"},{"inner","The eight inner beds"},{"well","The well rubbing"},
 			{"support","Listening test"},{"relay","The kite and the line underneath"}}) do
 			if f[v[1]] then add(v[2]..".","note_"..v[1]) end
 		end
-		if f.aisle or f.wall then add("Which rows have I copied?","rows") end
-		if f.field then add("Turn the attendant's print over.","overlay") end
-		add("Choose how to tell the story.","telling")
-		return nextStep(f)
+		return "Your observations at the basin, the beds and the well."
 	end
 	if id=="overlay" and f.field then
 		if atBird(k) then add("Try the bird against the drawing.","bird") end
@@ -79,9 +98,13 @@ local function book(k,id,f,add)
 	local name=id:match("^note_(%a+)$")
 	if name and notes[name] and f[name] then return notes[name] end
 	if id=="telling" then
+		if f.visit or f.incident or f.airCheck then
+			add("Open the record of the visit.","qBook")
+			return "Your choice is personal. You can review your own account without repeating the visit."
+		end
 		if f.telling=="incident" then add("Use field evidence only.","telling","telling","field")
 		else add("Allow accounts of unexplained events.","telling","telling","incident") end
-		return (f.telling=="incident" and "Include unexplained accounts." or "Field evidence only.").." This preference is personal. All sounds and movements are described in words. The acoustic survey uses only demonstrations."
+		return (f.telling=="incident" and "Include unexplained accounts." or "Field evidence only.").." This sets the first option for Seln's last check. You still choose before anything happens. All sounds and movements are described in words."
 	end
 end
 
@@ -97,7 +120,7 @@ local function directions(p,k,id,add)
 		add("Room plan and way out.","rooms")
 		add("Mark the temple reader.","markTemple",nil,nil,"xoxaan")
 		add("Mark the Expedition Orderly.","markPort",nil,nil,"orderly")
-		return exits[k] or (B.inWard(k) and exits.aisle) or (atBird(k) and "02  /  Leave by the paired figures in 01. Facing the basin from the entrance, the two outer couches are down the right passage. The gallery is straight across the hall.") or
+		return exits[k] or G.exit(k) or T.exit(k) or (B.inWard(k) and exits.aisle) or (atBird(k) and "02  /  Leave by the paired figures in 01. Facing the basin from the entrance, the two outer couches are down the right passage. The gallery is straight across the hall.") or
 			"Outpost  /  The orderly is at -1686, -696. Descend from the east gate. The temple reader is at -1248, -846. Keep to the terrain and watch for wildlife. The reader is outside the entrance."
 	end
 	if id=="approach" or id=="markTemple" then
@@ -116,7 +139,7 @@ local function staff(k,id,f,add)
 		add("I'll find out why the wings are down.","accept","field")
 		add("Just looking today.","site")
 		if id=="danger" then return "Seln  /  Nobody on this assignment. The dangerous part is getting here. Watch the creatures outside. Once inside, come straight to the basin. Leave the old fittings where you find them." end
-		if id=="value" then return "Ves  /  The original went missing centuries ago. The copy cost me a spring, a strip of brass and three lunches. There's no fee for trying it. The Ministry pays 250 credits for a survey of the beds." end
+		if id=="value" then return "Ves  /  The original went missing centuries ago. The copy cost me a spring, a strip of brass and three lunches. There's no fee for trying it. We pay 250 credits here for each wing. With the Ministry supplement, that's 10,000 credits per wing." end
 		return "Seln  /  Eight beds. A brass bird for every hand. In the drawing every bird has its wings down. Someone drew one in flight in the margin. I have a working copy and I need a second observer."
 	end
 	if id=="accept" then
@@ -127,7 +150,11 @@ local function staff(k,id,f,add)
 	end
 	if id=="clinic" then return "Seln  /  Our clinic loses its grant at the end of the season. If the Ministry sees what we can do with a spring and a bit of brass, we might get another year. I've booked our rigger to demonstrate it tomorrow. I must tell him." end
 	if id=="winch" then return "Ves  /  I damaged this hand rigging a lift. They took me off the crew. Since then I've rebuilt the west gate winch, a kettle switch and absolutely nothing belonging to the shuttle crew. You can quote me on the last one." end
-	if id=="mirror" then return "Ves  /  There was a mirror in the drawing. She's put it on the wrong side. The workroom is down the other passage. Leave the fittings there for Seln." end
+	if id=="mirror" then
+		add("Look at the workroom sheets.","tFolder")
+		return f.exercise and "Ves  /  See how much better that works? A mirror's more use to the person who can't see the bird." or
+			"Ves  /  She's put the mirror on the wrong side. Try the copy on the bench in 06. Take the left passage at the basin as you come in."
+	end
 end
 
 local function bird(p,k,id,f,add)
@@ -145,7 +172,8 @@ local function bird(p,k,id,f,add)
 	end
 	if id=="reading" then
 		add("Find the outer couches and ward.","rooms")
-		return "Seln crosses out 'Loss of movement'. The eight beds are in 04. Look first at the two outer couches in 03 if you like. Take the right passage from the basin as you face into the temple. Ves has left wax sheets at both rows."
+		add("Ask about the workroom and mirror.","tFolder")
+		return "Seln crosses out 'Loss of movement'. 'The beds are on the right, through 03. The mould came from the workroom in 06, on the left.' Ves leans in. 'She's put the mirror on the wrong side.' Take either passage first."
 	end
 	if not atBird(k) then return end
 	if id=="bird" or id=="holder" or id=="observer" or id=="twist" or id=="wings" or id=="rest" or id=="glove" then
@@ -180,20 +208,34 @@ function C.page(p,k,id,f)
 	end
 	local body
 	if id=="site" then
-		body=greeting[k] or B.greeting(k,f)
+		body=Q.greeting(k,f) or greeting[k] or B.greeting(k,f) or T.greeting(k) or G.greeting(k)
+		Q.site(k,f,add)
 		if contact(k) and not f.field then add("A Bird in the Hand - hear Seln's request.","offer") end
 		if atBird(k) then
-			add("Try the brass bird.","bird")
-			add("Why does Seln want a copy?","clinic")
+			add(f.handover and "Replay the recorded bird trials." or "Try the brass bird.","bird")
+			if not f.joined then add("Why does Seln want a copy?","clinic") end
 			add("What was Ves working on?","winch")
 			if f.folded then add("Ask Ves about the mirror.","mirror") end
 		end
 		if f.field and f.perch and f.screen and not f.folded then add("Study the attendant's print.","print") end
+		G.site(k,f,add)
 		B.site(k,f,add)
+		T.site(k,f,add)
+		A.site(k,f,add)
+		D.site(k,f,add)
 	else
 		body=book(k,id,f,add) or directions(p,k,id,add) or staff(k,id,f,add) or bird(p,k,id,f,add) or B.page(p,k,id,f,add)
+			or T.page(p,k,id,f,add) or G.page(p,k,id,f,add) or Q.page(k,id,f,add)
+			or A.page(k,id,f,add) or D.page(p,k,id,f,add)
 	end
 	if not body then return end
+	if id=="rJoined" and f.joined then
+		add("The Quiet Ward - Seln's last check.","qBook")
+	end
+	if f.bothWings and (id=="tFiled" or id=="kite") then add("Find the gallery model.","rNotes") end
+	if id=="tPaired" and (k=="aisle" or k=="wall") and f.count and not f.joined then
+		add("Set the impressions on this tray.","rPages")
+	end
 	if id~="book" then add("Field book and next step.","book") end
 	if id~="map" then add("Directions and waypoints.","map") end
 	if id~="site" then add("Continue here.","site") end

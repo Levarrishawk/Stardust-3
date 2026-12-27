@@ -38,7 +38,9 @@ local function journal(p,f,job)
 	for i=0,completed-1 do
 		if not Journal.taskDone(p,key,i) then Journal.task(p,key,i,"complete",false) end
 	end
-	if completed==#jobs[job] then Journal.complete(p,key,true)
+	if completed==#jobs[job] then
+		Journal.complete(p,key,true)
+		if MorabandAwards then MorabandAwards:notice(p,key) end
 	elseif not Journal.taskActive(p,key,completed) then Journal.task(p,key,completed,"active",true) end
 end
 

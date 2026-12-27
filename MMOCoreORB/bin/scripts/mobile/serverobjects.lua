@@ -100,6 +100,11 @@ includeFile("moraband/repository.lua")
 includeFile("moraband/dreshdae.lua")
 includeFile("moraband/shyrack.lua")
 includeFile("moraband/xoxaan.lua")
+includeFile("moraband/reliquary.lua")
+includeFile("moraband/hord.lua")
+includeFile("moraband/sadow.lua")
+includeFile("moraband/ragnos.lua")
+includeFile("moraband/pall.lua")
 
 -- Chandrila
 includeFile("chandrila/serverobjects.lua")

@@ -132,7 +132,7 @@ local function settled(id,f,add)
 		add("Where can I use the new scale?","dAid")
 		local order=f.escort=="mount" and "Original retained on a reference mount. Current end 296 mm. Recorded end 300 mm." or
 			"Certified 300 mm rule issued. The stool has been returned to General Stores. A requisition has already come in for someone to stand on it."
-		return order.."\n\nQ6-M  /  Guard requisition closed. I have added the survey scale to your comparison sheets. There is no fee for this service."
+		return order.."\n\nQ6-M  /  Guard requisition closed. I have added the survey scale to your comparison sheets. The Ministry pays 10,000 credits for the completed assignment."
 	end
 	if id=="dBill" then
 		add("Wait for the second page.","dTotal")
