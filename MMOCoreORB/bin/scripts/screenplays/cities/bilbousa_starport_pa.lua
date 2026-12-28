@@ -59,9 +59,12 @@ function BilbousaStarportPA:announce(_, token)
 	for cellID = 390000002, 390000017 do
 		local pCell = getSceneObject(cellID)
 		if pCell and SceneObject(pCell):isCellObject() and SceneObject(pCell):getParentID() == starportID then
-			local cell = SceneObject(pCell)
-			for i = 0, cell:getContainerObjectsSize() - 1 do
+			-- SceneObject is rebound for each occupant. Keep the room on a separate handle.
+			local cell = SceneObject1(pCell)
+			local i = 0
+			while i < cell:getContainerObjectsSize() do
 				playForOccupant(cell:getContainerObject(i), cellID, endsAt)
+				i = i + 1
 			end
 		end
 	end

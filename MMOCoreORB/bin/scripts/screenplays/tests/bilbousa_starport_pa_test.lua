@@ -27,21 +27,39 @@ end
 
 local methods = {}
 local function object(t) return setmetatable(t, {__index = methods}) end
-function SceneObject(o) return assert(o) end
-CreatureObject, PlayerObject = SceneObject, SceneObject
+
+-- Load Core3's real wrapper pool so repeated SceneObject calls rebind the same handle.
+local function newHandle()
+	local handle = {}
+	function handle:_setObject(p) self.target = p end
+	return setmetatable(handle, {__index = function(self, name)
+		return function(_, ...) return self.target[name](self.target, ...) end
+	end})
+end
+local previous = getmetatable(_G)
+setmetatable(_G, {__index = function(_, name)
+	if name:match("^Lua%u") then return newHandle end
+end})
+dofile("MMOCoreORB/bin/scripts/managers/object/object_manager.lua")
+setmetatable(_G, previous)
+
 function methods:isBuildingObject() return self.building end
 function methods:isCellObject() return self.contents ~= nil end
 function methods:getZoneName() return self.zone or "hutta" end
 function methods:getObjectID() return self.id end
 function methods:getParentID() return self.parent end
-function methods:getContainerObjectsSize() return #self.contents end
-function methods:getContainerObject(i) return self.contents[i + 1] or nil end
+function methods:getContainerObjectsSize() return self.contents and #self.contents or 0 end
+function methods:getContainerObject(i)
+	assert(i >= 0 and i < self:getContainerObjectsSize(), "ArrayIndexOutOfBoundsException at " .. i)
+	return self.contents[i + 1] or nil
+end
 function methods:isPlayerCreature() return self.messages ~= nil end
 function methods:getPlayerObject() if not self.missing then return self end end
 function methods:isOnline() return not self.offline end
 function methods:playMusicMessage(path)
 	table.insert(self.messages, path)
 	if self.moveTo then self.parent = self.moveTo end
+	if self.onPlay then self.onPlay() end
 end
 local function passenger(id, cell) return object{id = id, parent = cell, messages = {}} end
 local function tick()
@@ -71,10 +89,20 @@ local outside, other, offline, missing = passenger(1, 0), passenger(2, first), p
 other.zone, offline.offline, missing.missing = "tatooine", true, true
 local mover = passengers[first]
 mover.moveTo = last
+-- A prop at index 0 has no children. Index 1 must still be read from the room.
 objects[first].contents = {object{}, false, outside, other, offline, missing, mover}
 table.insert(objects[last].contents, mover)
+-- Another occupant leaves while the first message in this room is being sent.
+local busyRoom = objects[first + 1].contents
+local leaving = passenger(6, first + 1)
+table.insert(busyRoom, leaving)
+passengers[first + 1].onPlay = function()
+	leaving.parent = 0
+	table.remove(busyRoom)
+end
 stale = tick()
 pa:announce(nil, stale)
+assert(#leaving.messages == 0 and #busyRoom == 1)
 assert(observer == port and #outside.messages + #other.messages + #offline.messages + #missing.messages == 0)
 for _, p in pairs(passengers) do assert(#p.messages == 1 and p.messages[1] == play) end
 
