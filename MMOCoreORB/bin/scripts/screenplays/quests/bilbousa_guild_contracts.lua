@@ -25,7 +25,7 @@ local stories = {
 		description = "Sella Vey collects death benefits on missing spice crews. Her mercenaries collect the crews. Start with the last shift she insured.",
 		summary = "The surviving crewmen are waiting at the insurance office. The clerk has never had to cancel a death benefit in person.",
 		steps = {
-			{"trace", "Identify the false claim", "clinic", "Use the casualty reader south of the Guild. The missing cook still draws his weekly ration. Check the latest transaction.", "Trace the ration payment", "The cook paid for eleven portions at a camp northwest of town. The entire crew is there.", "Trace the burial fee"},
+			{"trace", "Identify the false claim", "clinic", "Use the casualty reader on the north wall of the bazaar, southeast of the Guild. The missing cook still draws his weekly ration. Check the latest transaction.", "Trace the ration payment", "The cook paid for eleven portions at a camp northwest of town. The entire crew is there.", "Trace the burial fee"},
 			{"hunt", "Hunt the Spice Widow", "widow", "Activate the camp payroll northwest of Bilbousa. Break through Vey's hired guns, then take down the Widow.", "Freeze the payroll", "A mercenary checks his balance. 'She said we'd already been paid.'"},
 			{"proof", "Void the claims", "widow", "Use the payroll to void the eleven claims and recover Vey's account key.", "Release the crew roster", "Eleven voices answer the roll. One asks if today's a paid holiday."},
 			{"collect", "Claim the contract", "broker", "Return to Sivra Pell in the lobby of the Bounty Hunter's Guild in Bilbousa on Nal Hutta (-925, 1571). File the proof and collect payment."}
@@ -119,20 +119,20 @@ local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local console = "tangible/furniture/all/frn_all_technical_console_s02"
 local chest = "tangible/furniture/all/frn_all_toolchest_med_s01"
 local sites = {
-	broker = {x=-925, y=1571, cell=390000049, localX=8, h=2.3, localY=4, angle=-70},
-	freight = {x=-893, y=1690, angle=100, model=terminal, label="West Freight Scales - Guild Evidence"},
-	clinic = {x=-820, y=1510, angle=310, model=terminal, label="Casualty Reader - Guild Evidence"},
-	relay = {x=-660, y=1575, angle=100, model=terminal, label="Guild Signal Reader"},
+	broker = {x=-925, y=1571, cell=390000049, localX=8, h=2.3, localY=4, angle=-55},
+	freight = {x=-944, y=1662, angle=0, model=terminal, label="West Freight Scales - Guild Evidence"},
+	clinic = {x=-851, y=1509, angle=180, model=terminal, label="Casualty Reader - Guild Evidence"},
+	relay = {x=-660, y=1601, angle=0, model=terminal, label="Guild Signal Reader"},
 	ghost = {x=207, y=4530, zone="lok", angle=0, model=console, label="Scorched Range Marker"},
 	widow = {x=-975, y=2130, angle=180, model=terminal, label="Camp Payroll"},
 	collector = {x=4330, y=-4840, zone="tatooine", angle=330, model=chest, label="Trophy Transmitter"},
-	surgeon = {x=-518, y=2110, angle=225, model=console, label="Mobile Surgery Scanner"},
-	apostle = {x=-210, y=1660, angle=270, model=console, label="Maintenance Altar"},
+	surgeon = {x=-518, y=2110, angle=225, model="tangible/furniture/all/frn_all_technical_console_s01", label="Mobile Surgery Scanner"},
+	apostle = {x=-210, y=1660, angle=270, model=terminal, label="Maintenance Altar"},
 	king = {x=-362, y=1360, angle=315, model=terminal, label="Toll Bell - Marsh Camp"},
-	witness = {x=-510, y=1140, angle=0, model=console, label="Emergency Channel - Dispatch"},
+	witness = {x=-510, y=1140, angle=0, model=terminal, label="Emergency Channel - Dispatch"},
 	butcher = {x=-770, y=2100, angle=180, model=terminal, label="North Ward Alarm"},
-	camp = {x=-372, y=1367, angle=120, model="static/structure/military/bunker_crate_style_01"},
-	ballast = {x=-377, y=1362, angle=120, model="static/structure/military/bunker_crate_style_01"}
+	camp = {x=-369, y=1366, angle=90, model="static/structure/military/bunker_crate_style_01"},
+	ballast = {x=-369, y=1361, angle=90, model="static/structure/military/bunker_crate_style_01"}
 }
 
 local rewards = {

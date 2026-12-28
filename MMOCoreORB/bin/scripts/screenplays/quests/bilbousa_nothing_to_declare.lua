@@ -15,16 +15,16 @@ local chapters = {
 local objectives = {
 	inspect = {1, -716, 1604, "Pass Pesk's customs inspection on the way to the Backstreet Fence."},
 	fence = {1, -724, 1623, "Deliver the test tin to the Backstreet Fence near the starport."},
-	blend = {2, -730, 1627, "Use the tea press near the fence. Pack three portions of Sweetblossom under cold wax."},
+	blend = {2, -718, 1628, "Use the tea press near the fence. Pack three portions of Sweetblossom under cold wax."},
 	sola = {2, -888, 1705, "Take the white tin to Sola Dree inside the hotel, on the raised floor near the bookmaker."},
-	daro = {2, -734, 1656, "Offer Daro Ven the blue tin south of the starport fee desk."},
-	kett = {2, -803, 1644, "Ask Kett about tea in the salvage yard. Deliver the red tin."},
-	manifest = {3, -755, 1671, "Slice the port manifest. Identify the buyer who asked for a thumbprint and follow the return wire."},
-	plant = {4, -730, 1627, "Use the tea press to plant a tracker under the marked case's false bottom."},
+	daro = {2, -753, 1647, "Offer Daro Ven the blue tin beside the Berth Four meter, south of the fee desk."},
+	kett = {2, -834, 1648, "Ask Kett about tea in the salvage yard. Deliver the red tin."},
+	manifest = {3, -756, 1677, "Slice the port manifest. Identify the buyer who asked for a thumbprint and follow the return wire."},
+	plant = {4, -718, 1628, "Use the tea press to plant a tracker under the marked case's false bottom."},
 	seize = {4, -716, 1604, "Get Pesk to seize the marked case for private impound under M-77."},
-	breach = {5, -1054, 1808, "Follow the tracker northwest to Shed Seven. Disable the sentries at the gate console."},
-	archive = {5, -1066, 1809, "Open the marked crate and copy the customs archive before the patrol returns."},
-	escape = {5, -1025, 1750, "Get southeast to the drainage relay. Transmit the archive before the patrol returns."},
+	breach = {5, -1056, 1810, "Follow the tracker northwest to Shed Seven. Disable the sentries at the gate console."},
+	archive = {5, -1068, 1809, "Open the marked crate against the back wall and copy the customs archive before the patrol returns."},
+	escape = {5, -1002, 1750, "Get southeast to the drainage relay. Transmit the archive before the patrol returns."},
 	partner = {6, -724, 1623, "Confront the Backstreet Fence about the signatures on the flight lists."},
 	reckoning = {6, -695, 1575, "Ask Vessa about the crossed-out crews at the back table in the cantina."},
 	lok = {7, 402, 4812, "Find Doss Karden south of Nym's stronghold on Lok. Deal with the runners and take the original ledger.", "lok"},
@@ -245,9 +245,9 @@ end
 
 local actors = {
 	vessa = {"hutta", 8, 12, -150, 390000021, -0.895, 390000018},
-	gambler = {"hutta", -17, 6, -105, 390000080, 1.6, 390000074},
-	pesk = {"hutta", -716, 1604, -140},
-	assessor = {"hutta", -734, 1656, 130},
+	gambler = {"hutta", -18, 7.3, -127, 390000080, 1.6, 390000074},
+	pesk = {"hutta", -716, 1604, -120},
+	assessor = {"hutta", -753, 1647, 210},
 	doss = {"lok", 402, 4812, -20}
 }
 local slots = {fence = "spice:2", purser = "salvage:2"}
@@ -305,7 +305,7 @@ local function settle(p, ending)
 	CreatureObject(p):addBankCredits(outcomes[ending].credits, true)
 	tell(p, title .. " complete. " .. outcomes[ending].credits .. " credits deposited.")
 	tell(p, "The Hutt Behind the Curtain - Customs authorization recorded. Vessa can retrieve your copy.")
-	tell(p, "The Smuggler's Network - Ask Tessik Ro near Bilbousa starport (-738, 1623) about work for Master Smugglers.")
+	tell(p, "The Smuggler's Network - Ask Tessik Ro by the seal press south of Bilbousa starport (-754, 1623) about work for Master Smugglers.")
 	if BilbousaCurtain then BilbousaCurtain:invite(p) end
 end
 
@@ -408,11 +408,11 @@ end
 -- confiscation order are personal and never mutate the port's patrols.
 local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s2"
 local sites = {
-	blend = {"tangible/furniture/all/frn_all_technical_console_s01", "Rell's tea press"},
-	manifest = {terminal, "Zelbo's customs manifest"},
-	breach = {"tangible/furniture/all/frn_all_technical_console_s02", "Shed Seven - sentry circuit"},
-	archive = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Impounded tea - seven-point seal"},
-	escape = {"tangible/furniture/all/frn_all_data_terminal_free_s1", "Drainage relay - outbound freight"}
+	blend = {"tangible/furniture/all/frn_all_technical_console_s01", "Rell's tea press", 270},
+	manifest = {terminal, "Zelbo's customs manifest", 180},
+	breach = {"tangible/furniture/all/frn_all_data_terminal_free_s1", "Shed Seven - sentry circuit", 90},
+	archive = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Impounded tea - seven-point seal", 90},
+	escape = {"tangible/furniture/all/frn_all_data_terminal_free_s1", "Drainage relay - outbound freight", 270}
 }
 local wall = "static/structure/corellia/corl_imprv_wall_4x16_s02"
 local cargo = "static/structure/military/bunker_crate_style_01"
@@ -420,7 +420,7 @@ local droid = "static/structure/general/droid_droideka_powerdown"
 local dressing = {
 	back = {wall, -1070, 1808, 90}, north = {wall, -1061.5, 1816, 0}, south = {wall, -1061.5, 1800, 180},
 	stackA = {cargo, -1066, 1813, 0}, stackB = {cargo, -1066, 1803, 0}, stackC = {cargo, -1061, 1813, 0},
-	guardA = {droid, -1056, 1804, 90}, guardB = {droid, -1056, 1812, 90}
+	guardA = {droid, -1056, 1804, 90}, guardB = {droid, -1056, 1813, 90}
 }
 local function siteKey(name) return case .. ":site:" .. name end
 
@@ -469,7 +469,7 @@ function BilbousaNothingToDeclare:start()
 		if isZoneEnabled(at[1]) and not spawnContact(role, at) then missing = true end
 	end
 	for name, site in pairs(sites) do
-		if not place(name, site[1], objectives[name][2], objectives[name][3], 0, site[2]) then missing = true end
+		if not place(name, site[1], objectives[name][2], objectives[name][3], site[3] or 0, site[2]) then missing = true end
 	end
 	for name, prop in pairs(dressing) do
 		if not place(name, prop[1], prop[2], prop[3], prop[4]) then missing = true end

@@ -37,7 +37,7 @@ page("dealer","I delivered the crate. The contract said nothing about having to 
 page("both","Two receipts for the same number. Which one are you holding?",{
 	{"The Guild's. Show me the RG-19 salvage ticket.","ticket"},{"The palace's. Where's Nix? Give me the whistle.","whistle"}
 })
-page("ticket","Take a clean blank from the parts locker east of here. Leave the charged stock alone. Those customers come back.")
+page("ticket","Take a clean blank from the parts locker by the garage wall, just southeast of here. Leave the charged stock alone. Those customers come back.")
 page("whistle","The bookie paid me to divert her to the Red Gate. She got loose by the feed sacks. Two soft calls. If she flattens her ears, give her space.")
 page("factor","I'm in salvage. I buy whatever people leave behind.")
 page("trust","Nix flattens her ears. The whistle is still in your raised hand. She watches it, trembling.",{

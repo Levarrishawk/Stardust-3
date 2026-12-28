@@ -357,7 +357,7 @@ local function chef(p, final, mode)
 	settle(p,"chef","warn",final,final=="crew" and 255 or 383,5400)
 end
 local function droid(p, final, mode)
-	restore(p,"droid",1,-726)
+	restore(p,"droid",1,-714)
 	click(p,"gate",51)
 	click(p,"gate",52,p.history.BilbousaHonestDroid ~= nil)
 	if not p.history.BilbousaHonestDroid then click(p,"gate",50) end
@@ -369,7 +369,7 @@ local function droid(p, final, mode)
 	say(p,"banquet_recorder","permission","consent")
 	puzzle(p,"droid",5,"sideboard","fragment",60)
 	say(p,"banquet_recorder","playback","hear")
-	restore(p,"droid",7,-755)
+	restore(p,"droid",7,-756)
 	settle(p,"droid","custody",final,({restore=255,erase=383,choice=639})[final],5600)
 	say(p,"banquet_recorder","recorder_idle")
 end

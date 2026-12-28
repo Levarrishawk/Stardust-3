@@ -320,8 +320,8 @@ local function lead(p,nix,carry)
 	if carry then
 		click(p,"blind",50)
 		assert(p.saved.carrier=="packed" and not animal(p))
-		restore(p,"handler",6,-1170)
-		assert(p.wp[key.handler].y==1495)
+		restore(p,"handler",6,-1172)
+		assert(p.wp[key.handler].y==1493)
 		click(p,"blind",47,false)
 	else
 		for y=1575,1500,-5 do
@@ -354,7 +354,7 @@ local function smith(p,ending,mask,past)
 	click(p,"jig",31+pattern[2]%3+1)
 	assert(not p.saved.stamp)
 	for n,i in ipairs(pattern) do
-		assert(restore(p,"smith",5,-1175):find(n.." of 3"))
+		assert(restore(p,"smith",5,-1179):find(n.." of 3"))
 		click(p,"jig",28+(n-1)*3+i)
 	end
 	assert(not p.saved.stamp and not p.saved.die)

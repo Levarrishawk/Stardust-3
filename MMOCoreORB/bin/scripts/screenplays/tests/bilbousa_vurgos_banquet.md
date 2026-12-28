@@ -8,7 +8,7 @@ Three independent, one-time, solo investigations of Besk Tull's attempt on Vurgo
 | --- | --- | --- | --- |
 | An Audience with a Hutt | Talla Vey inside the Bilbousa cantina (-695, 1575) | social_entertainer | 5,200 and Talla's Encore Speaker |
 | A Matter of Taste | Chef Tesk in the palace steam kitchen (-767, 1410 entrance) | crafting_chef | 5,400 and Tesk's Challenger Bowl |
-| Selective Memory | C4-L at the starport (-755, 1695) | crafting_droidengineer | 5,600 and P7-R's First Voluntary Recording |
+| Selective Memory | C4-L at the starport (-756, 1706) | crafting_droidengineer | 5,600 and P7-R's First Voluntary Recording |
 
 Ask the contact about the banquet. Their other choice returns to the existing city story at its current step, including earlier case reviews. Untrained characters get the original topic. Lost training holds an active investigation. Retrain and ask for directions. A full bag preserves the last choice until a keepsake fits. The recipe and spindle use quest state, with no consumption of player gear.
 

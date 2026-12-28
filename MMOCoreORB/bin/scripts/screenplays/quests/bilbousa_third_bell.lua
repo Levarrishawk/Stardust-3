@@ -12,19 +12,19 @@ local chapters = {
 	"When the Lights Go Out", "The Third Bell", "Beyond the River"
 }
 local objectives = {
-	pin = {1, -803, 1644, "Ask Kett in the salvage yard for a tow pin with a split ring."},
-	fit = {1, -906, 1638, "Bring the pin to Nub in the slave quarters."},
-	hem = {2, -778, 1506, "Use the mending basket outside the west wall of the bazaar pen. Find Nima's hem."},
-	load = {3, -907, 1636, "Ask Olan beside Nub to pack supplies for the escape."},
-	parcel = {3, -778, 1506, "Leave Pell's loaf in the mending basket and check for a reply."},
-	roll = {4, -754, 1492, "Use the labor register by the auction. Change the manifest or take a copy to Kavru."},
+	pin = {1, -834, 1648, "Ask Kett in the salvage yard for a tow pin with a split ring."},
+	fit = {1, -906, 1634, "Bring the pin to Nub in the slave quarters."},
+	hem = {2, -776, 1506, "Use the mending basket outside the west wall of the bazaar pen. Find Nima's hem."},
+	load = {3, -907, 1632, "Ask Olan beside Nub to pack supplies for the escape."},
+	parcel = {3, -776, 1506, "Leave Pell's loaf in the mending basket and check for a reply."},
+	roll = {4, -757, 1498, "Use the labor register by the auction. Change the manifest or take a copy to Kavru."},
 	broker = {4, -765, 1492, "Meet Kavru at the auction. Sell the names or back out before he stamps the roll."},
-	power = {5, -934, 1672, "Use the avenue relay. Black out the guards' watch circuit without stopping the lift."},
-	bell = {6, -969, 1678, "Signal at the west lamp on foot. Lead both workers west within fifteen minutes."},
+	power = {5, -938, 1662, "Use the avenue relay. Black out the guards' watch circuit without stopping the lift."},
+	bell = {6, -980, 1668, "Signal on foot at the west lamp behind the workers' quarters. Lead both workers west within fifteen minutes."},
 	ford = {6, -1050, 1678, "Bring Siv and Bran to the checkpoint. Use Olan's supplies or fight the patrol."},
 	defend = {6, -1050, 1678, "Stay near the checkpoint. Defeat Kavru's slave catcher and his collared akk dog."},
-	dock = {6, -1146, 1720, "Lead both workers northwest to the landing and open the mooring chest."},
-	ashore = {7, -1141, 1723, "Talk to Marda at the landing. Protect the refuge or send Siv's testimony to the Guild."}
+	dock = {6, -1163, 1720, "Lead both workers northwest to the landing and open the mooring chest by the stern of the skiff."},
+	ashore = {7, -1161, 1722, "Talk to Marda at the landing. Protect the refuge or send Siv's testimony to the Guild."}
 }
 
 local outcomes = {
@@ -128,7 +128,7 @@ local function live(id, role)
 	end
 end
 
-local workers = {{"welder", -973, 1676}, {"miner", -973, 1681}}
+local workers = {{"welder", -977, 1669}, {"miner", -983, 1669}}
 local patrol = {{"handler", -1059, 1675}, {"hound", -1057, 1686}}
 
 local function clearEscape(owner)
@@ -302,7 +302,7 @@ local function settle(p, ending)
 	CreatureObject(p):addBankCredits(outcomes[ending].credits, true)
 	tell(p, title .. " complete. " .. outcomes[ending].credits .. " credits deposited.")
 	tell(p, "The Hutt Behind the Curtain - Nima's embroidered map recorded. Nub keeps a copy of the pattern.")
-	tell(p, "The Third Bell - Ask Tev Anlo at the river landing (-1155, 1714) about two more bowls.")
+	tell(p, "The Third Bell - Ask Tev Anlo at the river landing (-1159, 1719) about two more bowls.")
 	if BilbousaCurtain then BilbousaCurtain:invite(p) end
 end
 
@@ -388,12 +388,12 @@ end
 -- belong to the character's story. Leave the city's lights and patrols alone.
 local terminal = "all/frn_all_data_terminal_free_s2"
 local sites = {
-	hem = {"decorative/basket_closed", "Nima's mending basket"},
-	roll = {terminal, "Bazaar labor register"},
-	power = {terminal, "Avenue power relay"},
+	hem = {"decorative/basket_closed", "Nima's mending basket", 270},
+	roll = {terminal, "Bazaar labor register", 90},
+	power = {terminal, "Avenue power relay", 0},
 	bell = {"decorative/streetlamp", "West lamp - third bell signal"},
-	ford = {terminal, "River checkpoint"},
-	dock = {"all/frn_all_toolchest_lg_s01", "Marda's mooring chest"}
+	ford = {terminal, "River checkpoint", 90},
+	dock = {"all/frn_all_toolchest_lg_s01", "Marda's mooring chest", 90}
 }
 
 local function siteKey(name) return case .. ":site:" .. name end
@@ -402,7 +402,7 @@ function BilbousaThirdBell:start()
 	if not isZoneEnabled(zone) then return end
 	local missing = false
 	if not live(readData(pilotKey), "pilot") then
-		local pilot = mobile("pilot", objectives.ashore[2], objectives.ashore[3], -125)
+		local pilot = mobile("pilot", objectives.ashore[2], objectives.ashore[3], 120)
 		if pilot then
 			AiAgent(pilot):addObjectFlag(AI_STATIC)
 			writeData(pilotKey, objectId(pilot))
@@ -416,7 +416,7 @@ function BilbousaThirdBell:start()
 		if not existing or SceneObject(existing):getZoneName() ~= zone or SceneObject(existing):getParentID() ~= 0 then
 			local x, y = objectives[name][2], objectives[name][3]
 			local h = getWorldFloor(x, y, zone)
-			local item = h and spawnSceneObject(zone, "object/tangible/furniture/" .. site[1] .. ".iff", x, h, y, 0, 0)
+			local item = h and spawnSceneObject(zone, "object/tangible/furniture/" .. site[1] .. ".iff", x, h, y, 0, math.rad(site[3] or 0))
 			if item and SceneObject(item):getZoneName() == zone and SceneObject(item):getParentID() == 0 then
 				SceneObject(item):setCustomObjectName(site[2])
 				SceneObject(item):setObjectMenuComponent("ThirdBellMenu")

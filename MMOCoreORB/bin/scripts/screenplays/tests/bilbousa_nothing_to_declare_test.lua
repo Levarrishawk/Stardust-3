@@ -239,7 +239,7 @@ local count = 0
 for _, npc in pairs(cast) do count = count + 1 assert(npc.flag == AI_STATIC) end
 assert(count == 2)
 quest:start()
-assert(#props == 11 and retry)
+assert(#props == 10 and retry)
 missing = false
 quest:start()
 quest:start()

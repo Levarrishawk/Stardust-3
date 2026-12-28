@@ -108,7 +108,13 @@ local floors = {
 	[390000081]=1.6, [390000083]=1.6, [390000084]=1.6, [390000167]=3
 }
 function spawnSceneObject(z, path, x, h, y, cell, a)
-	assert(isZoneEnabled(z) and (cell == 0 and h == 80 or world[cell] and h == floors[cell]) and type(a) == "number")
+	local floor = floors[cell]
+	if cell == 390000079 then
+		-- The cafe counter is on the raised platform above Ossu's floor.
+		assert(x == 15 and y == 14.4 and a == math.rad(270))
+		floor = 1.6
+	end
+	assert(isZoneEnabled(z) and (cell == 0 and h == 80 or world[cell] and h == floor) and type(a) == "number")
 	if missing and path:find("terminal") then return end
 	local prop = make{zone = z, cell = cell, x = x, y = y, h = h, path = path}
 	table.insert(props, prop)

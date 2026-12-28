@@ -13,8 +13,8 @@ local objectives = {
 	slips = {1, -804, 1563, "Sskan wants a runner. Collect the pair of red betting slips from the Track Shill beside his food cart. Decide whether to keep a rubbing of the serial number."},
 	window = {1, -888, 1705, "Take the folded slips to the House Bookmaker inside Bilbousa Hotel. Ask about Sskan's tickets and watch which half he pays."},
 	tip = {2, -804, 1563, "Bring the punched stub back to the Track Shill. Ask how the favorite came in last."},
-	driver = {2, -879, 1443, "Find Niri Palk outside the Bay Six garage. Someone collected in her name after she went into the mud."},
-	bench = {3, -869, 1429, "Open the red skiff's tool chest near the garage. Inspect the lift governor and the race transponder."},
+	driver = {2, -883, 1438, "Find Niri Palk outside the Bay Six garage. Someone collected in her name after she went into the mud."},
+	bench = {3, -880, 1436, "Open the red skiff's tool chest at the northeast corner of the garage. Inspect the lift governor and the race transponder."},
 	mechanic = {3, -876, 1434, "Show the scorched governor to the Bay Six Scrapper. Ask about Niri's skiff."},
 	relay = {4, -538, 1012, "Inspect the service relay east of the western checkpoint. Dismount at the relay. You do not need to be racing yet."},
 	seal = {4, -538, 1012, "Use the relay again. Copy its payee list quietly or tag the return channel for a dealer key. Finish or cancel any open Bilbousa lap before sealing the recorder."},
@@ -22,8 +22,8 @@ local objectives = {
 	compare = {5, 354, 624, "Dismount and use the timing printer west of the finish droid. Compare your western split with the time on the hotel's ticket."},
 	audit = {6, -888, 1705, "Return to the House Bookmaker in Bilbousa Hotel with both times. Ask who owns the second clock."},
 	partner = {6, -888, 1705, "Question Morru beside the bookmaker about Niri's skiff. Find out how a ticket printed after the race turns into a legitimate payout."},
-	witness = {7, -879, 1443, "Take Morru's release to Niri outside the garage. Decide with her whether to sign a public claim for the skiff or keep her name out of the file."},
-	ledger = {7, -875, 1702, "Use the settlement terminal outside the hotel to retrieve the escrow and your evidence. Check who holds the deed to the red skiff."},
+	witness = {7, -883, 1438, "Take Morru's release to Niri outside the garage. Decide with her whether to sign a public claim for the skiff or keep her name out of the file."},
+	ledger = {7, -858, 1704, "Use the settlement terminal outside the hotel to retrieve the escrow and your evidence. Check who holds the deed to the red skiff."},
 	decision = {7, -802, 1560, "Return to Sskan at the food cart. Choose to expose the fix, take a cut or take over his book. You can reconsider before closing."},
 	settle = {7, -802, 1560, "Confirm your terms with Sskan or change your mind. Make room for a pair of racing goggles. Ask about the after-hours series once the book is settled."}
 }
@@ -120,9 +120,9 @@ end
 local function siteKey(name) return case .. ":site:" .. name end
 local sites = {
 	bench = {"Red Skiff - Parts Chest", "toolchest_med_s01"},
-	relay = {"Western Turn - Service Relay", "technical_console_s02"},
+	relay = {"Western Turn - Service Relay", "data_terminal_free_s2"},
 	compare = {"Bilbousa Circuit - Timing Printer", "data_terminal_free_s1"},
-	ledger = {"Hotel - Settlement Terminal", "data_terminal_free_s1"}
+	ledger = {"Hotel - Settlement Terminal", "data_terminal_free_s1", 135}
 }
 local function place(name, prop)
 	local k, point = siteKey(name), objectives[name]
@@ -132,12 +132,12 @@ local function place(name, prop)
 	if not z then return false end
 	local obj
 	if prop then
-		obj = spawnSceneObject("hutta", "object/tangible/furniture/all/frn_all_" .. prop[2] .. ".iff", x, z, y, 0, 0)
+		obj = spawnSceneObject("hutta", "object/tangible/furniture/all/frn_all_" .. prop[2] .. ".iff", x, z, y, 0, math.rad(prop[3] or 0))
 		if not obj then return false end
 		SceneObject(obj):setCustomObjectName(prop[1])
 		SceneObject(obj):setObjectMenuComponent("BilbousaHouseMenu")
 	else
-		obj = spawnMobile("hutta", "bilbousa_niri", 0, x, z, y, 135, 0)
+		obj = spawnMobile("hutta", "bilbousa_niri", 0, x, z, y, 115, 0)
 		if not obj then return false end
 		AiAgent(obj):addObjectFlag(AI_STATIC)
 	end

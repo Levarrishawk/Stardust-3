@@ -8,7 +8,7 @@ local stories = {
 		description = "Ossu has a hot supper for an empty room. Take the covered tray through the Bilbousa hotel and find out who keeps ordering for a guest the desk swears does not exist.",
 		summary = "You delivered supper to Sava, the hotel's former cook. Her tray rings twice. Compare the sound with the Crescent Suite and the palace tasting at Teni's reception desk.",
 		steps = {
-			{"cloche", "Supper for Nobody", -865, 1682, "Use the covered supper basket in the hotel cafe near Ossu. The order calls for one bowl, no salt and a wooden spoon."},
+			{"cloche", "Supper for Nobody", -865, 1682, "Find Ossu's covered supper basket at the west end of the hotel cafe counter. The order calls for one bowl, no salt and a wooden spoon."},
 			{"guestbook", "No Such Guest", -865, 1682, "Take the tray back through the lantern atrium to reception. Use the hotel register to look up the delivery by room charge."},
 			{"hatch", "A Private Delivery", -865, 1682, "From reception, go right at the atrium into the garden lounge. Find the Garden Suite off the lounge. Use its service hatch and repeat the two knocks on the ticket."},
 			{"supper", "The Woman Who Wasn't There", -865, 1682, "Speak to Sava inside the Garden Suite. Ask why the hotel struck her name from the register.", "old_cook", "wooden"},
@@ -29,7 +29,7 @@ local stories = {
 		steps = {
 			{"tenancy", "Paid in Full", -865, 1682, "Use the hotel register beside Teni in reception. Read the original lease on the Crescent Suite and check the service exception."},
 			{"nightlock", "Housekeeping", -865, 1682, "Go right from the lantern atrium into the garden lounge, then into the suite gallery at the back. Use the Crescent service lock. The tenant permits a pillow exchange."},
-			{"linen", "A Lumpy Pillow", -865, 1682, "Enter the Crescent Suite through the door by the service lock with your key. Check the linen chest inside the suite for the old pillow."},
+			{"linen", "A Lumpy Pillow", -865, 1682, "Enter the Crescent Suite through the door by the service lock with your key. Check the linen chest at the foot of the bed for the old pillow."},
 			{"wire", "The Sleepless Tenant", -865, 1682, "Use the listening station in the Crescent Suite. Trace the wire from the pillow and play the channel marked SERVICE."},
 			{"tracebell", "Return Address", -865, 1682, "Go back to the Crescent service lock in the gallery. Trace the outgoing audio from the service line before the pillow exchange ends."},
 			{"vacancy", "Check Out at Noon", -865, 1682, "Return to Teni at hotel reception. Someone has been sending tray signals to the palace for twenty years. Decide who gets the recordings.", "concierge"}
@@ -68,21 +68,21 @@ local contacts = {
 
 local basket = "object/tangible/furniture/decorative/basket_closed.iff"
 local sites = {
-	steward = {npc=true, cell=390000079, x=17.5, h=1.3, y=6, facing=245},
-	cloche = {label="Ossu's covered supper basket", path=basket, cell=390000079, x=23.5, h=1.3, y=7.5, facing=220},
+	steward = {npc=true, cell=390000079, x=16, h=1.3, y=8, facing=150},
+	cloche = {label="Ossu's covered supper basket", path=basket, cell=390000079, x=15, h=1.6, y=14.4, facing=270},
 	old_cook = {npc=true, cell=390000084, x=-23, h=1.6, y=15, facing=110},
-	hatch = {label="Garden Suite - service hatch", model="data_terminal_free_s2", cell=390000084, x=-17.5, h=1.6, y=14, facing=235},
-	concierge = {npc=true, cell=390000076, x=-2, h=1, y=16.5, facing=35},
-	tenancy = {label="Bilbousa hotel register", model="data_terminal_free_s1", cell=390000076, x=3, h=1, y=15.5, facing=295},
-	nightlock = {label="Crescent Suite - service lock", model="data_terminal_free_s2", cell=390000081, x=-12.5, h=1.6, y=-7, facing=220},
-	linen = {label="Crescent Suite - linen chest", model="toolchest_med_s01", cell=390000083, x=-2, h=1.6, y=-8.5, facing=270},
-	wire = {label="Crescent Suite - listening station", model="data_terminal_free_s1", cell=390000083, x=-5.5, h=1.6, y=-10.5, facing=15},
+	hatch = {label="Garden Suite - service hatch", model="data_terminal_free_s2", cell=390000084, x=-16.8, h=1.6, y=14.4, facing=270},
+	concierge = {npc=true, cell=390000076, x=2, h=1, y=17, facing=-130},
+	tenancy = {label="Bilbousa hotel register", model="data_terminal_free_s1", cell=390000076, x=4.4, h=1, y=15.2, facing=315},
+	nightlock = {label="Crescent Suite - service lock", model="data_terminal_free_s2", cell=390000081, x=-10.7, h=1.6, y=-9, facing=270},
+	linen = {label="Crescent Suite - linen chest", model="toolchest_med_s01", cell=390000083, x=-2, h=1.6, y=-10.25, facing=0},
+	wire = {label="Crescent Suite - listening station", model="data_terminal_free_s1", cell=390000083, x=-8, h=1.6, y=-10.4, facing=90},
 	palace_chef = {npc=true, cell=390000167, x=-47.5, h=3, y=61, facing=325},
 	bulbs = {label="Reed gatherer's basket", path=basket, cell=0, x=-1020, y=1620, facing=120},
 	eeltrap = {label="Swamp fisher's eel trap", path="object/tangible/item/quest/force_sensitive/fs_reflex_supply_crate.iff", cell=0, x=-1092, y=1650, facing=120},
 	mirecap = {label="Mushroom picker's basket", path=basket, cell=0, x=-1122, y=1752, facing=160},
-	simmer = {label="Tesk's steam cooker", model="technical_console_s02", cell=390000167, x=-53, h=3, y=67.5, facing=125},
-	tasting = {label="Vurgo's tasting stand", model="data_terminal_free_s2", cell=390000167, x=-43.5, h=3, y=68.5, facing=220}
+	simmer = {label="Tesk's steam cooker", model="technical_console_s01", cell=390000167, x=-53, h=3, y=67, facing=0},
+	tasting = {label="Vurgo's tasting stand", model="data_terminal_free_s2", cell=390000167, x=-44, h=3, y=67, facing=0}
 }
 
 local evidence = {

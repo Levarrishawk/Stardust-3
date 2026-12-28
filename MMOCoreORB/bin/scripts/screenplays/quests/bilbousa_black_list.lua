@@ -13,21 +13,21 @@ local chapters = {
 }
 -- Mark doors for indoor meetings. Verify the actual cell at conversation time.
 local objectives = {
-	cloner = {1, -674, 1430, "Take Pel's damaged puck to the Cloner Records Slicer in the alley. Ask for Venn."},
-	registry = {2, -679, 1422, "Compare the alley registry with the warrant. Find proof Pel was alive when he signed."},
+	cloner = {1, -678, 1418, "Take Pel's damaged puck to the Cloner Records Slicer by the alley registry. Ask for Venn."},
+	registry = {2, -680, 1416, "Compare the alley registry with the warrant. Find proof Pel was alive when he signed."},
 	medic = {2, -925, 1571, "Find the Guild Medic in the side room of the Bounty Hunter's Guild. Ask about the scar."},
-	probe = {3, -713, 1597, "Send the Guild's Arakyd probe after the three signatures, southeast of the starport."},
+	probe = {3, -705, 1600, "Send the Guild's Arakyd probe after the three signatures, southeast of the starport."},
 	drekk = {3, -1220, 1364, "Use the seeker southwest of Bilbousa. Drekk Voss rigs his traps to the loudest beacon."},
 	syla = {3, 108, 4876, "Use the seeker on Lok south of the stronghold. Syla Vennik loops a perfect pulse.", "lok"},
 	korr = {3, 3956, -4716, "Use the seeker east of Mos Eisley on Tatooine. Expect Korr Malvek and his guards.", "tatooine"},
 	vaak = {4, -695, 1575, "Show Vaak Tor the expired serials at Skye's booth in the Bilbousa cantina on Hutta."},
 	skye = {4, -695, 1575, "Ask Skye at Vaak's table about The Black List and the Tin Finch order."},
 	jora = {4, -925, 1571, "Find Jora Tann outside the Guild. Ask about The Black List and reach Kessk."},
-	warrant = {5, -921, 1576, "Trace the forged warrants through the dispatch relay east of the Guild entrance."},
-	tail = {6, -1252, 1860, "At the listening post northwest of town, reverse your pursuer's signal and recover the authorization."},
+	warrant = {5, -914, 1568, "Trace the forged warrants through the dispatch relay by the Guild steps."},
+	tail = {6, -1253, 1860, "At the listening post northwest of town, reverse your pursuer's signal and recover the authorization."},
 	breach = {7, -252, 2056, "Break into Sorn's compound northeast of Bilbousa. Use the outer panel and defeat the patrol."},
 	cells = {7, -258, 2069, "At the cell controls, choose between freeing the prisoners now and silencing the sentry."},
-	varrik = {7, -252, 2076, "Use the trophy rack to isolate Varrik's live signature. Defeat him and recover the master puck."},
+	varrik = {7, -252, 2084, "Use the trophy rack against the rear wall to isolate Varrik's live signature. Defeat him and recover the master puck."},
 	verdict = {8, -925, 1571, "Return to Zirta Besadii at the rear of the Guild. Decide who gets the file."}
 }
 local outcomes = {
@@ -125,7 +125,8 @@ local encounters = {
 		clue="Your own execution order. Authorized by Varrik Sorn, the Undertaker. The former Guild master took his last payment at a compound northeast of town."},
 	breach = {next="cells", team={"guard", "tracker_droid"},
 		clue="Two live hunters in the cells. The sentry and the locks share one power pack. Over the intercom someone whispers, 'His heart skips every seventh beat.'"},
-	varrik = {next="verdict", team={"varrik"}, extra="tracker_droid",
+	-- Sorn and his sentry enter the yard south of the trophy rack on the rear wall.
+	varrik = {next="verdict", team={"varrik"}, extra="tracker_droid", spawnOffsetY=-4,
 		clue="Sorn's master puck holds a dispatch clerk's seal and a Hutt's private payment instructions. Seven Suns paid for every hunter who followed the missing smugglers."}
 }
 
@@ -168,7 +169,7 @@ local function startFight(p, name, extra)
 	for i = 1, #wave.team + (extra and 1 or 0) do
 		local role = wave.team[i] or wave.extra
 		local x = goal[2] + ({8, -8, 0})[i]
-		local y = goal[3] + (i == 3 and -9 or 4)
+		local y = goal[3] + (wave.spawnOffsetY or (i == 3 and -9 or 4))
 		local h = getWorldFloor(x, y, zone)
 		local npc = h and spawnMobile(zone, "bilbousa_list_" .. role, 0, x, h, y, 180, 0)
 		if not npc then
@@ -392,22 +393,22 @@ local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local console = "tangible/furniture/all/frn_all_technical_console_s01"
 local relay = "tangible/furniture/all/frn_all_technical_console_s02"
 local sites = {
-	registry = {terminal, "Cloning registry - disputed deaths"},
-	probe = {console, "Guild Arakyd probe uplink"},
-	drekk = {relay, "Seeker droid - swamp repeater"},
+	registry = {terminal, "Cloning registry - disputed deaths", 0},
+	probe = {console, "Guild Arakyd probe uplink", 180},
+	drekk = {terminal, "Seeker droid - swamp repeater", 45},
 	syla = {relay, "Seeker droid - scrubland repeater"},
 	korr = {relay, "Seeker droid - desert repeater"},
-	warrant = {terminal, "Guild dispatch - unlicensed warrants"},
-	tail = {relay, "Listening post - incoming trace"},
+	warrant = {terminal, "Guild dispatch - unlicensed warrants", 300},
+	tail = {terminal, "Listening post - incoming trace", 110},
 	breach = {console, "The Undertaker - perimeter security"},
 	cells = {terminal, "Holding cells - emergency power"},
-	varrik = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Sorn's trophy rack - stolen bounty pucks"}
+	varrik = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Sorn's trophy rack - stolen bounty pucks", 180}
 }
 local wall = "static/structure/corellia/corl_imprv_wall_4x16_s02"
 local crate = "static/structure/military/bunker_crate_style_01"
 local drone = "static/structure/general/droid_probedroid_powerdown"
 local scenery = {
-	probe = {drone, -716, 1597, 180}, tracker = {drone, -1255, 1860, 90},
+	probe = {drone, -708, 1599, 180}, tracker = {drone, -1255, 1860, 90},
 	west = {wall, -265, 2075, 90}, east = {wall, -239, 2075, -90},
 	back = {wall, -252, 2086, 180}, cells = {crate, -261, 2071, 90},
 	stack = {crate, -261, 2075, 90}, ship = {crate, -243, 2071, -90}
@@ -439,7 +440,7 @@ function BilbousaBlackList:start()
 	local missing = false
 	for name, site in pairs(sites) do
 		local goal = objectives[name]
-		if not place(name, site[1], goal[5] or "hutta", goal[2], goal[3], 0, site[2]) then missing = true end
+		if not place(name, site[1], goal[5] or "hutta", goal[2], goal[3], site[3] or 0, site[2]) then missing = true end
 	end
 	for name, prop in pairs(scenery) do
 		if not place("prop_" .. name, prop[1], "hutta", prop[2], prop[3], prop[4]) then missing = true end

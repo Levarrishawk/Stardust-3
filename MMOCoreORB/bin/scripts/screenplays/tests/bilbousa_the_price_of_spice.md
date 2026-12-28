@@ -4,9 +4,9 @@ Start with the Spice Runner beside the Backstreet Fence at (-720, 1624) on Hutta
 
 ## Route
 
-1. **A Nice Cup of Tea**. Take the tin to Tova Rel in the north bazaar (-779, 1510).
-2. **Fresh Seals**. Stamp a seal at (-755, 1632). Each completed ending of Nothing to Declare offers its own signature. A current Master Smuggler can make a copy independently. The normal freight seal always works.
-3. **An Understanding**. Speak with the Landing Fee Clerk at (-734, 1665). An ordinary seal supports public or private filings. A countersigned seal or copy also permits escrow. Other desk business still opens A Shadow on the Next Berth and The Ballad of the Tin Finch.
+1. **A Nice Cup of Tea**. Take the tin to Tova Rel in the north bazaar (-802, 1509).
+2. **Fresh Seals**. Stamp a seal at (-756, 1623). Each completed ending of Nothing to Declare offers its own signature. A current Master Smuggler can make a copy independently. The normal freight seal always works.
+3. **An Understanding**. Speak with the Landing Fee Clerk at (-758, 1674). An ordinary seal supports public or private filings. A countersigned seal or copy also permits escrow. Other desk business still opens A Shadow on the Next Berth and The Ballad of the Tin Finch.
 4. **The Missing Shipment**. Read the convoy recorder at (1382, 4206).
 5. **Something in the Water**. Compare the supply and reserve at (1433, 4244).
 6. **The Abandoned Mine**. Enter at (1519, 4285). Follow the airlock west, then north. Turn east to intake (room 4). Trace return line three or use your authority from The Hutt Behind the Curtain. Go west down to receiving and north to the pump (6). Warn the settlement or keep pressure. Follow the southwest exit of receiving south and west to processing. Talk to Iri in the northwest side room (10). From processing's southeast exit take the first south branch, follow the bend west and go south to the last junction. West leads to the sump (14), south to the bonded store (15). Use both control panels and collect the cargo in the store.

@@ -4,8 +4,8 @@ These three independent jobs share counterfeit K-18 chips and a claim paid by th
 
 | Title | Start | Route and outcomes |
 | --- | --- | --- |
-| A Hole in His Pocket | Drenn Pavo, west of the bank at (-819, 1552) | Follow the red thread from the bench to the fruit basket and repair box. Question the Bazaar Pickpocket, check the lost property chest, then clear Drenn, protect the thief or frame him. Rewards are 1,700 / 1,900 / 2,300 credits. |
-| The Smell of Money | Mava Noll, bazaar at (-801, 1494) | Compare serials at the chip reader, talk to the Gran Lookout and trace the dry shipment to the press. Recall the chips, reimburse the little stalls or sell the stock. Rewards are 1,600 / 2,000 / 2,400 credits. |
+| A Hole in His Pocket | Drenn Pavo, west of the bank at (-822, 1541) | Follow the red thread from the bench to the fruit basket and repair box. Question the Bazaar Pickpocket, check the lost property chest, then clear Drenn, protect the thief or frame him. Rewards are 1,700 / 1,900 / 2,300 credits. |
+| The Smell of Money | Mava Noll, bazaar at (-802, 1493) | Compare serials at the chip reader, talk to the Gran Lookout and trace the dry shipment to the press. Recall the chips, reimburse the little stalls or sell the stock. Rewards are 1,600 / 2,000 / 2,400 credits. |
 | The Gunner's Tab | Skye, inside the cantina at (-695, 1575) | Ask about her own bill. Read the till, follow the bottle return rack to Bilo, count the blue caps and challenge the penalty back at the till. Have Skye pay, charge Taro or dock the tips. Rewards are 1,800 / 2,000 / 2,400 credits. |
 
 After all three settlements, speak to Mava again. Comparing the 08:00 insurance payment with Drenn's 09:00 withdrawal proves foreknowledge. The public reward is 1,200 credits plus 300 for each of Drenn's testimony, a public chip recall and Skye's signed receipt. The adjuster offers 1,800 for silence. The proof and verdict are saved under `BilbousaSmell`. No additional journal slot is required.

@@ -30,7 +30,7 @@ page("offer", "If you're here to pay the landing fee on the Tin Finch, you're la
 page("missing", "A harbor tug. Berth six. Full refinery payroll aboard. Zelbo's billing the captain for every hour the berth stands empty. The captain's still tied to the bollard.", {
 	{"I'll take the case.", "sign"}, {"I'd better untie him.", "later"}
 })
-page("sign", "Find Teb at the cargo stacks, just north of here. He bought a tow cable minutes after the theft. Charged it to the ship he'd stolen.")
+page("sign", "Find Teb at the cargo stacks, just northeast of here. He bought a tow cable minutes after the theft. Charged it to the ship he'd stolen.")
 page("teb", "I told the captain we should've taken a smaller safe. He said we only had the one. Then Rissa fired up the tug.", {
 	{"You stole a whole ship for one safe?", "deck"}, {"Who paid for the cable?", "bill"}
 })

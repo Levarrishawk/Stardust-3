@@ -1,6 +1,6 @@
 # The Ballad of the Tin Finch
 
-This is Bilbousa's first standalone investigation. It is open to any profession and pays once per character. Start with the Landing Fee Clerk at the starport on Hutta, near -734, 1665. No patrol, ambient line, random event, or other quest is required.
+This is Bilbousa's first standalone investigation. It is open to any profession and pays once per character. Start with the Landing Fee Clerk at the starport on Hutta, near -758, 1674. No patrol, ambient line, random event, or other quest is required.
 
 ## Playthrough
 
@@ -8,7 +8,7 @@ This is Bilbousa's first standalone investigation. It is open to any profession 
 2. **A Fresh Coat of Paint**. Take the tow receipt to the Bay Six Scrapper (-876, 1434). Both approaches reveal the symbol under the new paint.
 3. **One Drink Too Many**. Enter the west door of the cantina near -695, 1575. Find Skye in the south booth in the main room (390000021). Try either Taro's bar tab or the sun on the hull. The drink is dialogue only.
 4. **Two Warrants, One Tug**. At the Guild steps, Jora Tann (-925, 1571) offers to file under your name or put Skye on the record to flag the kill order. Check the Warrant Forger's response and visit Skye again after deciding.
-5. **Safe and Sound**. Use the radial on the hull at -1140, 1445, then the tow console (-1136, 1447) and the safe (-1136, 1443). Try the decoy and the wrong berth. The folded seventh point and berth six recover the course, the black advance chit and the two payrolls. The beached tug uses an existing display skiff with a terminal and a tool chest set beside it.
+5. **Safe and Sound**. Use the radial on the hull at -1140, 1445, then the tow console (-1137, 1447) and the safe (-1137, 1443). Try the decoy and the wrong berth. The folded seventh point and berth six recover the course, the black advance chit and the two payrolls. The beached tug uses an existing display skiff with a terminal and a tool chest set beside it.
 6. **The Other Payroll**. Seli (-761, 1572) identifies a replacement labor invoice and a claim on her mill predating the theft. Ask about the freight route for the link to Ree and Nima.
 7. **Dead Men Collect No Bounties**. Ask the Landing Fee Clerk to issue a release. Return to the clerk to change recipients before the final handoff. The named recipient asks for confirmation. A full inventory leaves the release valid. Finish, revisit Seli, Skye and the recipient, then read the permanent case notes at the clerk.
 

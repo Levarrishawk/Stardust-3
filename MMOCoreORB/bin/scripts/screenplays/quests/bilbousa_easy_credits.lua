@@ -8,12 +8,12 @@ local stories = {
 		description = "Drenn Pavo left the bank with the bazaar's change fund. He arrived with a hole in his pocket and no purse. Follow the loose credits before the stallholders make him cover the loss.",
 		summary = "You recovered Drenn's purse and found a paid loss slip in the lining. Compare it with the press order and Skye's receipt at Mava Noll's stall in the bazaar.",
 		steps = {
-			{"bench", "Loose Change", -816, 1537, "Check the bench south of Drenn on the road from the bank. His purse was sewn with red thread. The withdrawal stamp reads 09:00."},
-			{"fruit", "The Rolling Credit", -803, 1519, "Follow the loose chips southeast to the fruit basket. Check for a strand of red thread caught under a chip."},
-			{"seam", "A Trail of Red", -792, 1498, "Search the bazaar repair box southeast of the fruit basket. The last chip was stamped K-18 and smelled of bitter oranges."},
-			{"fingers", "Light Fingers", -797, 1459, "A vendor saw the Bazaar Pickpocket pull the red cord. Confront him beside the Gran Lookout at the south end of the market.", "thief", "locker"},
-			{"lining", "Inside Job", -787, 1467, "Open the lost property chest just northeast of the pickpocket. Examine the inside of the purse before handing it back."},
-			{"purse", "An Hour Early", -819, 1552, "The loss slip was paid at 08:00. Drenn did not leave the bank until 09:00. Return to him west of the bank and decide who takes the blame.", "pay_runner"}
+			{"bench", "Loose Change", -828, 1537, "Check the bench by the streetlamp southwest of Drenn, across from the bank. His purse was sewn with red thread. The withdrawal stamp reads 09:00."},
+			{"fruit", "The Rolling Credit", -805, 1500, "Follow the loose chips southeast to the basket beside the fruit seller's stand. Check for a strand of red thread caught under a chip."},
+			{"seam", "A Trail of Red", -802, 1491, "Search the repair box at the next stall south of the fruit basket. The last chip was stamped K-18 and smelled of bitter oranges."},
+			{"fingers", "Light Fingers", -801, 1459, "A vendor saw the Bazaar Pickpocket pull the red cord. Confront him beside the Gran Lookout at the south end of the market.", "thief", "locker"},
+			{"lining", "Inside Job", -802, 1467, "Open the lost property chest at the stall northwest of the pickpocket. Examine the inside of the purse before handing it back."},
+			{"purse", "An Hour Early", -822, 1541, "The loss slip was paid at 08:00. Drenn did not leave the bank until 09:00. Return to him west of the bank and decide who takes the blame.", "pay_runner"}
 		},
 		endings = {
 			{"clear", "A Clean Pair of Hands", "You cleared Drenn with the withdrawal stamp and returned the pouch as evidence. He agreed to testify.", 1700, "Drenn will testify."},
@@ -27,11 +27,11 @@ local stories = {
 		description = "Mava Noll can tell a bad credit by its smell. Trace a run of bitter-orange chips from her exchange stall to the press supplying the bazaar.",
 		summary = "You traced the K-18 chips to a press paid for by South Quay Mutual. Bring Drenn's loss slip and Skye's receipt to Mava Noll to compare all three records.",
 		steps = {
-			{"assay", "Two of a Kind", -817, 1488, "Use the chip reader west of Mava's stall. Check the serials on two bitter-orange credits taken from different tills."},
-			{"nose", "Three Eyes and a Nose", -799, 1460, "Both chips carry K-18. Ask the Gran Lookout beside the Bazaar Pickpocket who moves the orange-scented stock.", "lookout", "rind"},
-			{"syrup", "The Sour Batch", -725, 1475, "Find the cordial shipment on the east side of the bazaar. The lookout says the crooked supplier always sends a dry basket."},
-			{"press", "No Pulp", -711, 1492, "Inspect the concealed press northeast of the dry basket. Find the customer who ordered an entire run of K-18 credits."},
-			{"mint", "The Exchange Rate", -801, 1494, "South Quay Mutual paid for the press through Desk Six. Bring the order back to Mava Noll and decide who gets the counterfeit stock.", "changer"}
+			{"assay", "Two of a Kind", -813, 1489, "Use the chip reader west of Mava's stall. Check the serials on two bitter-orange credits taken from different tills."},
+			{"nose", "Three Eyes and a Nose", -804, 1460, "Both chips carry K-18. Ask the Gran Lookout beside the Bazaar Pickpocket who moves the orange-scented stock.", "lookout", "rind"},
+			{"syrup", "The Sour Batch", -728, 1479, "Find the cordial shipment beside the fruit display on the east side of the bazaar. The lookout says the crooked supplier always sends a dry basket."},
+			{"press", "No Pulp", -724, 1491, "Look behind the dry goods stall north of the basket and inspect the concealed press. Find the customer who ordered an entire run of K-18 credits."},
+			{"mint", "The Exchange Rate", -802, 1493, "South Quay Mutual paid for the press through Desk Six. Bring the order back to Mava Noll and decide who gets the counterfeit stock.", "changer"}
 		},
 		endings = {
 			{"recall", "Bad Money Out", "You published the K-18 warning. The stallholders surrendered the bad chips and offered Mava their till records.", 1600, "The stallholders brought their books."},
@@ -46,9 +46,9 @@ local stories = {
 		summary = "Skye got her gun back. Her receipt names the insurer that collected on the same drinks. Compare the receipt, Drenn's loss slip and the press order with Mava Noll in the bazaar.",
 		steps = {
 			{"roundslip", "Six for the Booth", -695, 1575, "Use the order till by Talla at the cantina bar. Read Skye's own Ruby Bliel charges, including the returned payment."},
-			{"rack", "Return to Sender", -712, 1544, "Follow the rejected K-18 payment to the bottle return rack southwest of the cantina entrance. Check the collection ticket."},
-			{"cellarman", "The Last Delivery", -717, 1526, "Question Bilo, the cantina cellarman south of the return rack. Ask how many bottles his runner took back.", "cellarman", "caps"},
-			{"empties", "Count the Caps", -722, 1504, "Open the returns chest south of Bilo. Match Skye's six blue caps to the original bill. Ignore the red caps from the private room."},
+			{"rack", "Return to Sender", -689, 1550, "Follow the rejected K-18 payment to the bottle return rack along the cantina's south wall. Check the collection ticket."},
+			{"cellarman", "The Last Delivery", -692, 1549, "Question Bilo, the cellarman beside the return rack on the cantina's south wall. Ask how many bottles his runner took back.", "cellarman", "caps"},
+			{"empties", "Count the Caps", -724, 1509, "Open the returns chest behind the first stall in the east market row, southwest of Bilo. Match Skye's six blue caps to the original bill. Ignore the red caps from the private room."},
 			{"reprice", "Paid Twice", -695, 1575, "Return to the order till by Talla inside the cantina. Dispute the twelve-credit penalty with the six blue caps and the insurance receipt."},
 			{"barbill", "Settle Up", -695, 1575, "Desk Six collected on six drinks and tried to bill Skye for eighteen. Return to Skye in the booth with Vaak and choose who covers the original round.", "gunner"}
 		},
@@ -68,18 +68,18 @@ local contacts = {
 
 local basket = "object/tangible/furniture/decorative/basket_closed.iff"
 local sites = {
-	pay_runner = {npc=true, cell=0, x=-819, y=1552, facing=115},
-	bench = {label="Bank approach - bench with a loose credit", path="object/tangible/furniture/all/frn_bench_generic.iff", cell=0, x=-816, y=1537, facing=85},
-	fruit = {label="Fruit seller's windfall basket", path=basket, cell=0, x=-803, y=1519, facing=40},
-	seam = {label="Bazaar - repair box", model="toolchest_med_s01", cell=0, x=-792, y=1498, facing=5},
-	lining = {label="Bazaar - lost property chest", model="toolchest_med_s01", cell=0, x=-787, y=1467, facing=240},
-	changer = {npc=true, cell=0, x=-801, y=1494, facing=145},
-	assay = {label="Mava's chip reader", model="data_terminal_free_s1", cell=0, x=-817, y=1488, facing=80},
-	syrup = {label="Bitter-orange cordial shipment", path=basket, cell=0, x=-725, y=1475, facing=250},
-	press = {label="Cordial works - packing press", model="technical_console_s02", cell=0, x=-711, y=1492, facing=220},
-	rack = {label="Cantina - bottle return rack", model="toolchest_lg_s01", cell=0, x=-712, y=1544, facing=40},
-	cellarman = {npc=true, cell=0, x=-717, y=1526, facing=15},
-	empties = {label="Cellarman's returns chest", model="toolchest_med_s01", cell=0, x=-722, y=1504, facing=15}
+	pay_runner = {npc=true, cell=0, x=-822, y=1541, facing=140},
+	bench = {label="Bank approach - bench with a loose credit", path="object/tangible/furniture/all/frn_bench_generic.iff", cell=0, x=-828, y=1537, facing=90},
+	fruit = {label="Fruit seller's windfall basket", path=basket, cell=0, x=-805, y=1500, facing=90},
+	seam = {label="Bazaar - repair box", model="toolchest_med_s01", cell=0, x=-802, y=1491, facing=90},
+	lining = {label="Bazaar - lost property chest", model="toolchest_med_s01", cell=0, x=-802, y=1467, facing=90},
+	changer = {npc=true, cell=0, x=-802, y=1493, facing=75},
+	assay = {label="Mava's chip reader", model="data_terminal_free_s1", cell=0, x=-813, y=1489, facing=270},
+	syrup = {label="Bitter-orange cordial shipment", path=basket, cell=0, x=-728, y=1479, facing=90},
+	press = {label="Cordial works - packing press", model="technical_console_s01", cell=0, x=-724, y=1491, facing=90},
+	rack = {label="Cantina - bottle return rack", model="toolchest_lg_s01", cell=0, x=-689, y=1550, facing=180},
+	cellarman = {npc=true, cell=0, x=-692, y=1549, facing=205},
+	empties = {label="Cellarman's returns chest", model="toolchest_med_s01", cell=0, x=-724, y=1509, facing=90}
 }
 
 local evidence = {
@@ -148,14 +148,14 @@ local function outcome(p, id)
 end
 
 local function missing(p)
-	if not outcome(p, "pocket") then return "Ask Drenn Pavo west of the bank (-819, 1552) about the stolen purse." end
-	if not outcome(p, "smell") then return "Trace the counterfeit chips with Mava Noll in the bazaar (-801, 1494)." end
+	if not outcome(p, "pocket") then return "Ask Drenn Pavo west of the bank (-822, 1541) about the stolen purse." end
+	if not outcome(p, "smell") then return "Trace the counterfeit chips with Mava Noll in the bazaar (-802, 1493)." end
 	if not outcome(p, "gunners") then return "Ask Skye about her own tab in the cantina (-695, 1575)." end
 end
 
 function Credits.handoff(p, story)
 	if story ~= stories.pocket and story ~= stories.smell and story ~= stories.gunners then return end
-	CreatureObject(p):sendSystemMessage(missing(p) or "All three K-18 records are in. Compare them with Mava Noll in the bazaar (-801, 1494).")
+	CreatureObject(p):sendSystemMessage(missing(p) or "All three K-18 records are in. Compare them with Mava Noll in the bazaar (-802, 1493).")
 end
 
 local file = stories.smell.name

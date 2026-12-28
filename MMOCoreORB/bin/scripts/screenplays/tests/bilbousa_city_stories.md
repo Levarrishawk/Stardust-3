@@ -4,9 +4,9 @@ Three independent, one-time disputes are available to any character. Each uses f
 
 | Quest and start | Evidence | Ending and credits |
 | --- | --- | --- |
-| A Shadow on the Next Berth, Freight Skipper at (-737, 1667) | Ask the clerk, read Four then Five, challenge Zelbo about the early charge, return to the skipper | Freight board 1,400 / skipper 1,800 / rent 2,300 |
+| A Shadow on the Next Berth, Freight Skipper at (-759, 1670) | Ask the clerk, read Four then Five, challenge Zelbo about the early charge, return to the skipper | Freight board 1,400 / skipper 1,800 / rent 2,300 |
 | Who's Buying?, Talla Vey near the bar inside the cantina at (-695, 1575) | Ask Skye, order blue milk, question the dealer, check ticket 41 outside, return to Talla | Patrons 1,400 / staff 1,700 / split 2,200 |
-| Absolutely No Refunds, Olo Tev outside the cloning center at (-632, 1468) | Read the insurance archive, ask the slicer, check the left brace by the ramp, audit the archive, return to Olo | Correction 1,500 / Guild 2,000 / resale 2,500 |
+| Absolutely No Refunds, Olo Tev outside the cloning center at (-630, 1469) | Read the insurance archive, ask the slicer, check the left brace by the ramp, audit the archive, return to Olo | Correction 1,500 / Guild 2,000 / resale 2,500 |
 
 The quest, conversation and mobile files use the stem `bilbousa_city_stories`. The skipper, dockmaster and dealer use the street roster. The Landing Fee Clerk, Skye and Cloner Records Slicer offer their original conversation from the interview screen. The Guild route still checks Master Bounty Hunter. The two new contacts and six objects spawn through Lua. No snapshot changes are needed.
 

@@ -16,11 +16,11 @@ local chapters = {
 local objectives = {
 	pieces = {2, -695, 1575, "Open all five case files with Skye at the south booth in the Bilbousa cantina."},
 	council = {3, -695, 1575, "Ask Skye to bring the others onto the booth's secure channel."},
-	tag = {4, -765, 1671, "Tag the last shipment on the starport cargo scales."},
+	tag = {4, -776, 1683, "Tag the last shipment on the starport cargo scales."},
 	convoy = {4, 1364, 4356, "Go to the freight lay-by northeast of Bilbousa. Start the tail on foot and stay 8 to 60 m behind the loader."},
 	intake = {5, 1548, 4316, "Read the receiving roster at the mine's outer freight yard. Look for the one employee who never sleeps."},
 	scrapper = {6, -876, 1434, "Ask the Bay Six Scrapper about the receiving officer's service record."},
-	delivery = {6, -885, 1702, "Trace the droid's delivery to the hotel and check the finishing order on the race slips."},
+	delivery = {6, -887, 1677, "Trace the droid's delivery to the hotel and check the finishing order on the race slips."},
 	book = {7, -888, 1705, "Question the House Bookmaker inside Bilbousa Hotel. Who paid out on the losing skiff?"},
 	dinner = {8, -888, 1705, "Sit down with Morru beside the bookmaker. Hear his offer for the witnesses."},
 	siege = {9, -695, 1575, "Ask Skye to mark two emergencies, one at a time. Respond at different district relays. Allies cover the rest."},
@@ -78,12 +78,12 @@ function BilbousaCurtain:invite(p)
 end
 
 local districts = {
-	port = {-765, 1671, "Starport", "Rissa's berth", "Cut power to the mooring clamps", "The ship is clear. Rissa can ground Drazk's transport."},
-	booth = {-696, 1580, "Cantina", "Skye's booth", "Warn Skye through the bar comlink", "Skye slips out the kitchen door with the turret frequencies."},
-	guild = {-934, 1582, "Guild", "the hunters", "Expose the false Guild recall", "Venn identifies the sniper team and Kessk marks their tracker."},
-	bank = {-777, 1608, "Bank", "Gorru's last account", "Freeze the portfolio before the joint call", "Gorru has one account left. He stops payment on Kharvek's reinforcements."},
-	pen = {-783, 1497, "Bazaar", "the night shift", "Open Kavru's pen on the third bell", "Nub gets the shift away with the Overseer's repair schedule."},
-	hotel = {-885, 1702, "Hotel", "M-77's original memory", "Divert the bookmaker's courier to the mine", "The courier returns M-77 to the vault with its original signatory register."}
+	port = {-776, 1683, "Starport", "Rissa's berth", "Cut power to the mooring clamps", "The ship is clear. Rissa can ground Drazk's transport.", 0},
+	booth = {-687, 1584, "Cantina", "Skye's booth", "Warn Skye through the bar comlink", "Skye slips out the kitchen door with the turret frequencies.", 0},
+	guild = {-936, 1579, "Guild", "the hunters", "Expose the false Guild recall", "Venn identifies the sniper team and Kessk marks their tracker.", 90},
+	bank = {-785, 1594, "Bank", "Gorru's last account", "Freeze the portfolio before the joint call", "Gorru has one account left. He stops payment on Kharvek's reinforcements.", 0},
+	pen = {-775, 1500, "Bazaar", "the night shift", "Open Kavru's pen on the third bell", "Nub gets the shift away with the Overseer's repair schedule.", 270},
+	hotel = {-887, 1677, "Hotel", "M-77's original memory", "Divert the bookmaker's courier to the mine", "The courier returns M-77 to the vault with its original signatory register.", 135}
 }
 local order = {"port","booth","guild","bank","pen","hotel"}
 local function safe(p, name)
@@ -261,7 +261,7 @@ local sites = {
 }
 for _, name in ipairs(order) do
 	local d = districts[name]
-	sites[name] = {d[3] .. " - emergency relay", d[1], d[2]}
+	sites[name] = {d[3] .. " - emergency relay", d[1], d[2], facing = d[7]}
 end
 sites.port[1] = "Starport cargo scales and emergency relay"
 sites.hotel[1] = "Hotel delivery log and emergency relay"
@@ -281,7 +281,7 @@ local function place(name, at, model)
 	if not ready(room) then return false end
 	if readData(k) ~= 0 and placed(getSceneObject(readData(k)), room) then return true end
 	local h = at[5] or getWorldFloor(at[2], at[3], "hutta")
-	local obj = h and spawnSceneObject("hutta", "object/" .. model .. ".iff", at[2], h, at[3], room, 0)
+	local obj = h and spawnSceneObject("hutta", "object/" .. model .. ".iff", at[2], h, at[3], room, math.rad(at.facing or 0))
 	if not placed(obj, room) then
 		if obj then SceneObject(obj):destroyObjectFromWorld() end
 		return false

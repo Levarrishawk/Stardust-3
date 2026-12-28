@@ -35,10 +35,10 @@ local objectives = {
 	warrant = {4, -925, 1571, "Compare warrants with Jora Tann outside the Bounty Hunter's Guild."},
 	forger = {4, -926, 1574, "Take both orders to the Warrant Forger beside Jora."},
 	hull = {5, -1140, 1445, "Use the radial menu on the beached Tin Finch west of Bilbousa. Check the keel."},
-	log = {5, -1136, 1447, "Use the tow console beside the tug. Match the beacon to the mark under the paint."},
-	safe = {5, -1136, 1443, "Open the payroll safe beside the tug. Use the departure berth from the tow log."},
+	log = {5, -1137, 1447, "Use the tow console beside the tug. Match the beacon to the mark under the paint."},
+	safe = {5, -1137, 1443, "Open the payroll safe beside the tug. Use the departure berth from the tow log."},
 	compare = {6, -761, 1572, "Compare both payrolls with Seli, the forewoman at the bank."},
-	decision = {7, -734, 1665, "Ask the Landing Fee Clerk at the starport to issue a release."},
+	decision = {7, -758, 1674, "Ask the Landing Fee Clerk at the starport manifest stand to issue a release."},
 	pirates = {7, -746, 1708, "Deliver Taro's release to Teb at the cargo stacks."},
 	guild = {7, -925, 1571, "Turn the crew in to Jora Tann at the Guild steps."},
 	workers = {7, -761, 1572, "Return the wages to Seli at the bank."},
@@ -286,7 +286,7 @@ local sites = {
 			"Under two coats of blue, a yellow sun. Six points on the keel. The seventh folds under the tow plate."}}
 	},
 	log = {
-		model = "furniture/all/frn_all_data_terminal_free_s2", label = "Tin Finch - tow console",
+		model = "furniture/all/frn_all_data_terminal_free_s2", label = "Tin Finch - tow console", facing = 90,
 		actions = {
 			{21, "Read the six-point beacon", nil, "The decoy repeats yesterday's trip. Check the underside of the tow plate. Count the folded point."},
 			{22, "Read the seven-point beacon", "safe",
@@ -294,7 +294,7 @@ local sites = {
 		}
 	},
 	safe = {
-		model = "furniture/all/frn_all_toolchest_lg_s01", label = "Tin Finch - payroll safe on a cut deck plate",
+		model = "furniture/all/frn_all_toolchest_lg_s01", label = "Tin Finch - payroll safe on a cut deck plate", facing = 90,
 		actions = {
 			{23, "Enter berth seven", nil, "The safe wants a berth, not a count of the sun's points. The log says six."},
 			{24, "Enter berth six", "compare",
@@ -314,7 +314,7 @@ function BilbousaTinFinch:start()
 		if not existing or SceneObject(existing):getZoneName() ~= zone or SceneObject(existing):getParentID() ~= 0 then
 			local x, y = objectives[name][2], objectives[name][3]
 			local h = getWorldFloor(x, y, zone)
-			local prop = h and spawnSceneObject(zone, "object/tangible/" .. site.model .. ".iff", x, h, y, 0, 0)
+			local prop = h and spawnSceneObject(zone, "object/tangible/" .. site.model .. ".iff", x, h, y, 0, math.rad(site.facing or 0))
 			if prop and SceneObject(prop):getZoneName() == zone and SceneObject(prop):getParentID() == 0 then
 				SceneObject(prop):setCustomObjectName(site.label)
 				SceneObject(prop):setObjectMenuComponent("TinFinchMenu")

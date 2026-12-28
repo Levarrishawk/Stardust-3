@@ -4,9 +4,9 @@ Three optional jobs share an investigation. Any character can start them in any 
 
 | Job | Start | Evidence and settlement |
 | --- | --- | --- |
-| Nine Crates Make Twelve | Ask Ulbenn at (-805, 1639) why Kett is short three. | Check the scale, recall crates 10 through 12, question the Nikto Pirate at Bay Six, settle with Ulbenn. The three choices pay 1,700 / 1,900 / 2,300 credits. |
+| Nine Crates Make Twelve | Ask Ulbenn at (-836, 1645) why Kett is short three. | Check the scale, recall crates 10 through 12, question the Nikto Pirate at Bay Six, settle with Ulbenn. The three choices pay 1,700 / 1,900 / 2,300 credits. |
 | Some Assembly Required | Ask the Bay Six Scrapper at (-876, 1434) about the X-34. | Inspect the frame, pair the two 40-rated coils, fit them facing forward, start the original ignition and speak to Miri. Return, track or sell the speeder for 1,800 / 2,100 / 2,500 credits. |
-| The Last Honest Droid | Speak to C4-L at (-755, 1695) in the starport plaza. | Stay the wipe, read the mirror image at the camera, look up BX-12 and seal the testimony bank. Choose sworn protection, courier employment or a simulated wipe for 1,600 / 1,900 / 2,200 credits. |
+| The Last Honest Droid | Speak to C4-L at (-756, 1706) in the starport plaza. | Stay the wipe, read the mirror image at the camera, look up BX-12 and seal the testimony bank. Choose sworn protection, courier employment or a simulated wipe for 1,600 / 1,900 / 2,200 credits. |
 
 After all three handoffs, speak to C4-L again. Publish the evidence for 1,200 credits or take Vulo's payment of 1,800. The choice is saved as `BilbousaHonestDroid.disposition`. A player may leave and return before deciding. No fourth journal key is needed.
 

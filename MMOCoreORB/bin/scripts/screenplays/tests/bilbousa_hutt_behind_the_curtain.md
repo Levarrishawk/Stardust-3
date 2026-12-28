@@ -7,9 +7,9 @@ Start with Skye in the south booth of the Bilbousa cantina (entrance near -695, 
 1. **An Old Friend**. Ask Skye about the fifth job. She remembers whether the hunter petition named her.
 2. **Five Pieces**. Speak to her again. Compare Taro's advance, Nima's embroidery, Gorru's agreement, the customs cylinder and Sorn's authorization. Cross-check the crew marks against the death warrants.
 3. **A Gathering of Thieves**. Open the private conference at the booth. Who speaks for the crew, workers and captains depends on previous choices. The actual patrols and other players' witnesses stay in place.
-4. **The Last Shipment**. Tag the load on the starport scales (-765, 1671). Use the freight relay (1364, 4356) north of the abandoned spice mine. Follow the moving loader east on foot, 8 to 60 m behind it. Upon detection or losing it return to the lay-by. If AI movement stalls while in range, the intercepted roll call supplies the same lead after 20 seconds without progress. The entire tail has a 160-second fallback.
+4. **The Last Shipment**. Tag the load on the starport scales (-776, 1683). Use the freight relay (1364, 4356) north of the abandoned spice mine. Follow the moving loader east on foot, 8 to 60 m behind it. Upon detection or losing it return to the lay-by. If AI movement stalls while in range, the intercepted roll call supplies the same lead after 20 seconds without progress. The entire tail has a 160-second fallback.
 5. **The Dead Refinery**. Compare all shifts at the receiving yard (1548, 4316). One employee has signed every delivery for fifteen years.
-6. **The Man Who Wasn't There**. Ask the Bay Six Scrapper (-876, 1434) about the vocabulator. Read the delivery log outside the hotel (-885, 1702).
+6. **The Man Who Wasn't There**. Ask the Bay Six Scrapper (-876, 1434) about the vocabulator. Read the delivery log outside the hotel (-887, 1677).
 7. **The Silent Partner**. Challenge the House Bookmaker on the hotel floor about the losing red skiff. The winning tickets were printed after the race.
 8. **Dinner with Morru**. Talk to the Hutt beside the bookmaker. His responses reference all five endings. Accept for the option of handing over witnesses, refuse outright or feign agreement. Accepting and feigning both obtain an executive pass. Refusing leaves an extra sentry at the tram.
 9. **A City Under Siege**. Skye can mark any district relay. Handle two different emergencies personally, in either order. Marking is reversible. Acting at a relay spends a response. Each remaining district is resolved from the prior cases. An uncovered district loses its assistance. This is personal to the character and leaves shared NPCs intact.
@@ -21,12 +21,12 @@ Start with Skye in the south booth of the Bilbousa cantina (entrance near -695, 
 
 | Relay | Unattended assistance | Effect when covered |
 | --- | --- | --- |
-| Starport -765, 1671 | Pirate payroll or Vessa's network | Rissa grounds one reinforcement. |
-| Cantina -696, 1580 | Protected Skye or restored the payroll | Skye disables the dock sentry. |
-| Guild -934, 1582 | Gave the file to Zirta or the hunters, or warned Kessk | Two tracker droids stay offline. |
-| Bank -777, 1608 | Collected or blackmailed, or recalled the collectors | Gorru blocks Kharvek's second squad. |
-| Bazaar -783, 1497 | Protected the escapees or burned the loans | Nub stops a processing sentry. |
-| Hotel -885, 1702 | Independent routes and shielded Rell, or protected the slicer and concealed the financier | M-77 retains the original register. |
+| Starport -776, 1683 | Pirate payroll or Vessa's network | Rissa grounds one reinforcement. |
+| Cantina -687, 1584 | Protected Skye or restored the payroll | Skye disables the dock sentry. |
+| Guild -936, 1579 | Gave the file to Zirta or the hunters, or warned Kessk | Two tracker droids stay offline. |
+| Bank -785, 1594 | Collected or blackmailed, or recalled the collectors | Gorru blocks Kharvek's second squad. |
+| Bazaar -775, 1500 | Protected the escapees or burned the loans | Nub stops a processing sentry. |
+| Hotel -887, 1677 | Independent routes and shielded Rell, or protected the slicer and concealed the financier | M-77 retains the original register. |
 
 ## Endings and evidence
 

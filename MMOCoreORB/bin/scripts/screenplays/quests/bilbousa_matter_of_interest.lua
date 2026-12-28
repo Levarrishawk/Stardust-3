@@ -12,18 +12,18 @@ local chapters = {
 	"Collateral Damage", "Hostile Acquisition", "Paid in Full"
 }
 local objectives = {
-	receipts = {1, -756, 1598, "Check the receipt spindle north of the bank for payments on Seli's boiler."},
-	book = {2, -878, 1698, "Copy the matching account from Gorru's night deposit box outside the hotel."},
+	receipts = {1, -756, 1594, "Check the receipt spindle north of the bank for payments on Seli's boiler."},
+	book = {2, -887, 1673, "Copy the matching account from Gorru's night deposit box outside the hotel."},
 	slicer = {3, -758, 1574, "Ask Gorru's Accounts Slicer outside the bank about his private accounts."},
-	witness = {4, -986, 1508, "Warn Vela Tor, the former cashier south of the western stronghold."},
+	witness = {4, -992, 1514, "Warn Vela Tor, the former cashier by the dispatch post south of the western stronghold."},
 	writ = {4, -995, 1515, "Use the dispatch post beside Vela to divert the collectors or face them on foot."},
 	defend = {4, -995, 1515, "Stay near the dispatch post. Defeat both contract collectors before they find Vela."},
-	testimony = {4, -986, 1508, "Return to Vela for her statement and the night key."},
-	gate = {5, -1112, 1555, "Breach the liability register at the records station west of the stronghold."},
-	vault = {5, -1124, 1558, "Open the records vault. Find the investment agreement covering all seven loans."},
-	rider = {5, -1124, 1550, "Inspect the loose assignment at the copy desk. Decide who can use the blank deed."},
+	testimony = {4, -992, 1514, "Return to Vela for her statement and the night key."},
+	gate = {5, -1115, 1556, "Breach the liability register at the records station west of the stronghold."},
+	vault = {5, -1126, 1559, "Open the records vault beside the bookcases. Find the investment agreement covering all seven loans."},
+	rider = {5, -1126, 1549, "Inspect the loose assignment at the copy desk. Decide who can use the blank deed."},
 	decision = {6, -759, 1570, "Confront Gorru outside the bank. Decide what happens to the debts."},
-	rival = {6, -805, 1639, "Hear Ulbenn's bid at the salvage yard. You can still return the portfolio to Gorru."}
+	rival = {6, -836, 1645, "Hear Ulbenn's bid at the salvage yard. You can still return the portfolio to Gorru."}
 }
 
 local outcomes = {
@@ -386,12 +386,12 @@ end
 
 local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local sites = {
-	receipts = {terminal, "Bank receipt spindle"},
-	book = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Hotel night deposit box"},
-	writ = {"tangible/furniture/all/frn_all_data_terminal_free_s2", "Collectors' dispatch post"},
-	gate = {"tangible/furniture/all/frn_all_technical_console_s02", "West records station - liability register"},
-	vault = {"tangible/furniture/all/frn_all_toolchest_lg_s01", "West records station - deed vault"},
-	rider = {"tangible/furniture/all/frn_all_technical_console_s01", "West records station - copy desk"}
+	receipts = {terminal, "Bank receipt spindle", 0},
+	book = {"tangible/furniture/all/frn_all_toolchest_med_s01", "Hotel night deposit box", 135},
+	writ = {"tangible/furniture/all/frn_all_data_terminal_free_s2", "Collectors' dispatch post", 120},
+	gate = {"tangible/furniture/all/frn_all_technical_console_s02", "West records station - liability register", 90},
+	vault = {"tangible/furniture/all/frn_all_toolchest_lg_s01", "West records station - deed vault", 90},
+	rider = {"tangible/furniture/all/frn_all_technical_console_s01", "West records station - copy desk", 90}
 }
 
 -- The records yard is open on the east. Keep the three interactive
@@ -431,7 +431,7 @@ function BilbousaMatterOfInterest:start()
 	if not isZoneEnabled(zone) then return end
 	local missing = false
 	if not live(readData(cashierKey), "cashier") then
-		local cashier = mobile("cashier", objectives.witness[2], objectives.witness[3], -40)
+		local cashier = mobile("cashier", objectives.witness[2], objectives.witness[3], 240)
 		if cashier then
 			AiAgent(cashier):addObjectFlag(AI_STATIC)
 			writeData(cashierKey, objectId(cashier))
@@ -440,7 +440,7 @@ function BilbousaMatterOfInterest:start()
 		end
 	end
 	for name, site in pairs(sites) do
-		if not place(name, site[1], objectives[name][2], objectives[name][3], 0, site[2]) then missing = true end
+		if not place(name, site[1], objectives[name][2], objectives[name][3], site[3] or 0, site[2]) then missing = true end
 	end
 	for name, prop in pairs(dressing) do
 		if not place(name, prop[1], prop[2], prop[3], prop[4]) then missing = true end

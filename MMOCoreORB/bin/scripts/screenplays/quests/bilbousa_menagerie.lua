@@ -14,10 +14,10 @@ local stories = {
 		summary = "You traced the counterfeit stunner to an illegal fighting ring. Your replacement answered the starting bell with a release signal. The last cages opened.",
 		steps = {
 			{"inspect", "A full charge", "bench", "Use the evidence chest by the racks in the Guild armory. Compare the untouched charge counter with the red scoring on the confiscated stunner."},
-			{"buyer", "Two sets of books", "factor", "Question Tebb Nox at the salvage yard southwest of the bazaar. Ask why a pirate supplier and a palace animal dealer both paid for the same stunner."},
-			{"lot", "Find the missing lot", "scrap", "Check the parts locker east of Tebb. Find the empty cases stamped RG-19. Take a clean blank to the Red Gate."},
+			{"buyer", "Two sets of books", "factor", "Question Tebb Nox by the parts locker at Bay Six southwest of the bazaar. Ask why a pirate supplier and a palace animal dealer both paid for the same stunner."},
+			{"lot", "Find the missing lot", "scrap", "Check the parts locker against the garage wall southeast of Tebb. Find the empty cases stamped RG-19. Take a clean blank to the Red Gate."},
 			{"read", "What the trigger woke", "bell", "Use the scoring box on the west side of the illegal ring west of Bilbousa. Compare the match signal with the number on the case. The scorekeeper counted collars."},
-			{"pattern", "Make the replacement", "jig", "At the ring's repair jig, make a quiet substitute from the blank. Read the three marks shown on the jig and impress them in order. A bad impression can be flattened and tried again."},
+			{"pattern", "Make the replacement", "jig", "At the repair jig along the ring's south barrier, make a quiet substitute from the blank. Read the three marks shown on the jig and impress them in order. A bad impression can be flattened and tried again."},
 			{"proof", "Prove it on an empty cage", "gate", "Fit the substitute to the transport gate. Use the empty test cage. Check that the release moves without sounding the fight bell."},
 			{"open", "The last bout", "bell", "Return to the scoring box. Cancel the betting feed and send the release to the remaining cages. Save the list of customers."},
 			{"issue", "Who gets the pattern?", "armorer", "Return to Orra Senn in the Guild armory. From the lobby go into the north mess and west up to the weapon racks. Give the pattern to the Guild, the Freebooters or the Third Bell."}
@@ -36,8 +36,8 @@ local stories = {
 		summary = "You earned Nix's trust, brought her to safety and identified the missing animals behind the Red Gate's betting numbers. Vela recorded your decision in her register.",
 		steps = {
 			{"order", "An empty crate", "register", "Read the delivery register beside Vela at the palace keeper's station. Check the crate returned empty against Vurgo's order for a living anooba."},
-			{"dealer", "A collector's premium", "factor", "Ask Tebb Nox at the salvage yard southwest of the bazaar who paid to divert the palace shipment. Take the keeper's whistle."},
-			{"trail", "Read the marsh sign", "trail", "Inspect the torn feed sack west of the Guild. Follow the paired paw prints. The wide drag mark belongs to an empty crate."},
+			{"dealer", "A collector's premium", "factor", "Ask Tebb Nox by the parts locker at Bay Six southwest of the bazaar who paid to divert the palace shipment. Take the keeper's whistle."},
+			{"trail", "Read the marsh sign", "trail", "Inspect the torn feed sack outside the northwest corner of the records station west of the Guild. Follow the paired paw prints. The wide drag mark belongs to an empty crate."},
 			{"call", "The keeper's call", "blind", "At the reed blind, dismount and give two soft calls. A frightened anooba answers. Keep still and approach her on foot."},
 			{"trust", "Let Nix come to you", "blind", "Talk to Nix beside the reed blind. Watch her ears, lower your hand and let her choose to approach. If separated, use the blind to call her again."},
 			{"lead", "Past the red flags", "gate", "Walk Nix south to the transport gate. Stay within 40 m. Use the gate with her within 12 m before five minutes pass. If separated, return to the blind. A padded carrier there also works after earning trust."},
@@ -60,22 +60,22 @@ local console = "tangible/furniture/all/frn_all_technical_console_s02"
 local crate = "static/structure/military/bunker_crate_style_01"
 local wall = "static/structure/corellia/corl_imprv_wall_4x16_s02"
 local sites = {
-	armorer={npc=true, cell=armory, x=-28, h=4.2, y=-20, angle=65},
-	bench={label="Guild Armory - Evidence Chest", model=chest, cell=armory, x=-21, h=4.2, y=-15, angle=-130},
-	keeper={npc=true, cell=station, x=18, h=-11, y=45, angle=105},
-	register={label="Palace - Delivery Register", model=terminal, cell=station, x=22, h=-11, y=43, angle=-65},
-	factor={npc=true, x=-899, y=1440, angle=65},
-	scrap={label="Tebb's Parts Locker", model=chest, x=-835, y=1420, angle=60},
-	trail={label="Torn Feed Sack", model="tangible/furniture/decorative/basket_closed", x=-1134, y=1568, angle=100},
+	armorer={npc=true, cell=armory, x=-25, h=4.2, y=-18.5, angle=64},
+	bench={label="Guild Armory - Evidence Chest", model=chest, cell=armory, x=-21.8, h=4.2, y=-16.4, angle=0},
+	keeper={npc=true, cell=station, x=18, h=-11, y=45, angle=65},
+	register={label="Palace - Delivery Register", model=terminal, cell=station, x=19.5, h=-11, y=42.5, angle=0},
+	factor={npc=true, x=-897, y=1438, angle=45},
+	scrap={label="Tebb's Parts Locker", model=chest, x=-895, y=1436, angle=0},
+	trail={label="Torn Feed Sack", model="tangible/furniture/decorative/basket_closed", x=-1130, y=1563, angle=315},
 	blind={label="Reed Blind - Keeper's Whistle", model=chest, x=-1170, y=1580, angle=95},
-	gate={label="Red Gate - Transport Release", model=terminal, x=-1170, y=1495, angle=10},
-	bell={label="Red Gate - Scoring Box", model=console, x=-1190, y=1480, angle=70},
-	jig={label="Red Gate - Repair Jig", model="tangible/furniture/all/frn_all_desk_map_table", x=-1175, y=1470, angle=-15},
+	gate={label="Red Gate - Transport Release", model=terminal, x=-1172, y=1493, angle=90},
+	bell={label="Red Gate - Scoring Box", model=console, x=-1193, y=1481, angle=90},
+	jig={label="Red Gate - Repair Jig", model="tangible/furniture/all/frn_all_desk_map_table", x=-1179, y=1468, angle=0},
 	west={model=wall, x=-1195, y=1482, angle=90},
 	south={model=wall, x=-1183, y=1465, angle=0},
 	east={model=wall, x=-1164, y=1479, angle=90},
 	load={model=crate, x=-1175, y=1493, angle=0},
-	odds={model=crate, x=-1190, y=1486, angle=20}
+	odds={model=crate, x=-1192, y=1487, angle=90}
 }
 local function destination(site)
 	if site.cell == armory then return -925, 1571 end
@@ -537,7 +537,7 @@ local function finish(p, job, choice)
 	CreatureObject(p):addBankCredits(story.fee, true)
 	tell(p, story.title .. " complete. " .. story.fee .. " credits and " .. story.label .. ".")
 	if result(p,"smith") ~= "" and result(p,"handler") ~= "" then
-		tell(p,"Red Gate - Tebb Nox at the salvage yard has the final account for both jobs.")
+		tell(p,"Red Gate - Tebb Nox at Bay Six has the final account for both jobs.")
 	elseif job == "smith" then
 		tell(p,"A Creature Handler can follow the missing shipment. Ask Vela below the palace waterworks, down the keeper's stair.")
 	else

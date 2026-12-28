@@ -1,16 +1,16 @@
 # The Third Bell
 
-A one-time Bilbousa quest open to any profession. No prior case is required. Start with Nub at the slave quarters on Hutta (-906, 1638). He can replace the active waypoint, abandon an unfinished run or recover a record of the ending. Abandoning clears the quest on the server. The client may show the old entry until relog.
+A one-time Bilbousa quest open to any profession. No prior case is required. Start with Nub at the slave quarters on Hutta (-906, 1634). He can replace the active waypoint, abandon an unfinished run or recover a record of the ending. Abandoning clears the quest on the server. The client may show the old entry until relog.
 
 ## Playthrough
 
-1. **A Broken Lift**. Ask Kett at the salvage yard (-803, 1644) about the tow pin. Her answer changes with all five Tin Finch outcomes. Ask about the maker's stamp. Take the pin to Nub.
-2. **A Weaver's Secret**. Use the radial on the basket outside the west wall of the enclosed bazaar pen (-778, 1506). Nima stitched Dena's tunnels and Ree's freight route into the hem.
-3. **The Night Shift**. Pick passes or a whistle from Olan (-907, 1636). Deliver Pell's bread to the basket. These supplies live in the character's story data.
-4. **Missing from the Manifest**. At the register (-754, 1492), inspect the connection between the mill's bad debts and the missing tug. Move Siv and Bran to exempt freight or copy their names for Kavru (-765, 1492). Kavru can buy the list after confirmation. His offer can be refused to reopen the register.
-5. **When the Lights Go Out**. Use the relay (-934, 1672). Test the pump breaker, then disable the watch circuit. The guards' monitors go dark in the story. The shared city lights and ambient patrols stay intact.
-6. **The Third Bell**. Signal at the west lamp (-969, 1678) on foot. Two temporary workers follow the caller. Within 15 minutes bring both to the checkpoint (-1050, 1678) and then the mooring chest (-1146, 1720). Wait for both to be within 14 m at each stop. Use the selected supply to evade the patrol or fight the level 16 catcher and level 22 akk dog. Others can help kill those two specific spawns. Mounting, death, leaving the route, losing a worker by over 64 m or timing out sends the party back to the lamp. On login, a missing party resets only this leg.
-7. **Beyond the River**. Choose the fate of the testimony with Marda (-1141, 1723). A full inventory or failed item creation leaves either handoff open. Every outcome awards one named tapestry made from an existing decoration.
+1. **A Broken Lift**. Ask Kett at the salvage yard (-834, 1648) about the tow pin. Her answer changes with all five Tin Finch outcomes. Ask about the maker's stamp. Take the pin to Nub.
+2. **A Weaver's Secret**. Use the radial on the basket outside the west wall of the enclosed bazaar pen (-776, 1506). Nima stitched Dena's tunnels and Ree's freight route into the hem.
+3. **The Night Shift**. Pick passes or a whistle from Olan (-907, 1632). Deliver Pell's bread to the basket. These supplies live in the character's story data.
+4. **Missing from the Manifest**. At the register (-757, 1498), inspect the connection between the mill's bad debts and the missing tug. Move Siv and Bran to exempt freight or copy their names for Kavru (-765, 1492). Kavru can buy the list after confirmation. His offer can be refused to reopen the register.
+5. **When the Lights Go Out**. Use the relay (-938, 1662). Test the pump breaker, then disable the watch circuit. The guards' monitors go dark in the story. The shared city lights and ambient patrols stay intact.
+6. **The Third Bell**. Signal at the west lamp (-980, 1668) on foot. Two temporary workers follow the caller. Within 15 minutes bring both to the checkpoint (-1050, 1678) and then the mooring chest (-1163, 1720). Wait for both to be within 14 m at each stop. Use the selected supply to evade the patrol or fight the level 16 catcher and level 22 akk dog. Others can help kill those two specific spawns. Mounting, death, leaving the route, losing a worker by over 64 m or timing out sends the party back to the lamp. On login, a missing party resets only this leg.
+7. **Beyond the River**. Choose the fate of the testimony with Marda (-1161, 1722). A full inventory or failed item creation leaves either handoff open. Every outcome awards one named tapestry made from an existing decoration.
 
 | Outcome | Bank credits | Lead for The Hutt Behind the Curtain |
 | --- | ---: | --- |

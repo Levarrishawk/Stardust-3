@@ -149,7 +149,7 @@ page("confirm", "I'll burn your working papers. You'll start from the first tin 
 	{"Abandon Nothing to Declare.", "nd_withdraw"}, {"Leave it open.", "nd_later"}
 })
 page("withdraw", "We never met.")
-page("lead", "I kept a rubbing of the cylinder in the heel of my boot. Looking for another run? Tessik Ro hires Master Smugglers near the starport, at -738, 1623. Tell him I sent you.", {
+page("lead", "I kept a rubbing of the cylinder in the heel of my boot. Looking for another run? Tessik Ro hires Master Smugglers by the seal press south of the starport, at -754, 1623. Tell him I sent you.", {
 	{"Review the evidence for The Hutt Behind the Curtain.", "nd_record"}, {"Keep it hidden.", "nd_later"}
 })
 page("record", "An encrypted customs authorization cylinder.")

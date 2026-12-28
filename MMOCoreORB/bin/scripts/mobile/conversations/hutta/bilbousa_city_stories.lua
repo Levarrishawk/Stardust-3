@@ -242,13 +242,13 @@ page("pocket", "At nine I signed for the stallholders' change. By the time I rea
 	{"A Hole in His Pocket. I'll follow the trail.", "bs_trail"},
 	{"I'd start with a better tailor.", "bs_later"}
 })
-page("trail", "The bench south of here. That's where I heard the first clink. The purse had a red cord, same as the thread along the bottom. Here's my withdrawal stamp. Nine sharp.")
+page("trail", "The bench by the lamp, southwest of here. That's where I heard the first clink. The purse had a red cord, same as the thread along the bottom. Here's my withdrawal stamp. Nine sharp.")
 page("idle_thief", "I'm a patron of the market. Drenn makes a purchase, I make a withdrawal.")
 page("fingers", "I pulled a loose cord. The purse came with it. You know how often that happens to a person in my line of work?", {
 	{"The mender saw you. Where's the purse?", "bs_locker"},
 	{"Talk later.", "bs_later"}
 })
-page("locker", "Lost property. Chest just northeast of here. Every credit in that bag had the same number. I'm a thief. If I get caught passing bad money, people will think I'm branching out.")
+page("locker", "Lost property. Chest by the stall just northwest of here. Every credit in that bag had the same number. I'm a thief. If I get caught passing bad money, people will think I'm branching out.")
 page("purse", "Desk Six collected on my loss at eight? I was still asleep. If I show the bank both stamps, they'll know I couldn't have done it. What do I tell them about the thief?", {
 	{"Give the bank both stamps and testify. (1,700 credits)", "bs_clear"},
 	{"Get every chip back and leave names out. (1,900 credits)", "bs_amnesty"},
@@ -302,7 +302,7 @@ page("cellarman", "Skye's booth? Six bottles came back. The collector counted ei
 	{"How do I prove which six were hers?", "bs_caps"},
 	{"I'll be back.", "bs_later"}
 })
-page("caps", "I put blue caps on booth orders. Private room gets red. The returns chest is just south of here. Lift the blue ones. I kept a little insurance under them.")
+page("caps", "I put blue caps on booth orders. Private room gets red. Head southwest to the bazaar. The returns chest is behind the first stall on the east side. Lift the blue ones. I kept a little insurance under them.")
 
 -- The three jobs behind the annual blind tasting.
 page("service", "Supper for one, Garden Suite. Reception insists it's empty. An empty room sent back the wrong spoon twice this week. Want to earn a delivery fee?", {

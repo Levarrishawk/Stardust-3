@@ -168,6 +168,8 @@ function spawnSceneObject(z, path, x, h, y, cell, a)
 end
 function spawnMobile(z, t, delay, x, h, y, a, cell)
 	assert(isZoneEnabled(z) and delay == 0)
+	if t == "bilbousa_list_varrik" then assert(x == -244 and y == 2080) end
+	if t == "bilbousa_list_tracker_droid" and y > 2070 then assert(x == -260 and y == 2080) end
 	if t:match("^bilbousa_list_") and failMob then
 		failMob = failMob - 1
 		if failMob == 0 then return end
@@ -232,7 +234,7 @@ assert(cast.gunner and cast.hunter and cast.slicer and cast.seeker)
 cast.zirta = make{template="zirta_the_hutt", x=0.2, h=8.9, y=-30.9, cell=390000049}
 cast.medic = make{template="hutta_guild_medic", x=21.2, h=4.2, y=-31.5, cell=390000057}
 quest:start()
-assert(#props == 15 and retry)
+assert(#props == 13 and retry)
 missing = false
 quest:start()
 quest:start()

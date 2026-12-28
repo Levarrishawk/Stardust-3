@@ -181,6 +181,20 @@ end
 
 assert(walkers == 8)
 
+-- Partners should be within speaking range and looking at each other at spawn.
+-- Core3 headings are degrees clockwise from positive Y.
+for _, key in ipairs({"salvage", "hotel", "alley", "bazaar", "garage", "foodcart"}) do
+	local a, b = member(key, 1), member(key, 2)
+	local dx, dy = b.x - a.x, b.y - a.y
+	local distance = math.sqrt(dx * dx + dy * dy)
+	assert(a.cell == b.cell and a.h == b.h and distance > 1 and distance < 6, key)
+	local function facing(p, sign)
+		local angle = math.rad(p.a)
+		return sign * (dx * math.sin(angle) + dy * math.cos(angle)) / distance
+	end
+	assert(facing(a, 1) > 0.95 and facing(b, -1) > 0.95, key)
+end
+
 -- A second start must reuse the roster and retire any outstanding dialogue.
 attend("cargo")
 local stale = advance("cargo")

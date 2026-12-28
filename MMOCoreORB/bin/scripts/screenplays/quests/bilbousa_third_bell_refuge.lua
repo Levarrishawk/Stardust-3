@@ -27,7 +27,7 @@ local stories = {
 		description = "Vori's clinic is down to one clean cup. The mill hands have a fever and the only relief shipment is sitting outside Bilbousa's cloner.",
 		summary = "You brought back the clinic supplies and restored the drinking water at Stillwater.",
 		steps = {
-			{"stores", "Collect the sealed case", "stores", "Take the south winch back to Bilbousa. Open the relief chest near the cloner. Take the medical case with the unbroken seal."},
+			{"stores", "Collect the sealed case", "stores", "Take the south winch back to Bilbousa. Open the relief chest beside the west wall of the cloning center. Take the medical case with the unbroken seal."},
 			{"filter", "Flush the still", "filter", "Use Tev's winch to return. At the clinic still, drain the dirty water before fitting the new filter."},
 			{"treat", "Stock the clinic", "vori", "Give the medical case to Vori Deen. Decide whether to keep the spare supplies at the clinic or send them with the ferry."}
 		},
@@ -41,8 +41,8 @@ local stories = {
 		description = "The refuge needs more than a box of supplies. Find a surgeon who can keep a secret and a mechanic who can keep a lift quiet.",
 		summary = "Dr. Neral and Mek agreed to work rotating shifts at Stillwater. Neither put the settlement on a public roster.",
 		steps = {
-			{"doctor", "Find a relief surgeon", "physician", "Take the skiff back to Bilbousa and speak to Dr. Neral near the cloner. Tell her where Vori put the spare supplies."},
-			{"repair", "Find a lift mechanic", "mechanic", "Speak to Mek Lann by the salvage yard. Bring him the surgeon's proposal for a night shift."},
+			{"doctor", "Find a relief surgeon", "physician", "Take the skiff back to Bilbousa and speak to Dr. Neral by the medical cases outside the cloner. Tell her where Vori put the spare supplies."},
+			{"repair", "Find a lift mechanic", "mechanic", "Speak to Mek Lann beside the hoverlifter in the salvage yard. Bring him the surgeon's proposal for a night shift."},
 			{"roster", "Assign the first watch", "ola", "Return by Tev's winch to Ola at the fire. Both volunteers signed. Decide who should lead the first watch."}
 		},
 		endings = {
@@ -70,7 +70,7 @@ local stories = {
 		summary = "A covered freight lift now links the salvage yard and Stillwater. Use the yard hoist or the south winch for passage.",
 		steps = {
 			{"code", "Set the freight signal", "winch", "Use the south winch to copy Ida's three-bell freight code. Take the regular skiff to Bilbousa."},
-			{"yard", "Open the covered lift", "yard", "Use the salvage yard hoist. Send three short bells and ride the empty freight carrier back to Stillwater."},
+			{"yard", "Open the covered lift", "yard", "Use the hoist control beside the hoverlifter at the north end of the salvage yard. Send three short bells and ride the empty freight carrier back to Stillwater."},
 			{"route", "Confirm the passage", "ida", "Report to Ida Ro beside the south winch. She can keep the route open for later crossings."}
 		}, endings = {}
 	},
@@ -95,14 +95,14 @@ local reader = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local console = "tangible/furniture/all/frn_all_technical_console_s02"
 local chest = "tangible/furniture/all/frn_all_toolchest_med_s01"
 local sites = {
-	tev={npc=true, x=-1155, y=1714, angle=38},
-	physician={npc=true, x=-637, y=1442, angle=85},
-	mechanic={npc=true, x=-790, y=1660, angle=145},
-	lien={model=reader, x=-767, y=1478, angle=0, label="Auction Office - Duplicate Ledger"},
+	tev={npc=true, x=-1159, y=1719, angle=-22},
+	physician={npc=true, x=-632, y=1440, angle=-60},
+	mechanic={npc=true, x=-811, y=1673, angle=223},
+	lien={model=reader, x=-775, y=1479, angle=90, label="Auction Office - Duplicate Ledger"},
 	lamp={model=reader, x=-1048, y=1751, angle=120, label="Night Shift Signal Lamp"},
-	landing={model=console, x=-1157, y=1725, angle=90, label="River Landing - Skiff Winch"},
-	stores={model=chest, x=-640, y=1431, angle=40, label="Relief Shipment - Medical Cases"},
-	yard={model=console, x=-805, y=1661, angle=120, label="Salvage Yard - Freight Hoist"},
+	landing={model=reader, x=-1163, y=1725, angle=90, label="River Landing - Skiff Winch"},
+	stores={model=chest, x=-630, y=1438, angle=270, label="Relief Shipment - Medical Cases"},
+	yard={model=reader, x=-816, y=1673, angle=180, label="Salvage Yard - Freight Hoist"},
 	ola={npc=true, x=5315, y=5682, angle=130},
 	vori={npc=true, x=5300, y=5683, angle=95},
 	renn={npc=true, x=5315, y=5701, angle=165},
@@ -157,7 +157,7 @@ end
 local skiff = "tangible/tcg/series7/garage_display_vehicles/landspeeder_desert_skiff"
 sites.riverBoat = {model=skiff, x=-1167, y=1726, angle=0}
 sites.campBoat = {model=skiff, x=5318, y=5648, angle=90}
-sites.lifter = {model="static/vehicle/static_hoverlifter", x=-813, y=1658, angle=180}
+sites.lifter = {model="static/vehicle/static_hoverlifter", x=-813, y=1676, angle=90}
 for i, pt in ipairs({
 	{5305,5648,15}, {5298,5653,70}, {5286,5668,20}, {5282,5677,80}, {5281,5687,115},
 	{5291,5698,140}, {5300,5712,45}, {5347,5669,30}, {5352,5680,130}, {5350,5693,10},
@@ -261,7 +261,7 @@ function BilbousaThirdBellRefuge:afterCurtain(p)
 	if receipt(p, "hold") ~= "" then tell(p, "Stillwater - Ola has word from the new owners of Seven Suns.")
 	elseif get(p, "support") ~= "" then tell(p, "Stillwater - The boatmen are already committed. Ola will have news when you return.")
 	elseif receipt(p, "crossing") ~= "" then tell(p, "Stillwater - The watch can now use your Seven Suns contacts at the north bank.")
-	else tell(p, "Stillwater - Ask Tev Anlo at Marda's landing (-1155, 1714) who needs a crossing.") end
+	else tell(p, "Stillwater - Ask Tev Anlo at Marda's landing (-1159, 1719) who needs a crossing.") end
 end
 
 local function sync(p, story, step, result, notify)
@@ -495,7 +495,7 @@ end
 
 -- Only the passenger operating the winch moves. Check both ends before
 -- consuming an escort or recording a successful test run.
-local arrivals = {winch={5317,5662}, landing={-1154,1724}, yard={-802,1661}}
+local arrivals = {winch={5317,5662}, landing={-1160,1724}, yard={-816,1670}}
 local function ride(p, dest)
 	if not onFoot(p) then tell(p, "Dismount before boarding.") return false end
 	local x, y = arrivals[dest][1], arrivals[dest][2]

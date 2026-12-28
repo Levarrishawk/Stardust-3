@@ -12,9 +12,9 @@ local journalRows = {
 local description = "The Spice Runner needs a tin of tea delivered in Bilbousa. Follow a missing convoy to the abandoned mine and discover why the smugglers died thirsty. Bring friends for the mine or find a quiet way through."
 local summary = "You traced Blue Wake to a stolen shipment in the abandoned mine and chose who would control it. Ask the Spice Runner near Bilbousa starport about further salvage runs."
 local goals = {
-	tea = {"A Nice Cup of Tea", -779, 1510, "Take the sealed tin from the Spice Runner to Tova Rel at the north edge of the Bilbousa bazaar. Tell her it is for the night shift."},
-	seals = {"Fresh Seals", -755, 1632, "Use the freight seal press south of the starport. Stamp a replacement for the missing convoy. A registered seal can support a claim against its owners."},
-	toll = {"An Understanding", -734, 1665, "Negotiate a salvage permit with Zelbo's Landing Fee Clerk at the starport. A public claim puts the drivers' families on record. A private one protects the route."},
+	tea = {"A Nice Cup of Tea", -802, 1509, "Take the sealed tin from the Spice Runner to Tova Rel at the north end of the western stall row in Bilbousa's bazaar. Tell her it is for the night shift."},
+	seals = {"Fresh Seals", -756, 1623, "Use the freight seal press south of the starport. Stamp a replacement for the missing convoy. A registered seal can support a claim against its owners."},
+	toll = {"An Understanding", -758, 1674, "Negotiate a salvage permit with Zelbo's Landing Fee Clerk by the starport manifest stand. A public claim puts the drivers' families on record. A private one protects the route."},
 	wreck = {"The Missing Shipment", 1382, 4206, "Head northeast into the swamps. Search the smashed convoy's flight recorder southwest of the abandoned spice mine. Find out why all three drivers stopped."},
 	water = {"Something in the Water", 1433, 4244, "Follow the tracks northeast to the stranded water tender. Compare the drinking tank with the sealed reserve. The drivers all drank from the same tap."},
 	intake = {"The Abandoned Mine", 1519, 4285, "Enter the abandoned mine. Follow the airlock west and the tunnel north. Turn east at the first fork, before the descent. Read the intake log for the blue return line."},
@@ -102,8 +102,8 @@ local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local panel = "tangible/furniture/all/frn_all_technical_console_s02"
 local crate = "tangible/furniture/all/frn_all_toolchest_lg_s01"
 local sites = {
-	vendor = {x=-779, y=1510, facing=24, npc=true},
-	seals = {x=-755, y=1632, facing=160, label="Freight seal press", model=terminal},
+	vendor = {x=-802, y=1509, facing=95, npc=true},
+	seals = {x=-756, y=1623, facing=0, label="Freight seal press", model=terminal},
 	wreck = {x=1382, y=4206, label="Broken convoy recorder", model=crate},
 	wagon = {x=1374, y=4203, facing=80, model="static/worldbuilding/vehicles/landspeeder_static_destroyed"},
 	outrider = {x=1390, y=4212, facing=210, model="static/worldbuilding/vehicles/speeder_bike_static_destroyed"},

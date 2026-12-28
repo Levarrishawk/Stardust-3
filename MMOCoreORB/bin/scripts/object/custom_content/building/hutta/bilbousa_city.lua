@@ -73,3 +73,10 @@ register("standard", object_static_structure_tatooine_guild_banner_free_style_01
 register("orchard", object_static_structure_tatooine_orchard_tatooine_style_01, "static/structure")
 register("aerial_01", object_static_structure_tatooine_antenna_tatt_style_1, "static/structure")
 register("aerial_02", object_static_structure_tatooine_antenna_tatt_style_2, "static/structure")
+
+-- The city region sends this effect to visitors throughout Bilbousa.
+local freightTraffic = SharedStaticObjectTemplate:new {
+    clientTemplateFileName = "object/static/particle/shared_bilbousa_freight_traffic.iff"
+}
+ObjectTemplates:addClientTemplate(freightTraffic, freightTraffic.clientTemplateFileName)
+ObjectTemplates:addTemplate(freightTraffic:new {}, "object/static/particle/bilbousa_freight_traffic.iff")

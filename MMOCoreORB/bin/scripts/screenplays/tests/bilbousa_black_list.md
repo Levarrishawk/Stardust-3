@@ -4,13 +4,13 @@ Start at Zirta Besadii in the rear of the Bounty Hunter's Guild, Bilbousa, Hutta
 
 ## Playthrough
 
-1. **A Seat at the Table**. Examine the three returned pucks with Zirta. Take Pel Norr's damaged puck to the Cloner Records Slicer at -674, 1430. Speak to Venn over the slicer's private channel.
-2. **The Hunter Who Died Twice**. Compare the grip print with the disputed death record at -679, 1422. Bring the scar evidence to Iri Daal, the Guild medic in the side room. Her contact identifies three suspects.
-3. **Loose Ends**. Use the Arakyd uplink at -713, 1597. Track Drekk Voss southwest of town (-1220, 1364), Syla Vennik on Lok (108, 4876) and Korr Malvek on Tatooine (3956, -4716). Muting the beacon avoids Drekk's tracker. Filtering the repeated pulse isolates Syla. Korr always has two guards.
+1. **A Seat at the Table**. Examine the three returned pucks with Zirta. Take Pel Norr's damaged puck to the Cloner Records Slicer at -678, 1418. Speak to Venn over the slicer's private channel.
+2. **The Hunter Who Died Twice**. Compare the grip print with the disputed death record at -680, 1416. Bring the scar evidence to Iri Daal, the Guild medic in the side room. Her contact identifies three suspects.
+3. **Loose Ends**. Use the Arakyd uplink at -705, 1600. Track Drekk Voss southwest of town (-1220, 1364), Syla Vennik on Lok (108, 4876) and Korr Malvek on Tatooine (3956, -4716). Muting the beacon avoids Drekk's tracker. Filtering the repeated pulse isolates Syla. Korr always has two guards.
 4. **The Guild's Dirty Laundry**. Follow Korr's receipt to Vaak Tor and Skye at the booth in the Bilbousa cantina. Use the Black List topic with Skye and then Jora Tann outside the Guild. Skye remembers how you handled her name in Tin Finch. Speak to Kessk on Jora's channel. Warn him and Venn for a reversal code or keep them in the dark. Both patrols continue their normal routes.
-5. **An Unlicensed Professional**. Use the dispatch relay at -921, 1576. The clerk issued a warrant in your name. A completed Nothing to Declare lets you cross-check Vessa's red orders.
-6. **The Most Dangerous Game**. Trigger the interception at the listening post (-1252, 1860). Draw out Ona Vell and her tracker or reverse the trace to fight her alone. A friendly Third Bell outcome also permits a diversion. Recover your own execution order.
-7. **No One Collects on Me**. Open the perimeter at -252, 2056 and defeat the patrol. At -258, 2069 free both captives and leave Sorn's sentry online, or disable it and lose the prisoners. Isolate the pulse missing every seventh beat at the trophy rack (-252, 2076). Defeat Sorn and any remaining sentry.
+5. **An Unlicensed Professional**. Use the dispatch relay at -914, 1568. The clerk issued a warrant in your name. A completed Nothing to Declare lets you cross-check Vessa's red orders.
+6. **The Most Dangerous Game**. Trigger the interception at the listening post (-1253, 1860). Draw out Ona Vell and her tracker or reverse the trace to fight her alone. A friendly Third Bell outcome also permits a diversion. Recover your own execution order.
+7. **No One Collects on Me**. Open the perimeter at -252, 2056 and defeat the patrol. At -258, 2069 free both captives and leave Sorn's sentry online, or disable it and lose the prisoners. Isolate the pulse missing every seventh beat at the trophy rack (-252, 2084). Defeat Sorn and any remaining sentry.
 8. **Payment Declined**. Return to Zirta, read Sorn's master authorization, compare your other evidence and decide who receives the file. A kept blank assignment from A Matter of Interest changes the blackmail conversation. Leave one free inventory slot for a personalized Black List bounty puck using the existing data disk model.
 
 | Ending | Bank credits | Consequence |

@@ -53,7 +53,7 @@ local stories = {
 		summary = "You made a run of convincing work coats, with a private message in every hem. Olee kept the pattern off the mill's books.",
 		steps = {
 			{"measure", "Fit the night shift", "frame", "At the cutting frame east of the fire, allow room for a worker to reach overhead. Use the extra fold at the shoulder."},
-			{"sample", "Copy an inspector's coat", "sample", "Use the south winch to return to Bilbousa. At the uniform returns basket south of the bazaar, copy the inspection braid without taking its metal recall strip."},
+			{"sample", "Copy an inspector's coat", "sample", "Use the south winch to return to Bilbousa. At the uniform returns basket beside the southwest arch in the bazaar, copy the inspection braid without taking its metal recall strip."},
 			{"weft", "Make a quiet braid", "spools", "Return to Olee's east tent by Tev's winch. At the thread basket, choose a dull fiber that can pass the gate without reflecting its lamp."},
 			{"weave", "Stitch Nima's map", "frame", "Work the three stitches at the frame in order. Read the pattern from the frame as often as needed. A wrong stitch unpicks only this seam."},
 			{"test", "Test the disguise", "mirror", "Check the coat at the inspection mirror beside the south landing. Turn the hem inward to hide the route and leave the inspection braid visible."},
@@ -77,7 +77,7 @@ local sites = {
 	seam = {npc=true, x=5336, y=5686},
 	reader = {model=console, x=5306, y=5687, angle=240, label="Clinic - Pulse Reader"},
 	assay = {model=chest, x=5306, y=5691, angle=210, label="Clinic - Control Samples"},
-	records = {model=terminal, x=-631, y=1425, angle=330, label="Cloner - Relief Returns"},
+	records = {model=terminal, x=-628, y=1433, angle=225, label="Cloner - Relief Returns"},
 	harness = {model=basket, x=5264, y=5635, angle=110, label="Torn Tracker Harness"},
 	scent = {model=chest, x=5270, y=5622, angle=15, label="Brindle's Scent Marker"},
 	burrs = {model=basket, x=5311, y=5617, angle=30, label="Dry Burrs - First Trail Sign"},
@@ -89,7 +89,7 @@ local sites = {
 	cargo = {model="static/structure/military/bunker_crate_style_01", x=5405, y=5621, angle=60},
 	frame = {model="tangible/furniture/all/frn_all_desk_map_table", x=5330, y=5683, angle=90, label="Olee's Cutting Frame"},
 	spools = {model=basket, x=5332, y=5680, angle=10, label="Net Mender's Thread Basket"},
-	sample = {model=basket, x=-770, y=1468, angle=0, label="Bazaar - Uniform Returns"},
+	sample = {model=basket, x=-777, y=1472, angle=90, label="Bazaar - Uniform Returns"},
 	mirror = {model=terminal, x=5324, y=5666, angle=200, label="Freight Inspection Mirror"}
 }
 

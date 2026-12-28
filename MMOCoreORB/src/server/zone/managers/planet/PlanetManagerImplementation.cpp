@@ -1356,7 +1356,11 @@ void PlanetManagerImplementation::readRegionObject(LuaObject& regionObject) {
 		if (regionObject.getBooleanField("spawnDistantShips", true)) {
 			ManagedReference<SceneObject*> scenery = nullptr;
 
-			if (gcwManager != nullptr) {
+			const String trafficTemplate = regionObject.getStringField("distantShipsTemplate");
+
+			if (!trafficTemplate.isEmpty()) {
+				scenery = zone->getZoneServer()->createObject(trafficTemplate.hashCode(), 0);
+			} else if (gcwManager != nullptr) {
 				int strongholdFaction = gcwManager->isStrongholdCity(name);
 
 				if (strongholdFaction == Factions::FACTIONIMPERIAL || name.contains("imperial")) {

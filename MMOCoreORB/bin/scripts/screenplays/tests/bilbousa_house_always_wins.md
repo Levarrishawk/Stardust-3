@@ -7,12 +7,12 @@ A solo investigation in Bilbousa. Start with Sskan by the food cart at **-802, 1
 | Chapter | What to check |
 | --- | --- |
 | Easy Money | Take Sskan's job. Get the two slips from the Track Shill and keep a rubbing or leave them sealed. Select the Sskan topic with the House Bookmaker inside the hotel. |
-| The Red Skiff | Return to the shill. Find Niri Palk at -879, 1443. She heard a western split announced while her skiff was sinking at the first buoy. |
-| A Mechanical Failure | Inspect the chest at -869, 1429 and ask the Bay Six Scrapper about the second wire. Check the original Tin Finch topic is still available. |
+| The Red Skiff | Return to the shill. Find Niri Palk at -883, 1438. She heard a western split announced while her skiff was sinking at the first buoy. |
+| A Mechanical Failure | Inspect the chest at -880, 1436 and ask the Bay Six Scrapper about the second wire. Check the original Tin Finch topic is still available. |
 | The Western Turn | Dismount east of gate three at -538, 1012. Read the relay and use it again to copy the payee roll or tag the dealer key. An existing entry must be finished or withdrawn before sealing the recorder. |
 | Long Odds | Start a fresh Bilbousa Circuit entry at 380, 627. Follow the four markers in order. Watch for the second ping at gate three. Finish on the same vehicle within the hour. Dismount at the timing printer at 354, 624. Your split should match Red Six. |
 | The Silent Partner | Return to the bookmaker. Select the Sskan topic with Morru beside him, even if his other case is locked. His dialogue reflects the Tin Finch sale or any prior Curtain ending. |
-| Double or Nothing | Sign the release with Niri to return the wreck and reveal her name, or leave it blank to protect her identity and forfeit the skiff. File it at -875, 1702. Review Sskan's prices. Reopen the terms or reconsider before confirming. |
+| Double or Nothing | Sign the release with Niri to return the wreck and reveal her name, or leave it blank to protect her identity and forfeit the skiff. File it at -858, 1704. Review Sskan's prices. Reopen the terms or reconsider before confirming. |
 
 ## Settlement and persistence
 

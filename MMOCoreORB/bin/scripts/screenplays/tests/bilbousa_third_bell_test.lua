@@ -155,7 +155,8 @@ function giveItem(p, path, quality)
 	return item
 end
 function spawnSceneObject(z, path, x, h, y, cell, a)
-	assert(z == "hutta" and cell == 0 and h == 80 and a == 0)
+	local heading = {[-776]=270, [-757]=90, [-1050]=90, [-1163]=90}
+	assert(z == "hutta" and cell == 0 and h == 80 and a == math.rad(heading[x] or 0))
 	if missing and path:find("terminal") then return end
 	local prop = make{x = x, y = y, h = h, path = path}
 	table.insert(props, prop)
@@ -163,6 +164,8 @@ function spawnSceneObject(z, path, x, h, y, cell, a)
 end
 function spawnMobile(z, t, delay, x, h, y, a, cell)
 	assert(z == "hutta" and delay == 0)
+	if t == "bilbousa_bell_welder" then assert(x == -977 and y == 1669) end
+	if t == "bilbousa_bell_miner" then assert(x == -983 and y == 1669) end
 	if t == failMob then return end
 	local npc = make{template = t, x = x, y = y, h = h, cell = cell}
 	local spec = assert(templates[t], t)

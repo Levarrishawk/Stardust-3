@@ -228,13 +228,13 @@ function BilbousaCityScreenPlay:spawnMobiles()
     spawnMobile("hutta", "ig_88", 60, -4.2, 3.4, -20.8, 39, 390000049)  
     spawnMobile("hutta", "bounty_hunter", 60, 4.1, 3.3, -20.9, -39, 390000049)
     spawnMobile("hutta", "bounty_hunter", 60, 38.0, 2.3, -2.8, 87, 390000056)
-    spawnMobile("hutta", "hutta_guild_medic", 60, 21.2, 4.2, -31.5, 170, 390000057)
+    spawnMobile("hutta", "hutta_guild_medic", 60, 21.2, 4.2, -29.7, 25, 390000057)
     
     spawnMobile("hutta", "informant_npc_lvl_1", 60, -11.7, 2.3, 5.8, 129, 390000049) 
     spawnMobile("hutta", "informant_npc_lvl_2", 60, -0.2, 2.3, 7.9, 180, 390000049)   
     spawnMobile("hutta", "informant_npc_lvl_3", 60, 11.2, 2.3, 6.1, -140, 390000049)
     
-    spawnMobile("hutta", "zirta_the_hutt", 60, 0.2, 8.9, -30.9, -1, 390000049)
+    spawnMobile("hutta", "zirta_the_hutt", 60, 0, 8.9, -32.4, 0, 390000049)
     
     spawnMobile("hutta", "hutt_enforcer", 60, 9.1, 8.1, -34.4, -57, 390000049)
     spawnMobile("hutta", "hutt_enforcer", 60, -9.1, 8.1, -34.4, 13, 390000049)

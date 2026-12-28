@@ -14,7 +14,7 @@ local stories = {
 		description = "Vurgo wants a new act for his banquet. Someone has paid the cantina for an encore before the audition. Find out what the audience is supposed to miss.",
 		summary = "Your performance covered a search of the gallery. You broke the cue that sent a poisoned cup to Vurgo and traced the paid applause to a palace steward.",
 		steps = {
-			{"audition", "Play for the house", "audition", "Inside the Bilbousa cantina use the audition stand in the northeast corner. Start dancing or playing music within 20 seconds. Stay within six meters for eight seconds."},
+			{"audition", "Play for the house", "audition", "Inside the Bilbousa cantina use the audition stand by the stage. Start dancing or playing music within 20 seconds. Stay within six meters for eight seconds."},
 			{"advance", "Follow the advance", "till", "Check the order till beside Talla at the bar. Find the payment for a third round with no drinks."},
 			{"invite", "Collect the invitation", "bar_cashier", "Ask Talla at the cantina bar about the prepaid encore. She has a pass for the private gallery."},
 			{"audience", "Meet your host", "banquet_host", "Enter the palace. Go south, east up the stairs, southeast from the petition office and west through the visitors' gallery to Tesk's kitchen. Go south into the private gallery and follow the bend to Vurgo."},
@@ -76,13 +76,13 @@ local cantina, kitchen, gallery = 390000021, 390000167, 390000171
 local sites = {
 	bar_cashier={cell=cantina}, till={cell=cantina},
 	palace_chef={cell=kitchen}, simmer={cell=kitchen}, tasting={cell=kitchen},
-	customs_witness={cell=0, x=-755, y=1695}, gate={cell=0, x=-726, y=1680},
-	coils={cell=0, x=-863, y=1420}, wipe={cell=0, x=-781, y=1697},
+	customs_witness={cell=0, x=-756, y=1706}, gate={cell=0, x=-714, y=1682},
+	coils={cell=0, x=-875, y=1417}, wipe={cell=0, x=-782, y=1708},
 	bulbs={cell=0, x=-1020, y=1620}, eeltrap={cell=0, x=-1092, y=1650},
-	audition={cell=cantina, x=-10, h=-0.895, y=-10, facing=30, model="data_terminal_free_s1", label="Cantina - Audition Stand"},
-	cue={cell=gallery, x=-50, h=3, y=53, facing=-30, model="technical_console_s02", label="Private Gallery - Encore Cue Desk"},
-	sideboard={cell=gallery, x=-34, h=3, y=55, facing=180, model="desk_map_table", label="Vurgo's Banquet - Service Sideboard"},
-	banquet_host={cell=gallery, x=-56, h=3, y=42, facing=10, npc=true},
+	audition={cell=cantina, x=-12, h=-0.895, y=-13, facing=20, model="data_terminal_free_s1", label="Cantina - Audition Stand"},
+	cue={cell=gallery, x=-50, h=3, y=56.9, facing=180, model="data_terminal_free_s1", label="Private Gallery - Encore Cue Desk"},
+	sideboard={cell=gallery, x=-34, h=3, y=55, facing=90, model="desk_map_table", label="Vurgo's Banquet - Service Sideboard"},
+	banquet_host={cell=gallery, x=-56, h=3, y=42, facing=-35, npc=true},
 	banquet_recorder={cell=gallery, x=-38, h=3, y=54, facing=90, npc=true}
 }
 local function destination(at)

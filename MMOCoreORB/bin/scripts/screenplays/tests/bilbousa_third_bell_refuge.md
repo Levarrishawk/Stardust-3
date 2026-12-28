@@ -1,6 +1,6 @@
 # Stillwater, the Third Bell refuge
 
-After finishing The Third Bell, talk to **Tev Anlo** beside Marda at **-1155, 1714** west of Bilbousa. No profession requirement. This one-time sequence can be played before or after The Hutt Behind the Curtain. Each player keeps their original two story decisions and earns up to 21,000 credits.
+After finishing The Third Bell, talk to **Tev Anlo** beside Marda at **-1159, 1719** west of Bilbousa. No profession requirement. This one-time sequence can be played before or after The Hutt Behind the Curtain. Each player keeps their original two story decisions and earns up to 21,000 credits.
 
 ## Route
 
@@ -21,7 +21,7 @@ Marda's boatmen answer before the finale. Once the player has a charter, Seli, R
 
 Stillwater is an unmarked shared overworld camp centered at 5318, 5680 in Hutta's northeast. A 145-meter no-build, no-world-spawn region protects the camp and the north bank. Check for existing player structures before rolling out on a populated shard. The region adds no city, travel terminal or public map pin. Anyone can physically find it. Only players with the right story progress get the routes and work. Recruits remain in town for other players and agree to rotating duty. The skiffs, lift and supplies use existing stock models. All new objects spawn in Lua, without snapshot changes.
 
-- Regular winch at -1157, 1725. Stillwater winch at 5317, 5658. Covered hoist at -805, 1661 after Ida's run.
+- Regular winch at -1163, 1725. Stillwater winch at 5317, 5658. Covered hoist at -816, 1673 after Ida's run.
 - Get directions from a contact. Use the current giver to refresh the waypoint or abandon the current job. Earlier receipts and unlocked travel persist. A cleared journal entry may remain visible until relog.
 - Each list uses the shared Bilbousa City category, one-time flags and zero-based rows. Preserve the six `quest/bilbousa_refuge_` registrations and the existing Third Bell and Curtain rows.
 - Restart Core3 with Hutta enabled, the updated scripts and correct TRE order. Use the filtered server Hutta snapshot ahead of the full one. The client needs the matching catalog and journal files.

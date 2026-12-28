@@ -16,9 +16,9 @@ local stories = {
 		covers = {{"Only the brass section got paid.", "Brass"}, {"The drummer signed the bill.", "Percussion"}},
 		steps = {
 			{"pack", "Pack the instruments", "cargo", "Use the hollow instrument cases at the Bilbousa freight stack. Leave the brass reeds in place.", "Fit jammers below the reeds", "A low hum starts up in the lining. Even the lid vibrates in tune."},
-			{"tune", "Give the cases a voice", "bench", "Set the test bench to the lowest C on its dial. The reeds have to sound like a working instrument.", "Tune to low C", "The scanner plays back a bass note. Customs will hear a wind section.", "Tune to high C", "The reeds whistle over the hum. Try the other end of the scale."},
+			{"tune", "Give the cases a voice", "bench", "At the salvage workshop, set the test bench to the lowest C on its dial. The reeds have to sound like a working instrument.", "Tune to low C", "The scanner plays back a bass note. Customs will hear a wind section.", "Tune to high C", "The reeds whistle over the hum. Try the other end of the scale."},
 			{"lok", "Deliver to the band", "band", "Fly to Lok. Find the band's road case south of Nym's stronghold and transfer the jammers. Answer any customs hail there before leaving.", "Swap the instrument cases", "The drummer taps out a receipt on the lid. The Imperial weather report dissolves into music."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 5600 credits."},
@@ -36,8 +36,8 @@ local stories = {
 		steps = {
 			{"slip", "Find the auction lot", "customs", "Read the impound docket outside Bilbousa starport. Check which lot was withdrawn for leaks.", "Read the auction docket", "Lot 16 is a working pump. Lot 61 leaks. The widow says hers has leaked since the wedding."},
 			{"pump", "Reclaim the leaking pump", "cage", "Open the withdrawn lot at the impound cage. Use the lot number for the leaky pump.", "Release lot 61", "The pump drips on your boots before the latch clicks shut.", "Release lot 16", "Dry as bone. The auctioneer is counting bids. Read the numbers the other way round."},
-			{"returnpump", "Return the pump", "freight", "Put the pump in the widow's consignment at the south freight depot. Clear any customs hold at the same consignment.", "Load the widow's cart", "You hear water moving through the pipes. The widow spits a mouthful on the auctioneer's shoes."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"returnpump", "Return the pump", "freight", "Put the pump in the widow's consignment by the cargo canopy at the south freight depot. Clear any customs hold at the same consignment.", "Load the widow's cart", "You hear water moving through the pipes. The widow spits a mouthful on the auctioneer's shoes."},
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 3100 credits."},
@@ -53,10 +53,10 @@ local stories = {
 		question = "Who signed for the chips?",
 		covers = {{"Your payslip covers sunrise.", "Day shift"}, {"Your payslip starts at moonrise.", "Night shift"}},
 		steps = {
-			{"stub", "Read the shift stub", "freight", "Find a shift stub at the south freight depot. The foreman reverses the order of the bells when he closes up.", "Read the foreman's stub", "The tally reads long, short, short. The last bell opens the lock first."},
-			{"slice", "Slice the tip safe", "safe", "At the counting house safe, tap the bells backward. Listen for the catch before releasing the wage chips.", "Short, short, long", "A tray of chips rolls out on felt. Someone has written their rent on each one.", "Long, short, short", "Wrong end first. The safe prints a fresh deposit slip."},
+			{"stub", "Read the shift stub", "freight", "Find a shift stub by the cargo canopy at the south freight depot. The foreman reverses the order of the bells when he closes up.", "Read the foreman's stub", "The tally reads long, short, short. The last bell opens the lock first."},
+			{"slice", "Slice the tip safe", "safe", "At the safe on the counting house's west wall, tap the bells backward. Listen for the catch before releasing the wage chips.", "Short, short, long", "A tray of chips rolls out on felt. Someone has written their rent on each one.", "Long, short, short", "Wrong end first. The safe prints a fresh deposit slip."},
 			{"split", "Split the tips", "cargo", "Feed the chips into the empty cases at the freight stack. Clear any customs hold there so the porters can take their shares.", "Sort chips by shift", "The porters leave one chip in the safe. That's the boss's tip."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 3900 credits."},
@@ -74,8 +74,8 @@ local stories = {
 		steps = {
 			{"masks", "Collect the respirators", "cage", "Pick up the restricted masks from the blind side of the impound cage. Each left filter has a matching right.", "Lift the canvas flap", "Twelve sets. Each half is worth less than the filing fee."},
 			{"divide", "Break up the order", "cargo", "Use the instrument cases to separate left and right filters. Pairs attract the levy.", "Pack left and right separately", "One case wheezes in. The other wheezes out.", "Pack complete sets", "The scale rings up twelve levies. Separate the halves."},
-			{"unload", "Supply the cutters", "bench", "Fit the filters at the cutters' test bench. If the port queries the order, answer from the bench.", "Reassemble the respirators", "The cutters put their masks on in silence. Someone finally turns off the old air pump."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"unload", "Supply the cutters", "bench", "Fit the filters at the cutters' test bench by the salvage workshop. If the port queries the order, answer from the bench.", "Reassemble the respirators", "The cutters put their masks on in silence. Someone finally turns off the old air pump."},
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 2200 credits."},
@@ -92,10 +92,10 @@ local stories = {
 		covers = {{"The cook has laid out the spoons.", "Soup"}, {"The kitchen is sharpening its carving knives.", "Roast"}},
 		steps = {
 			{"base", "Take the cook's order", "pantry", "Collect the sealed Blue Wake base and a cook's chit at the pantry by the cantina. Use the contract supplies at the bench.", "Take the sealed tins", "The cook draws two blue moons above a single white sun. 'Read the sky, master blender.'"},
-			{"blend", "Blend the house order", "bench", "At the test bench, match the blue and white measures to the cook's two moons and one sun.", "Two blue, one white", "The mixture settles into the color of a perfect Bilbousa dawn.", "One blue, two white", "Pale enough for a hospital. The bench returns the sealed measures."},
+			{"blend", "Blend the house order", "bench", "At the test bench by the salvage workshop, match the blue and white measures to the cook's two moons and one sun.", "Two blue, one white", "The mixture settles into the color of a perfect Bilbousa dawn.", "One blue, two white", "Pale enough for a hospital. The bench returns the sealed measures."},
 			{"finish", "Finish the batch", "bench", "The order calls for loose seasoning. Mill the blend without pressing it into tablets.", "Mill and seal the powder", "The mill stamps a little dancing cook on each tin.", "Press the tablets", "The tablets jam the shaker. The cook needs powder."},
 			{"serve", "Deliver the seasoning", "pantry", "Put the finished tins back in the cantina pantry. Handle any customs inspection at the pantry.", "Stack the finished tins", "The cook slips a tin behind the bar. 'That's for the soup. The rest is for the staff.'"},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 3400 credits."},
@@ -114,7 +114,7 @@ local stories = {
 			{"pass", "Issue a relief pass", "customs", "Issue a relief porter's pass at the customs docket by the starport. Lio needs a job with no fixed berth.", "Stamp a relief pass", "The pass has a blank line for a home address. Leave it blank."},
 			{"signal", "Signal the tally clerk", "signal", "Go on foot to the call box west of Shed Seven. Signal Lio when ready to escort the clerk west. You have five minutes after the signal.", "Whistle for Lio", "Lio steps out. 'They counted the plates. They forgot about the spoons.'"},
 			{"escort", "Walk Lio to the skiff", "skiff", "Walk west on foot. Stay within 36 m of Lio. Use the skiff beacon with Lio within 12 m and clear any hail there. If separated, signal again at the call box.", "Call in the westbound skiff", "Lio counts the spoons in the galley. 'Enough for everybody.' The skiff pulls away."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 4700 credits."},
@@ -130,11 +130,11 @@ local stories = {
 		question = "What did you survey?",
 		covers = {{"Your survey sheet shows water depths.", "Channel survey"}, {"Your sheet lists trees by canopy height.", "Timber survey"}},
 		steps = {
-			{"optics", "Collect the rangefinders", "safe", "Recover the stolen Imperial rangefinders from the counting house safe. Note where the lieutenant left the tracking tag.", "Take the lieutenant's case", "The tag is sewn into the lining. The lenses themselves are clean."},
+			{"optics", "Collect the rangefinders", "safe", "Recover the stolen Imperial rangefinders from the safe on the west wall of the counting house. Note where the lieutenant left the tracking tag.", "Take the lieutenant's case", "The tag is sewn into the lining. The lenses themselves are clean."},
 			{"tag", "Divert the tracking tag", "pantry", "Use the laundry bin by the cantina pantry. Make sure the tracking signal stays with the dirty linens.", "Discard the lining", "The cart trundles away. A pair of white helmets follows it.", "Discard the lenses", "The lenses are the part the pilots paid for. The stitching carries the signal."},
 			{"mark", "Change the consignment", "customs", "At the port customs docket, file the optics as used survey stock bound for the marsh.", "File the survey return", "The docket accepts the return. The Empire is now paying the freight."},
 			{"supply", "Equip the marsh pilots", "skiff", "Use the west skiff beacon to transfer the rangefinders. Answer any customs hail before the pilots head into the marsh.", "Hand off the rangefinders", "A pilot flashes a light from across the marsh. Then it disappears into the fog."},
-			{"collect", "Collect your fee", "broker", "Return to Tessik Ro near Bilbousa starport on Nal Hutta (-738, 1623). Collect your share of the run."}
+			{"collect", "Collect your fee", "broker", "Return to Tessik Ro at the freight seal press south of Bilbousa starport on Nal Hutta (-754, 1623). Collect your share of the run."}
 		},
 		endings = {
 			{"clear", "A clean run", "You cleared the port without an inspection and earned 5200 credits."},
@@ -145,19 +145,18 @@ local stories = {
 }
 
 local terminal = "tangible/furniture/all/frn_all_data_terminal_free_s1"
-local console = "tangible/furniture/all/frn_all_technical_console_s02"
 local caseModel = "tangible/furniture/all/frn_all_toolchest_lg_s01"
 local sites = {
-	broker = {x=-738, y=1623, angle=90},
-	cargo = {x=-781, y=1668, angle=120, model=caseModel, label="Freight Stack - Instrument Cases"},
-	customs = {x=-729, y=1697, angle=180, model=terminal, label="Port Customs - Auction Docket"},
-	cage = {x=-802, y=1685, angle=90, model=caseModel, label="Impound Cage - Auction Lots"},
-	bench = {x=-810, y=1647, angle=120, model=console, label="Cutters' Test Bench"},
-	safe = {x=-715, y=1515, angle=20, model=caseModel, label="Counting House - Deposit Safe"},
-	pantry = {x=-665, y=1563, angle=-80, model=caseModel, label="Cantina Pantry - Cook's Stores"},
-	freight = {x=-875, y=1461, angle=45, model=caseModel, label="South Freight Depot - Consignments"},
-	signal = {x=-1085, y=1810, angle=90, model=terminal, label="Shed Seven - Night Call Box"},
-	skiff = {x=-1190, y=1810, angle=90, model=console, label="Westbound Skiff Beacon"},
+	broker = {x=-754, y=1623, angle=140},
+	cargo = {x=-779, y=1679, angle=270, model=caseModel, label="Freight Stack - Instrument Cases"},
+	customs = {x=-731, y=1712, angle=90, model=terminal, label="Port Customs - Auction Docket"},
+	cage = {x=-807, y=1686, angle=90, model=caseModel, label="Impound Cage - Auction Lots"},
+	bench = {x=-821, y=1667, angle=135, model="tangible/furniture/all/frn_all_technical_console_s01", label="Cutters' Test Bench"},
+	safe = {x=-699, y=1504, angle=270, model=caseModel, label="Counting House - Deposit Safe"},
+	pantry = {x=-683, y=1584, angle=0, model=caseModel, label="Cantina Pantry - Cook's Stores"},
+	freight = {x=-860, y=1475, angle=180, model=caseModel, label="South Freight Depot - Consignments"},
+	signal = {x=-1071, y=1810, angle=270, model=terminal, label="Shed Seven - Night Call Box"},
+	skiff = {x=-1190, y=1810, angle=90, model="tangible/furniture/all/frn_all_data_terminal_free_s2", label="Westbound Skiff Beacon"},
 	band = {x=378, y=4780, zone="lok", angle=30, model=caseModel, label="Road Case - The Tone Deaf Six"}
 }
 
@@ -305,8 +304,9 @@ local function signal(p)
 	if CreatureObject(p):isRidingMount() then tell(p, "Dismount before calling Lio.") return false end
 	local owner = oid(p)
 	release(owner)
-	local h = getWorldFloor(-1088, 1810, "hutta")
-	local npc = h and spawnMobile("hutta", "bilbousa_network_lio", 0, -1088, h, 1810, -90, 0)
+	local x, y = sites.signal.x - 3, sites.signal.y
+	local h = getWorldFloor(x, y, "hutta")
+	local npc = h and spawnMobile("hutta", "bilbousa_network_lio", 0, x, h, y, -90, 0)
 	if not npc then tell(p, "No answer. Signal Lio again.") return false end
 	writeData(escortKey(owner), oid(npc))
 	local agent = AiAgent(npc)

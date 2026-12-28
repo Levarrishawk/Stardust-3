@@ -16,11 +16,11 @@ local stories = {
 		description = "The Freight Skipper paid Zelbo for six hours on the apron. Now the dockmaster wants a second fee for the shadow of the ship. Check the meters before the port impounds the freighter.",
 		summary = "You proved the shadow arrived before the freighter and settled the disputed landing charge. The Freight Skipper has your copy of the ruling.",
 		steps = {
-			{"clerk", "The Other Book", -734, 1665, "Ask the Landing Fee Clerk beside Zelbo for the Freight Skipper's second invoice.", "clerk", "invoice"},
-			{"four", "Wheels Down", -742, 1655, "Read the touchdown strip on the Berth Four meter south of the toll desk. The charge covers six hours. Check when they started."},
-			{"five", "A Paying Shadow", -765, 1653, "Berth Four recorded touchdown at 10:04. Inspect the shadow charge on the Berth Five meter farther west."},
-			{"hearing", "The Early Arrival", -738, 1663, "Berth Five began charging at 09:52. The ship landed at 10:04. Challenge Zelbo the Hutt at the toll desk.", "hutt", "ruling"},
-			{"settle", "A Binding Precedent", -737, 1667, "Zelbo signed a blank correction. Return to the Freight Skipper and decide whose account to credit.", "hauler"}
+			{"clerk", "The Other Book", -758, 1674, "Ask the Landing Fee Clerk beside Zelbo at the cargo manifest stand for the Freight Skipper's second invoice.", "clerk", "invoice"},
+			{"four", "Wheels Down", -756, 1647, "Read the touchdown strip on the Berth Four meter at the arch south of the toll desk. The charge covers six hours. Check when they started."},
+			{"five", "A Paying Shadow", -776, 1647, "Berth Four recorded touchdown at 10:04. Inspect the shadow charge on the Berth Five meter farther west."},
+			{"hearing", "The Early Arrival", -762, 1674, "Berth Five began charging at 09:52. The ship landed at 10:04. Challenge Zelbo the Hutt at the toll desk.", "hutt", "ruling"},
+			{"settle", "A Binding Precedent", -759, 1670, "Zelbo signed a blank correction. Return to the Freight Skipper and decide whose account to credit.", "hauler"}
 		},
 		endings = {
 			{"fleet", "Copies for Everyone", "You posted the ruling on the freight board. Everyone charged for a shadow can claim a refund.", 1400},
@@ -37,7 +37,7 @@ local stories = {
 			{"booth", "Drinks on Me", -695, 1575, "Inside the cantina, ask Skye in the booth with Vaak and the dealer who signed for the Ruby Bliels.", "gunner", "coaster"},
 			{"till", "The Empty Bottle", -695, 1575, "Use the order till beside Talla at the cantina bar. Order something the bar cannot serve. Skye says the last blue milk went sour yesterday."},
 			{"dealer", "Hold the Change", -695, 1575, "The till refunded the blue milk to coat check ticket 41. Confront the Stolen Goods Dealer in Skye's booth with the duplicate.", "dealer", "stub"},
-			{"box", "Check Your Pockets", -698, 1583, "Open the coat check lockbox just north of the cantina entrance, outside. Trace the refunds under ticket 41."},
+			{"box", "Check Your Pockets", -689, 1584, "Open the coat check lockbox along the outside wall north of the cantina entrance. Trace the refunds under ticket 41."},
 			{"tab", "Last Call", -695, 1575, "Return the roll of forged refunds to Talla beside the bar inside the cantina. Choose how to settle the other tabs.", "bar_cashier"}
 		},
 		endings = {
@@ -53,10 +53,10 @@ local stories = {
 		summary = "You traced Olo's charge to a staged death and settled the invoice. Olo keeps a copy of your decision outside the cloning center.",
 		steps = {
 			{"archive", "Cause of Death", -629, 1464, "Enter the cloning center and go straight through the foyer to the insurance room. Read Olo's itemized bill at the claims archive."},
-			{"slicer", "Another Man's Death", -674, 1430, "A death certificate for a dockhand named Kell was billed to Olo. Question the Cloner Records Slicer in the alley southwest of the cloning center.", "slicer", "brace"},
+			{"slicer", "Another Man's Death", -678, 1418, "A death certificate for a dockhand named Kell was billed to Olo. Question the Cloner Records Slicer by the registry in the alley southwest of the cloning center.", "slicer", "brace"},
 			{"ward", "A Dead Man Walks", -629, 1464, "Inside the cloning center turn right off the foyer. Check the discharge station by the ramp for a patient with a brace on his left leg."},
 			{"proof", "Proof of Life", -629, 1464, "Kell walked out alive. Take the discharge slip to the insurance claims archive straight across from the cloning center entrance and trace the payment."},
-			{"bill", "Final Expenses", -632, 1468, "A hunter bought a death certificate and billed Olo for the procedure. Meet Olo Tev outside the cloning center and decide what to do with the proof.", "clone_customer"}
+			{"bill", "Final Expenses", -630, 1469, "A hunter bought a death certificate and billed Olo for the procedure. Meet Olo Tev outside the cloning center and decide what to do with the proof.", "clone_customer"}
 		},
 		endings = {
 			{"erase", "A Clerical Error", "You reversed the charge without naming Kell. Olo got his savings back and Kell kept his head start.", 1500},
@@ -156,13 +156,13 @@ end
 local rooms = {[390000021] = 390000018, [390000068] = 390000066, [390000071] = 390000066, [390000171] = 390000155}
 local sites = {
 	bar_cashier = {npc = true, cell = 390000021, x = -5, h = -0.895, y = -5, facing = 45},
-	clone_customer = {npc = true, cell = 0, x = -632, y = 1468, facing = 150},
-	four = {label = "Berth Four - landing meter", model = "data_terminal_free_s1", cell = 0, x = -742, y = 1655, facing = 35},
-	five = {label = "Berth Five - landing meter", model = "data_terminal_free_s1", cell = 0, x = -765, y = 1653, facing = 80},
-	till = {label = "Cantina order till", model = "data_terminal_free_s2", cell = 390000021, x = -7, h = -0.895, y = -6, facing = 50},
-	box = {label = "Cantina coat check lockbox", model = "toolchest_med_s01", cell = 0, x = -698, y = 1583, facing = 160},
-	archive = {label = "Insurance claims archive", model = "data_terminal_free_s2", cell = 390000068, x = -5, h = -0.05, y = 5, facing = 40},
-	ward = {label = "Patient discharge station", model = "data_terminal_free_s1", cell = 390000071, x = -15, h = -0.05, y = 12, facing = 90}
+	clone_customer = {npc = true, cell = 0, x = -630, y = 1469, facing = -115},
+	four = {label = "Berth Four - landing meter", model = "data_terminal_free_s1", cell = 0, x = -756, y = 1647, facing = 180},
+	five = {label = "Berth Five - landing meter", model = "data_terminal_free_s1", cell = 0, x = -776, y = 1647, facing = 180},
+	till = {label = "Cantina order till", model = "data_terminal_free_s2", cell = 390000021, x = -7.6, h = -0.895, y = -4.65, facing = 135},
+	box = {label = "Cantina coat check lockbox", model = "toolchest_med_s01", cell = 0, x = -689, y = 1584, facing = 0},
+	archive = {label = "Insurance claims archive", model = "data_terminal_free_s2", cell = 390000068, x = -7.4, h = -0.05, y = 7.8, facing = 90},
+	ward = {label = "Patient discharge station", model = "data_terminal_free_s1", cell = 390000071, x = -15.2, h = -0.05, y = 15.2, facing = 180}
 }
 
 local function siteKey(name) return case .. ":site:" .. name end

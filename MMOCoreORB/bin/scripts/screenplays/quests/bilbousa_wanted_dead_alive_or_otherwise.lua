@@ -15,11 +15,11 @@ local description = "A murderer has three certified deaths and a fourth victim. 
 local summary = "You traced three death notices to one broker and decided who could see his register. Nera Vos at the Bounty Hunter's Guild keeps a copy of your verdict."
 local goals = {
 	deaths = {"The Walking Dead", -629, 1464, "Inside Bilbousa's cloning center, cross the foyer to insurance. Compare Bren Hask's three certificates at the death index. Find the one number no new name can change."},
-	brace = {"The Man With a Limp", -629, 1464, "Enter the recovery ward off the cloning center foyer. Use the brace return cabinet. Hask's file lists a right brace. Venn saw the man favor his left leg."},
-	kell = {"Borrowed Footsteps", -636, 1504, "Find Kell north of the cloning center near the freight road. He wore the left brace. Ask how a dockhand's name ended up on a murderer's warrant."},
+	brace = {"The Man With a Limp", -629, 1464, "Enter the recovery ward off the cloning center foyer. Use the brace return cabinet at the east end of the row against the south wall. Hask's file lists a right brace. Venn saw the man favor his left leg."},
+	kell = {"Borrowed Footsteps", -628, 1503, "Find Kell beside the freight generators north of the cloning center. He wore the left brace. Ask how a dockhand's name ended up on a murderer's warrant."},
 	dispatch = {"The False Hunter", -943, 1562, "Check Venn's collection times at the warrant comparator just inside the Bounty Hunter's Guild. A false hunter used her serial to collect three times."},
-	impostor = {"Two Hunters, One Badge", -905, 1595, "Confront the supposed deputy northeast of the Guild. Listen to Venn's live call and ask how he signed for three bodies in different ports at the same time."},
-	wake = {"The Widow", -863, 1673, "Read the memorial register on the hotel approach. The hired assassin Sira Noll is attending her own funeral under a borrowed name. Look for someone who signed before the invitation went out."},
+	impostor = {"Two Hunters, One Badge", -916, 1572, "Confront the supposed deputy by the dispatch relay east of the Guild entrance. Listen to Venn's live call and ask how he signed for three bodies in different ports at the same time."},
+	wake = {"The Widow", -869, 1675, "Read the memorial register on the hotel approach. The hired assassin Sira Noll is attending her own funeral under a borrowed name. Look for someone who signed before the invitation went out."},
 	widow = {"Paying Her Respects", -865, 1682, "Inside the hotel turn left off the lantern atrium into the cafe. Find the Quiet Mourner beside the urn and candles at the rear. Offer her protection or call in a Guild escort."},
 	imprint = {"The Surgeon", -629, 1464, "Take either side ramp to the lower cloning vault. Compare the three scans at the imprint reader. Find the feature Hask carried through all three changes of identity."},
 	doctor = {"First, Do No Harm", -629, 1464, "Speak to Dr. Ardo in the lower cloning vault. Decide whether to copy every patient name or take only the transactions. The broker sold some names to murderers and others to people in hiding."},
@@ -108,18 +108,18 @@ local reader = "tangible/furniture/all/frn_all_data_terminal_free_s1"
 local cabinet = "tangible/furniture/all/frn_all_toolchest_med_s01"
 local candle = "tangible/furniture/all/frn_all_light_lamp_candlestick_free_s01"
 local sites = {
-	examiner = {npc=true, cell=390000048, x=-3, h=4.2, y=22, facing=40},
-	deaths = {label="Cloning insurance - death index", model=reader, cell=390000068, x=5, h=-0.05, y=7, facing=315},
-	brace = {label="Recovery ward - brace returns", model=cabinet, cell=390000071, x=-21, h=-0.05, y=12, facing=90},
-	kell = {npc=true, x=-636, y=1504, facing=205},
-	dispatch = {label="Guild warrant comparator", model=reader, cell=390000048, x=3, h=4.2, y=22, facing=310},
-	impostor = {npc=true, x=-905, y=1595, facing=205},
-	wake = {label="Sira Noll - memorial register", model=reader, x=-863, y=1673, facing=135},
+	examiner = {npc=true, cell=390000048, x=-3, h=4.2, y=22, facing=100},
+	deaths = {label="Cloning insurance - death index", model=reader, cell=390000068, x=8.2, h=-0.05, y=6.4, facing=270},
+	brace = {label="Recovery ward - brace returns", model=cabinet, cell=390000071, x=-17.3, h=-0.05, y=8.7, facing=0},
+	kell = {npc=true, x=-628, y=1503, facing=-65},
+	dispatch = {label="Guild warrant comparator", model=reader, cell=390000048, x=4.3, h=4.2, y=22.5, facing=270},
+	impostor = {npc=true, x=-916, y=1572, facing=-65},
+	wake = {label="Sira Noll - memorial register", model=reader, x=-869, y=1675, facing=135},
 	urn = {decor=true, label="In memory of Sira Noll", model="tangible/furniture/tatooine/frn_tato_vase_style_01", cell=390000079, x=14, h=1.3, y=-14},
 	votiveLeft = {decor=true, label="Memorial candles", model=candle, cell=390000079, x=13.1, h=1.3, y=-14},
 	votiveRight = {decor=true, label="Memorial candles", model=candle, cell=390000079, x=14.9, h=1.3, y=-14},
-	widow = {npc=true, cell=390000079, x=14, h=1.3, y=-12, facing=32},
-	imprint = {label="Vault - imprint reader", model=reader, cell=390000070, x=-3, h=-4.79, y=-5.5, facing=55},
+	widow = {npc=true, cell=390000079, x=15.7, h=1.3, y=-12, facing=-140},
+	imprint = {label="Vault - imprint reader", model=reader, cell=390000070, x=-7.1, h=-4.79, y=-5.5, facing=90},
 	doctor = {npc=true, cell=390000070, x=3, h=-4.79, y=-5.5, facing=302},
 	trail = {label="Unclaimed property - payment drop", model=cabinet, x=-1100, y=1270, facing=45},
 	broker = {npc=true, x=-1210, y=1270, facing=90}
@@ -309,7 +309,7 @@ local function options(item, p)
 		add(25, "Sort the three claims by collection time", "Venn claimed three bodies in three different ports at 08:16. Her duty log puts her in Bilbousa. Deputy Rusk drew all three fees.", "impostor")
 		local old = blacklist(p)
 		if files[old] then add(26, files[old][1], files[old][2], "impostor", "file", old) end
-		if master(p) then add(27, "Master Bounty Hunter - check the live transponder", "Venn's signal is still moving past the cloner. The duplicate is parked northeast of the Guild with Rusk.", "impostor", "file", "probe") end
+		if master(p) then add(27, "Master Bounty Hunter - check the live transponder", "Venn's signal is still moving past the cloner. The duplicate is parked with Rusk by the dispatch relay east of the Guild entrance.", "impostor", "file", "probe") end
 	elseif state == "wake" then
 		add(28, "Check the last mourner to arrive", "The undertaker signed last, after counting the chairs. Rusk told you to look for someone who knew before the invitations went out.")
 		add(29, "Read the first entry under the seal", "The Widow signed eight minutes before Sira Noll was pronounced dead. The ink carries Sira's own thumbprint. A server saw her in the hotel cafe.", "widow")

@@ -124,7 +124,7 @@ function giveItem(p, path, quality)
 	return item
 end
 function spawnSceneObject(z, path, x, h, y, cell, a)
-	assert(z == "hutta" and cell == 0 and h == 80 and a == 0)
+	assert(z == "hutta" and cell == 0 and h == 80 and a == math.rad(x == -1137 and 90 or 0))
 	if missing and path:find("terminal") then return end
 	local prop = make{x = x, y = y, h = h, path = path}
 	table.insert(props, prop)

@@ -30,9 +30,9 @@ local groups = {
 	tolls = {
 		cell = 0, district = "port",
 		cast = {
-			{"hutt", "Zelbo the Hutt (Dockmaster)", -737.5, 80, 1663.1, 36, "neutral"},
-			{"hauler", "Freight Skipper", -736.7, 80, 1667.1, 169, "npc_accusing"},
-			{"clerk", "Landing Fee Clerk", -733.8, 80, 1664.7, -75, "conversation"}
+			{"hutt", "Zelbo the Hutt (Dockmaster)", -762, 80, 1674, 125, "neutral"},
+			{"hauler", "Freight Skipper", -759, 80, 1670, -25, "npc_accusing"},
+			{"clerk", "Landing Fee Clerk", -758, 80, 1674, -132, "conversation"}
 		},
 		scenes = {
 			{{2, "I paid for a landing berth."},
@@ -47,8 +47,8 @@ local groups = {
 	salvage = {
 		cell = 0,
 		cast = {
-			{"buyer", "Ulbenn the Hutt (Salvage Dealer)", -805.1, 80, 1638.7, 19, "neutral"},
-			{"purser", "Kett (Pirate Quartermaster)", -803.3, 80, 1644, -161, "conversation"}
+			{"buyer", "Ulbenn the Hutt (Salvage Dealer)", -836, 80, 1645, 34, "neutral"},
+			{"purser", "Kett (Pirate Quartermaster)", -834, 80, 1648, -146, "conversation"}
 		},
 		scenes = {
 			{{2, "We brought you twelve crates. You paid us for nine.", "check_wrist_device"},
@@ -110,9 +110,9 @@ local groups = {
 	quarters = {
 		cell = 0,
 		cast = {
-			{"boss", "Yorssk (Slaver)", -909.1, 80, 1637.5, 117, "npc_accusing"},
-			{"loader", "Olan (Enslaved Porter)", -906.5, 80, 1635.7, -48, "angry"},
-			{"fitter", "Nub (Enslaved Mechanic)", -906.2, 80, 1638.1, -105, "npc_worried"}
+			{"boss", "Yorssk (Slaver)", -910, 80, 1634, 100, "npc_accusing"},
+			{"loader", "Olan (Enslaved Porter)", -907, 80, 1632, -17, "angry"},
+			{"fitter", "Nub (Enslaved Mechanic)", -906, 80, 1634, -112, "npc_worried"}
 		},
 		scenes = {
 			{{1, "That lift was working yesterday.", "point_accusingly"},
@@ -192,8 +192,8 @@ local groups = {
 	bazaar = {
 		cell = 0, district = "market",
 		cast = {
-			{"thief", "Bazaar Pickpocket", -797, 80, 1458.6, -55, "conversation"},
-			{"lookout", "Gran Lookout", -799, 80, 1460, 125, "neutral"}
+			{"thief", "Bazaar Pickpocket", -801, 80, 1458.6, -65, "conversation"},
+			{"lookout", "Gran Lookout", -804, 80, 1460, 115, "neutral"}
 		},
 		scenes = {
 			{{2, "Two guards on the avenue."},
@@ -205,8 +205,8 @@ local groups = {
 	alley = {
 		cell = 0,
 		cast = {
-			{"chaser", "Venn (Bounty Hunter)", -676, 80, 1427.2, 29, "neutral"},
-			{"slicer", "Cloner Records Slicer", -674.3, 80, 1430.2, -151, "npc_worried"}
+			{"chaser", "Venn (Bounty Hunter)", -675, 80, 1421, -135, "neutral"},
+			{"slicer", "Cloner Records Slicer", -678, 80, 1418, 45, "npc_worried"}
 		},
 		scenes = {
 			{{1, "Your file says he died last week."},
@@ -235,8 +235,8 @@ local groups = {
 	hotel = {
 		building = 390000074, cell = 390000080,
 		cast = {
-			{"oddsman", "House Bookmaker", -18.9, 1, 0.4, 125, "conversation"},
-			{"morru", "Morru the Hutt (Silent Partner)", -15.8, 1, -1.8, -55, "neutral"}
+			{"oddsman", "House Bookmaker", -19.5, 1, 0.2, 90, "conversation"},
+			{"morru", "Morru the Hutt (Silent Partner)", -16, 1, 0.2, -90, "neutral"}
 		},
 		scenes = {
 			{{1, "The red skiff came in last."},
