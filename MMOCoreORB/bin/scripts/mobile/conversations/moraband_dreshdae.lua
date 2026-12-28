@@ -14,4 +14,5 @@ t:addScreen(ConvoScreen:new {id="later", customDialogText="Take your time.", sto
 t:addScreen(ConvoScreen:new {id="watch_survey", customDialogText="I'll put Bex through on the survey channel.", stopConversation="true", options={}})
 t:addScreen(ConvoScreen:new {id="carrier_trial", customDialogText="We tried it at the gate.", stopConversation="true", options={}})
 t:addScreen(ConvoScreen:new {id="gone", customDialogText="Let's pick that up again when you're ready.", stopConversation="true", options={}})
+t:addScreen(ConvoScreen:new {id="trade_papers", customDialogText="I have the freight book here.", stopConversation="true", options={}})
 addConversationTemplate("mora_dreshdae",t)

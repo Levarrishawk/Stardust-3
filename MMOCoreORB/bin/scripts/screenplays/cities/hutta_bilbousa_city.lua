@@ -1,5 +1,6 @@
 local ObjectManager = require("managers.object.object_manager")
 includeFile("cities/bilbousa_street_life.lua")
+includeFile("cities/bilbousa_starport_pa.lua")
 
 BilbousaCityScreenPlay = ScreenPlay:new {
 	numberOfActs = 1,

@@ -179,11 +179,18 @@ MorabandRepositoryMenu={}
 function MorabandRepositoryMenu:fillObjectMenuResponse(o,menu,p)
 	local k=R.identify(p,o)
 	if R.posts[k] and R.posts[k].path then LuaObjectMenuResponse(menu):addRadialMenuItem(20,3,"Examine - "..R.posts[k].label) end
+	if k=="schedule" and MorabandRestricted then
+		local label=MorabandRestricted:label(p,k)
+		if label then LuaObjectMenuResponse(menu):addRadialMenuItem(21,3,label) end
+	end
 end
 
 function MorabandRepositoryMenu:handleObjectMenuSelect(o,p,option)
 	local k=R.identify(p,o)
 	if option==20 and R.posts[k] and R.posts[k].path then S:open(p,o) end
+	if option==21 and k=="schedule" and MorabandRestricted and MorabandRestricted:label(p,k) then
+		MorabandRestricted:open(p,o)
+	end
 	return 0
 end
 
@@ -210,6 +217,10 @@ function S:inspect(p,sui,event,row)
 	local choice=rows and rows[row+1]
 	if not choice or choice[2]~=data:getStoredData(tostring(math.floor(row))) then return end
 	local id,flag,way=choice[2],choice[3],choice[4]
+	if id=="catalogue_entries" and MorabandCatalogue then
+		MorabandCatalogue:open(p,o)
+		return
+	end
 	if flag and not record(p,k,f,flag,choice[5]) then return end
 	if way then point(p,way) end
 	if id~="close" then show(p,o,k,id) end
@@ -251,6 +262,11 @@ function MorabandRepositoryHandler:runScreenHandlers(t,p,o,selected,screen)
 		if k=="mett" and f.mettReceipt then line="I've got the receipt. There's just one thing I meant to ask you." end
 		c:setCustomDialogText(line)
 		c:addOption(f.panel and k=="aven" and "How is the new display?" or staff[k][2],k)
+		if k=="iri" then c:addOption("What happens to unclaimed goods?","unclaimed") end
+		if MorabandRestricted then
+			local label=MorabandRestricted:label(p,k)
+			if label then c:addOption(label,"transport_line") end
+		end
 		c:addOption("Another time.","later")
 		return copy
 	end
@@ -258,7 +274,12 @@ function MorabandRepositoryHandler:runScreenHandlers(t,p,o,selected,screen)
 	local last=session and LuaConversationSession(session):getLastConversationScreen()
 	if not last or LuaConversationScreen(last):getScreenID()~="hello"
 		or LuaConversationScreen(last):getOptionLink(selected)~=id then return reject() end
-	if id=="later" then return screen end
+	if id=="later" or (id=="unclaimed" and k=="iri") then return screen end
+	if id=="transport_line" then
+		if not MorabandRestricted or not MorabandRestricted:label(p,k) then return reject() end
+		MorabandRestricted:open(p,o)
+		return screen
+	end
 	if id~=k then return reject() end
 	S:open(p,o)
 	return screen

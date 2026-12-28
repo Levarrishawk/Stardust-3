@@ -114,6 +114,12 @@ function S:completed(p)
 	return evidence(p).handover
 end
 
+-- Only the two published choices are available to Ista's field survey.
+function S:streetModel(p)
+	local f=evidence(p)
+	if f.display then return f.display,f.title end
+end
+
 function S:recoverPay(p)
 	settle(p,evidence(p))
 end

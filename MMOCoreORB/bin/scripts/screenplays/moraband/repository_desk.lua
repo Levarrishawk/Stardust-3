@@ -64,6 +64,9 @@ function D.page(p,k,id,f,room)
 		Receiving.site(p,k,f,add)
 		Disposal.site(k,f,add)
 		Expedition.site(k,f,add)
+		if MorabandCatalogue and MorabandCatalogue:station(k) then
+			add(MorabandCatalogue:label(p),"catalogue_entries")
+		end
 		if k=="nails" then add("Why keep every nail?","height") end
 		if k=="proof" then add("Try the repair demonstration.","mend") end
 		if k=="iri" and readScreenPlayData(p,"MorabandHouse","returned")=="1" then add("Who mended the intake book?","blue") end

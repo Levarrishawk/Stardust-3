@@ -3,6 +3,8 @@ t:addScreen(ConvoScreen:new{id="hello",customDialogText="Imperial Archaeological
 local function line(id,text)
 	t:addScreen(ConvoScreen:new{id=id,customDialogText=text,stopConversation="true",options={}})
 end
+line("unclaimed","Unclaimed goods stay in Receiving. Bring the repair ticket or describe a mark only the owner would know.")
+line("transport_line","You have a private line.")
 line("iri","Mind the edge of the grille. That's where I lost my last witness slip.")
 line("q6","Retrieving the current label. And the one prior to that.")
 line("talla","Come and see what we kept.")

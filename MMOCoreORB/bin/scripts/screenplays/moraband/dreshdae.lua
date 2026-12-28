@@ -112,6 +112,9 @@ local function page(p,r,id,f)
 	end
 	local describe=V.places[r][5] and field or D.page
 	local text=describe(p,r,id,f,add)
+	if id=="hello" and MorabandTrade and (r=="jessa" or r=="vossik" or (r=="tovan" and MorabandTrade:catalogue(p))) then
+		add(MorabandTrade:completed(p) and "The Antiquities Trade - Lot 47." or r=="jessa" and "Papers in Order - the duplicate collection." or "Papers in Order - ask about a blue case.","trade_papers")
+	end
 	if id=="hello" and r=="nemi" and MorabandWatchers then
 		add("The Three Watchers - tune in to the eastern survey.","watch_survey")
 	end
@@ -175,6 +178,10 @@ function DreshdaeHandler:runScreenHandlers(t,p,o,selected,screen)
 		local _,options=page(p,r,LuaConversationScreen(last):getScreenID(),f)
 		local row=options[selected+1]
 		if not row or row[2]~=id then return reject() end
+		if id=="trade_papers" and MorabandTrade and (r=="jessa" or r=="vossik" or (r=="tovan" and MorabandTrade:catalogue(p))) then
+			MorabandTrade:open(p,o)
+			return screen
+		end
 		if id=="watch_survey" and r=="nemi" and MorabandWatchers then
 			MorabandWatchers:open(p,o)
 			return screen

@@ -105,6 +105,10 @@ includeFile("moraband/hord.lua")
 includeFile("moraband/sadow.lua")
 includeFile("moraband/ragnos.lua")
 includeFile("moraband/pall.lua")
+includeFile("moraband/bane.lua")
+includeFile("moraband/waste.lua")
+includeFile("moraband/trade.lua")
+includeFile("moraband/restricted.lua")
 
 -- Chandrila
 includeFile("chandrila/serverobjects.lua")

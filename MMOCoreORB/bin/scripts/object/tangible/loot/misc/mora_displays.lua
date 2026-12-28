@@ -39,6 +39,11 @@ for _,id in ipairs({
 	"pall",
 	"pall_step",
 	"pall_winder",
+	"bane",
+	"waste",
+	"trade",
+	"catalogue",
+	"hound",
 }) do
 	local root="object/tangible/loot/misc/"
 	local name="mora_display_"..id..".iff"

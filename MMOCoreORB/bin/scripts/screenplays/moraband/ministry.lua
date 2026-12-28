@@ -169,6 +169,8 @@ local function intro(p,role,screen)
 	end
 	if role=="omor" and MorabandAcademy then c:addOption("The Last Class - open the Academy study.","last_class") end
 	if role=="omor" and MorabandPall then c:addOption("Tomb of Ajunta Pall - Strangers in a Strange Land.","pall_strangers") end
+	if role=="reltha" and MorabandBane then c:addOption("Tomb of Darth Bane - The Second Door.","bane_doors") end
+	if role=="ct" and MorabandBane then c:addOption("Where is the Darth Bane expedition?","bane_map") end
 	if role=="reltha" and MorabandHouse then c:addOption("The House of Silence - Den Iven's transfer.","house_silence") end
 	if MorabandRepository and (role=="ct" or role=="reltha") then
 		c:addOption("Tell me about the Imperial Archaeological Repository.","repo_visit")
@@ -185,6 +187,10 @@ local function intro(p,role,screen)
 	end
 	if role=="kess" and n>=4 and n<6 then c:addOption("Who wrote the last line?","kess") end
 	if role=="orderly" and MorabandXoXaan then c:addOption("The Quiet Ward - brass bird and rescue drill.","ward_bird") end
+	if MorabandWaste and (role=="orderly" or role=="ct") and MorabandWaste:ranger(p) then
+		if role=="orderly" then c:addOption("The Red Waste - the repeating distress call.","waste_search")
+		else c:addOption("Where is the Red Waste search party?","waste_map") end
+	end
 	if role=="bex" and MorabandReliquary then c:addOption("Sith Reliquary - the Low Quay claim.","reliq_claim") end
 	if role=="taelan" and MorabandHord then c:addOption("Tomb of Tulak Hord - Take the Weight.","hord_rescue") end
 	if role=="bray" and MorabandSadow then c:addOption("Tomb of Naga Sadow - A Tomb Without a Body.","sadow_body") end
@@ -208,7 +214,17 @@ local function intro(p,role,screen)
 			elseif j==2 then c:addOption("Report back: "..d[3],key.."_end") end
 		end
 	end
+	if MorabandCatalogue and (role=="ct" or role=="reltha") then
+		c:addOption(MorabandCatalogue:label(p),"catalogue_entries")
+	end
+	if role=="ct" and MorabandRestricted then
+		local label=MorabandRestricted:label(p,role)
+		if label then c:addOption(label,"transport_line") end
+	end
+	if role=="ct" and MorabandTrade then c:addOption("Papers in Order - where is the freight desk?","trade_desk") end
+	if role=="reltha" and MorabandTrade and MorabandTrade:catalogue(p) then c:addOption("The Antiquities Trade - where is the clay?","trade_papers") end
 	if role=="loader" then
+		if MorabandTrade then c:addOption(MorabandTrade:completed(p) and "The Antiquities Trade - Lot 47." or "Papers in Order - a second collection?","trade_papers") end
 		if count(p,"cargo")==1 then c:addOption("Which case was beside the power droid?","loaded") end
 		if get(p,"ending")=="release" then c:addOption("Listen to the work cadence.","cadence") end
 	end
@@ -268,8 +284,15 @@ function MorabandMinistryHandler:runScreenHandlers(t,p,o,selected,screen)
 	if id=="archive" or id=="route" or id=="valley" or id=="roll_notes" or notes[id] then
 		if role~="ct" then return reject() end
 		return review(p,id,screen)
+	elseif id=="transport_line" then
+		if role~="ct" or from~="hello" or not MorabandRestricted or not MorabandRestricted:label(p,role) then return reject() end
+		MorabandRestricted:open(p,o)
+	elseif id=="catalogue_entries" then
+		if (role~="ct" and role~="reltha") or from~="hello" or not MorabandCatalogue then return reject() end
+		MorabandCatalogue:open(p,o)
 	elseif id=="field_awards" then
 		if role~="ct" or from~="hello" or not MorabandAwards then return reject() end
+		if MorabandCatalogue then MorabandCatalogue:recoverPay(p) end
 		MorabandAwards:open(p,o)
 	elseif id=="cave_search" then
 		if (role~="orderly" and role~="taelan") or from~="hello" or not MorabandCave then return reject() end
@@ -283,6 +306,14 @@ function MorabandMinistryHandler:runScreenHandlers(t,p,o,selected,screen)
 	elseif id=="repo_visit" then
 		if (role~="ct" and role~="reltha") or from~="hello" or not MorabandRepository then return reject() end
 		MorabandRepository:open(p,o)
+	elseif id=="trade_papers" or id=="trade_desk" then
+		if from~="hello" or not MorabandTrade then return reject() end
+		if id=="trade_desk" and role~="ct" then return reject() end
+		if id=="trade_papers" and role~="loader" and not (role=="reltha" and MorabandTrade:catalogue(p)) then return reject() end
+		if id=="trade_papers" then MorabandTrade:open(p,o) end
+	elseif id=="waste_search" or id=="waste_map" then
+		if from~="hello" or role~=(id=="waste_map" and "ct" or "orderly") or not MorabandWaste or not MorabandWaste:ranger(p) then return reject() end
+		if id=="waste_search" then MorabandWaste:open(p,o) end
 	elseif id=="ward_bird" then
 		if role~="orderly" or from~="hello" or not MorabandXoXaan then return reject() end
 		MorabandXoXaan:open(p,o)
@@ -298,6 +329,9 @@ function MorabandMinistryHandler:runScreenHandlers(t,p,o,selected,screen)
 	elseif id=="ragnos_rise" then
 		if role~="bex" or from~="hello" or not MorabandRagnos then return reject() end
 		MorabandRagnos:open(p,o)
+	elseif id=="bane_doors" or id=="bane_map" then
+		if from~="hello" or not MorabandBane or role~=(id=="bane_map" and "ct" or "reltha") then return reject() end
+		MorabandBane:open(p,o)
 	elseif id=="pall_strangers" then
 		if role~="omor" or from~="hello" or not MorabandPall then return reject() end
 		MorabandPall:open(p,o)
@@ -413,6 +447,10 @@ local function choices(p,site,key)
 		if joint then add(joint=="west" and "Date the repairs" or "Account for the missing ration",joint) end
 		if key~="index" then add("Return to the reader","index") end
 	end
+	if site=="freight" and key=="index" and MorabandTrade
+		and (count(p,"cargo")~=1 or seen(p,"loaded") or readScreenPlayData(p,"MorabandTrade","slip")=="1") then
+		add(MorabandTrade:completed(p) and "The Antiquities Trade - freight book" or "Papers in Order - freight book","trade_papers")
+	end
 	if site=="xoxaan" and key=="index" and MorabandXoXaan then
 		add("The Quiet Ward - Seln's field channel","ward_bird")
 	end
@@ -427,6 +465,9 @@ local function choices(p,site,key)
 	end
 	if site=="ragnos" and key=="index" and MorabandRagnos then
 		add("Expedition channel - All Rise","ragnos_rise")
+	end
+	if site=="bane" and key=="index" and MorabandBane then
+		add("Expedition channel - The Second Door","bane_doors")
 	end
 	if site=="pall" and key=="index" and MorabandPall then
 		add("Expedition channel - Strangers in a Strange Land","pall_strangers")
@@ -487,6 +528,10 @@ function S:readPlate(p,sui,event,row)
 	local id = page:getStoredData(tostring(math.floor(row)))
 	if not selected or selected[2]~=id then return end
 
+	if id=="trade_papers" then
+		if site=="freight" and from=="index" and MorabandTrade then MorabandTrade:open(p,o) end
+		return
+	end
 	if id=="last_class" then
 		if site=="academy" and from=="index" and MorabandAcademy then MorabandAcademy:open(p,o) end
 		return
@@ -509,6 +554,10 @@ function S:readPlate(p,sui,event,row)
 	end
 	if id=="ragnos_rise" then
 		if site=="ragnos" and from=="index" and MorabandRagnos then MorabandRagnos:open(p,o) end
+		return
+	end
+	if id=="bane_doors" then
+		if site=="bane" and from=="index" and MorabandBane then MorabandBane:open(p,o) end
 		return
 	end
 	if id=="pall_strangers" then

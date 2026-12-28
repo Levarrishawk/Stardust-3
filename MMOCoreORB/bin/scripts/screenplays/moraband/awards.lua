@@ -55,12 +55,26 @@ local function filed(p)
 	}
 end
 
+function S:discoveries(p)
+	local result=filed(p)
+	result.floor=MorabandPall and MorabandPall:floorComplete(p)
+	return result
+end
+
 local function get(p,key) return readScreenPlayData(p,S.screenplayName,key) or "" end
 local function put(p,key,value) writeScreenPlayData(p,S.screenplayName,key,tostring(value)) end
 local function tell(p,text) CreatureObject(p):sendSystemMessage(text) end
 local Pay=require("screenplays.moraband.field_pay")
 local chapters=Pay.index(C.groups,Journal)
 C.titles.pall="Keeper of Two Houses"
+C.titles.bane="Keeper of the Second Door"
+C.titles.waste="Guide of the Red Waste"
+C.titles.catalogue="Chronicler of Moraband"
+C.items.catalogue={name="The Valley on Foot",lore="A mason in Dreshdae cut the road first. The Ministry sent back a list of six doors he had missed. He returned it with the names of three people they had walked past.",requires="Resolve the first reading in The Last Catalogue.",back="index"}
+C.titles.trade="Of Questionable Provenance"
+C.items.trade={name="Lot 47",lore="Three terracotta casts on packing felt. One thumb dragged through the clay before either break was made. The maker remains unknown.",requires="Seal the return in The Antiquities Trade.",back="index"}
+C.items.waste={name="The Broken Sightline",lore="The wire measures the distance between two poles. The white line is how far we had to carry Harl. He disputes the word 'carry'.",requires="Rangers - mark the route and send the hold in The Red Waste. Novice Ranger is required to collect.",back="index"}
+C.items.bane={name="The Seventh Copy",lore="Orla Dask folded a replica holocron frame around seven blank leaves. One side has fallen open. There was never a working core.",requires="Sign an exhibition proof in The Only Witness at the Tomb of Darth Bane.",back="index"}
 C.items.pall={name="The Two Houses",lore="Dessa's folding model. One walk ends at the mill, the other at the kiln. The brass pin lifts so that the little door can open either way.",requires="Finish The Things We Leave Behind at the Tomb of Ajunta Pall.",back="index"}
 C.items.pall_winder={name="Pat's Quiet Winder",lore="Three lamps burn above the traces. All three lines are flat. Pat has clipped two rubber collars to the guides and returned the rest of the repair kit, including the man in the harness.",requires="Finish Something Beneath the Floor. Pat takes calls through Omor or the equipment at A.",back="index"}
 C.items.pall_step={name="The Third Step",lore="A pair of feet in enamel, a pause, then another pair. The third tread is polished smooth. Omor left room for one more name on the back.",requires="Finish The Things We Leave Behind at the Tomb of Ajunta Pall.",back="index"}
@@ -117,6 +131,31 @@ local function progress(p)
 		table.insert(state.titles,"pall")
 	end
 	if MorabandPall and MorabandPall:floorComplete(p) then unlock("pall_winder") end
+	if MorabandWaste and (get(p,"piece_waste")~="" or (MorabandWaste:ranger(p) and MorabandWaste:completed(p))) then unlock("waste") end
+	if MorabandWaste then
+		local plan,caller,line=MorabandWaste:catalogue(p)
+		if plan then
+			state.water=true
+			state.crossing=line
+			if MorabandWaste:ranger(p) then table.insert(state.titles,"waste") end
+		end
+	end
+	if MorabandTrade then
+		local lot=MorabandTrade:catalogue(p)
+		if lot then
+			unlock("trade")
+			state.returnNote=lot.text
+			table.insert(state.titles,"trade")
+		end
+	end
+	if MorabandBane and MorabandBane:completed(p) then
+		unlock("bane")
+		table.insert(state.titles,"bane")
+	end
+	if MorabandCatalogue and MorabandCatalogue:opened(p) then
+		unlock("catalogue")
+		table.insert(state.titles,"catalogue")
+	end
 	return state
 end
 
@@ -164,6 +203,10 @@ local function issue(p,id)
 	return "Issued to your inventory. Set it on display in your home."
 end
 
+function S:issueCatalogue(p)
+	return issue(p,"catalogue")
+end
+
 local function receipt(p,id,state)
 	if not state.earned[id] then return "Locked" end
 	return get(p,"piece_"..id)=="" and "Ready" or "Issued"
@@ -182,9 +225,13 @@ local function page(p,id,state)
 		piece("pall",C.items.pall.name)
 		piece("pall_step",C.items.pall_step.name.." - commemorative badge")
 		piece("pall_winder",C.items.pall_winder.name)
+		piece("bane",C.items.bane.name)
+		piece("waste",C.items.waste.name.." - Ranger")
+		piece("trade",C.items.trade.name.." - The Antiquities Trade")
+		piece("catalogue",C.items.catalogue.name.." - The Last Catalogue")
 		add("Leave the rest with CT-212.","exit")
 		return "Moraband - Field collection",
-			"Main chains "..(state.main+(state.earned.pall and 1 or 0)).."/13     Independent jobs "..(state.side+(state.earned.pall_winder and 1 or 0)).."/20\nReady "..state.ready.."     Issued "..state.issued.."/39 including Ajunta Pall\n\nTotal pay including local fees is 75,000 per main chain and 10,000 per independent job. Previous payments count. I'll settle any outstanding balance on finished work and hold your parcels.",rows
+			"Main chains "..(state.main+(state.earned.pall and 1 or 0)+(state.earned.bane and 1 or 0)+(state.water and 1 or 0)+(state.earned.trade and 1 or 0)).."/16     Independent jobs "..(state.side+(state.earned.pall_winder and 1 or 0)).."/20\nReady "..state.ready.."     Issued "..state.issued.."/43 including The Valley on Foot\n\nTotal pay including local fees is 75,000 per main chain and 10,000 per independent job. The two finale chapters pay 100,000 together. I'll settle any outstanding balance on finished work and hold your parcels.",rows
 	end
 	if id=="titles" then
 		local lines={}
@@ -196,6 +243,11 @@ local function page(p,id,state)
 		line("valley","All 12 chains")
 		line("complete","Original 86 quests")
 		line("pall","Ajunta Pall")
+		line("bane","Darth Bane")
+		line("waste","The Last Water (Ranger)")
+		line("trade","The Antiquities Trade")
+		line("catalogue","The Last Catalogue")
+		table.insert(lines,(state.earned.catalogue and "Earned" or "The Last Catalogue").." - The Dead Remember")
 		table.insert(lines,(state.earned.pall and "Earned" or "Ajunta Pall").." - The Third Step")
 		add("Back to the collection","index")
 		return "CT-212 - Honours",table.concat(lines,"\n").."\n\nComplete the original 12 chains for The Valley Remembers. Choose an earned title in Community. Your current title stays selected.",rows
@@ -214,7 +266,9 @@ local function page(p,id,state)
 	if status=="Ready" then add("Issue one display piece to my inventory.","take") end
 	add("Back",item.back)
 	add("View all collections","index")
-	return item.name,item.lore.."\n\n"..item.requires.."\n\n"..status..". One per character. These are personal decorations. Lost or destroyed pieces cannot be replaced.",rows
+	local note=id=="waste" and state.crossing and ("\n\n"..state.crossing) or ""
+	if id=="trade" and state.returnNote then note="\n\n"..state.returnNote end
+	return item.name,item.lore..note.."\n\n"..item.requires.."\n\n"..status..". One per character. These are personal decorations. Lost or destroyed pieces cannot be replaced.",rows
 end
 
 local function session(p) return S.screenplayName..":session:"..tostring(SceneObject(p):getObjectID()) end
@@ -245,6 +299,9 @@ end
 function S:open(p,o)
 	if W.identify(p,o)~="ct" then return end
 	if MorabandPall then MorabandPall:recoverPay(p) end
+	if MorabandBane then MorabandBane:recoverPay(p) end
+	if MorabandWaste then MorabandWaste:recoverPay(p) end
+	if MorabandTrade then MorabandTrade:recoverPay(p) end
 	settle(p,progress(p))
 	show(p,o,"index")
 end
