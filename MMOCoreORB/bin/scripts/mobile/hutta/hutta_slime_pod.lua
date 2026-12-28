@@ -28,7 +28,7 @@ hutta_slime_pod = Creature:new {
 	optionsBitmask = AIENABLED,
 	diet = CARNIVORE,
 
-	templates = {"object/mobile/hutta_slime_pod.iff"},
+	templates = {"object/mobile/col_forage_oozing_worm.iff"},
 	hues = { 0, 1, 2, 3, 4, 5, 6, 7 },
 	lootGroups = {},
 
