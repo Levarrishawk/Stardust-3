@@ -26,6 +26,9 @@ coruscant_regions = {
 	{"@coruscant_region_names:imperial_senate_district", 1701, 4435, {CIRCLE, 640}, CITY + NOSPAWNAREA + NAVAREA, spawnDistantShips = false},
 	{"@coruscant_region_names:lower_city_1312", -5766, -4889, {CIRCLE, 300}, CITY + NOSPAWNAREA + NAVAREA, spawnDistantShips = false},
 	{"@coruscant_region_names:the_works", 3541, 2840, {CIRCLE, 720}, CITY + NAVAREA, spawnDistantShips = false},
+	-- Keep the city navmesh on the west promenade. The named region covers the entire yard.
+	{"@coruscant_region_names:shipyard_district", -4180, 4440, {CIRCLE, 720}, CITY + NOSPAWNAREA + NAVAREA, spawnDistantShips = false},
+	{"@coruscant_region_names:shipyard_district", -3250, 4444, {CIRCLE, 1900}, NAMEDREGION},
 
 	
 
