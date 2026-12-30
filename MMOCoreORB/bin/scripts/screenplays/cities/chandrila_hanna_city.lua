@@ -15,6 +15,7 @@ function HannaCityScreenPlay:start()
 		self:spawnHotelLobbyMobiles()
 		self:spawnSceneObjects()
 		self:spawnSilverSteps()
+		self:spawnMothmaEstate()
 	end
 end
 
@@ -642,4 +643,87 @@ function HannaCityScreenPlay:walkSilverSteps(_, run)
         end
     end
     createEvent(12000, self.screenplayName, "walkSilverSteps", nil, run)
+end
+
+-- Keep furnishings separate from the estate mesh. Skip older snapshots that
+-- still put the Corellian house and its smaller rooms at these IDs.
+function HannaCityScreenPlay:spawnMothmaEstate()
+	local building = getSceneObject(35792059)
+	if not building or SceneObject(building):getTemplateObjectPath() ~= "object/building/chandrila/mothma_estate.iff" then
+		return
+	end
+
+	local hall, garden, library, salon = 35792060, 35792061, 35792062, 35792063
+	for cell = hall, salon do
+		local room = getSceneObject(cell)
+		if not room or SceneObject(room):getParentID() ~= 35792059 then
+			return
+		end
+	end
+
+	local elegant = "object/tangible/furniture/elegant/"
+	local common = "object/tangible/furniture/all/"
+	local tree = common .. "frn_all_tree_potted_s1.iff"
+	local lamp = common .. "frn_all_lamp_free_s01_lit.iff"
+	local chair = elegant .. "chair_s01.iff"
+	local couch = elegant .. "couch_s01.iff"
+	local coffeeTable = elegant .. "coffee_table_s01.iff"
+	local chandelier = "object/tangible/saga_system/rewards/jabba_chandelier.iff"
+
+	local function place(cell, template, x, z, yaw, height)
+		spawnSceneObject("chandrila", template, x, height or 0, z, cell, math.rad(yaw))
+	end
+
+	-- Reception. Leave the centre and all four approaches open.
+	place(hall, chandelier, 0, 0, 0, 7.58)
+	for _, side in ipairs({-1, 1}) do
+		place(hall, chandelier, side * 7, 0, 0, 7.58)
+		for _, endSign in ipairs({-1, 1}) do
+			place(hall, tree, side * 9.5, endSign * 9.5, 0)
+			place(hall, couch, side * 7.7, endSign * 7.7, side * (endSign == 1 and -135 or -45))
+			place(hall, coffeeTable, side * 6.5, endSign * 6.5, endSign * side * 45)
+			place(hall, lamp, side * 9.1, endSign * 6.5, 0)
+		end
+	end
+
+	-- Plants under the oculus and a quiet pair of seats at the back.
+	for _, side in ipairs({-1, 1}) do
+		place(garden, tree, side * 7.7, -29, 0)
+		place(garden, chair, side * 1.8, -36.6, -side * 14)
+		place(garden, common .. "frn_all_potted_plants_sml_s02.iff", side * 5.8, -34.8, 0)
+		place(garden, common .. "frn_all_plant_potted_lg_s1.iff", side * 5.8, -23.2, 0)
+	end
+
+	for i = 0, 15 do
+		local angle = i * 22.5
+		local x, z = math.sin(math.rad(angle)) * 5.7, math.cos(math.rad(angle)) * 5.7
+		place(garden, "object/tangible/furniture/decorative/hanging_planter.iff", x, z - 29, angle, 6.38)
+	end
+
+	-- West library and east drawing room, both facing the lake.
+	for _, side in ipairs({-1, 1}) do
+		local room = side == -1 and library or salon
+		local x = side * 34
+		place(room, chandelier, x, 0, 0, 4.08)
+		place(room, tree, x - 5.4, 6.5, 0)
+		place(room, tree, x + 5.4, 6.5, 0)
+		place(room, couch, x, -3.4, 0)
+		place(room, coffeeTable, x, -1.8, 0)
+		place(room, lamp, x + side * 2, -3.4, 0)
+		for _, offset in ipairs({-1, 1}) do
+			place(room, chair, x + offset * 1.7, -0.4, -offset * 135)
+			place(room, chair, x + offset * 1.3, 6, -offset * 18)
+		end
+	end
+	for i = -2, 2 do
+		local angle = math.rad(i * 15)
+		place(library, elegant .. "bookcase_s01.iff", -34 + math.sin(angle) * 9.36, -math.cos(angle) * 9.36, -i * 15)
+	end
+	place(salon, elegant .. "cabinet_s01.iff", 34, -9.1, 0)
+	place(salon, elegant .. "love_seat_s01.iff", 40.9, 0, -90)
+	place(salon, coffeeTable, 39.2, 0, -90)
+
+	for _, side in ipairs({-1, 1}) do
+		spawnSceneObject("chandrila", "object/tangible/furniture/decorative/park_bench.iff", 2469 + side * 15, 11.4, 2307, 0, 0)
+	end
 end

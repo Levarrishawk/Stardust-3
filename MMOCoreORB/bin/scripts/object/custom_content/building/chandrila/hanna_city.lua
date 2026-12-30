@@ -72,3 +72,18 @@ local silverSteps = SharedStaticObjectTemplate:new {
 }
 ObjectTemplates:addClientTemplate(silverSteps, silverSteps.clientTemplateFileName)
 ObjectTemplates:addTemplate(silverSteps:new {}, "object/static/structure/chandrila/hanna_silver_steps.iff")
+
+-- Lake Sah'ot. The four cells belong to the existing exploration site.
+local estate = SharedBuildingObjectTemplate:new {
+    clientTemplateFileName = "object/building/chandrila/shared_mothma_estate.iff"
+}
+ObjectTemplates:addClientTemplate(estate, estate.clientTemplateFileName)
+
+-- Keep the original site's map category and building skill modifiers.
+local estateProperties = {}
+for key, value in pairs(object_building_corellia_ply_corl_house_m_s01_fp1) do
+    if key ~= "__index" and key ~= "clientTemplateFileName" then
+        estateProperties[key] = value
+    end
+end
+ObjectTemplates:addTemplate(estate:new(estateProperties), "object/building/chandrila/mothma_estate.iff")
