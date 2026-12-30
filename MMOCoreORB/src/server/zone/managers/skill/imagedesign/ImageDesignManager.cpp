@@ -451,32 +451,46 @@ const Vector<CustomizationData>* ImageDesignManager::getCustomizationData(uint32
 	return &tmpl->getCustomizationData(customizationName);
 }
 
+bool ImageDesignManager::canApplyHair(CreatureObject* designer, CreatureObject* target, const String& hairTemplate) {
+	if (designer == nullptr || target == nullptr)
+		return false;
+
+	if (hairTemplate.isEmpty())
+		return CustomizationIdManager::instance()->canBeBald(getCustomizationTemplateCRC(target));
+
+	const auto* hair = CustomizationIdManager::instance()->getHairAssetData(hairTemplate);
+	if (hair == nullptr || hair->getServerPlayerTemplate().hashCode() != getCustomizationTemplateCRC(target) ||
+			designer->getSkillMod("hair") < hair->getSkillModValue())
+		return false;
+
+	const auto& requiredSkill = hair->getRequiredSkill();
+	if (requiredSkill.isEmpty())
+		return true;
+
+	// Merchant previews borrow numeric modifiers but do not grant a profession.
+	if (!target->isPlayerCreature() || target->isVendor() || !designer->hasSkill(requiredSkill))
+		return false;
+
+	// A Lua template may exist even if the deployed shared IFF or dye index is missing.
+	const auto* wearable = TemplateManager::instance()->getTemplate(hairTemplate.hashCode());
+	if (wearable == nullptr || wearable->getAppearanceFilename().isEmpty())
+		return false;
+
+	VectorMap<String, Reference<CustomizationVariable*> > variables;
+	variables.setNullValue(nullptr);
+	AssetCustomizationManagerTemplate::instance()->getCustomizationVariables(wearable->getAppearanceFilename().hashCode(), variables, false);
+	return variables.size() > 0;
+}
+
 TangibleObject* ImageDesignManager::createHairObject(CreatureObject* imageDesigner, CreatureObject* targetObject, const String& hairTemplate, const String& hairCustomization) {
 	Reference<TangibleObject*> oldHair = targetObject->getSlottedObject("hair").castTo<TangibleObject*>();
 
-	HairAssetData* hairAssetData = CustomizationIdManager::instance()->getHairAssetData(hairTemplate);
+	if (!canApplyHair(imageDesigner, targetObject, hairTemplate))
+		return oldHair;
 
 	if (hairTemplate.isEmpty()) {
-		if (!CustomizationIdManager::instance()->canBeBald(getCustomizationTemplateCRC(targetObject))) {
-			return oldHair;
-		} else {
-			removeHairObject(targetObject);
-			return nullptr;
-		}
-	}
-
-	if (hairAssetData == nullptr) {
-		return oldHair;
-	}
-
-	int skillMod = hairAssetData->getSkillModValue();
-
-	if (imageDesigner->getSkillMod("hair") < skillMod)
-		return oldHair;
-
-	if (hairAssetData->getServerPlayerTemplate().hashCode() != getCustomizationTemplateCRC(targetObject)) {
-		error("hair " + hairTemplate + " is not compatible with this creature player " + targetObject->getObjectTemplate()->getFullTemplateString());
-		return oldHair;
+		removeHairObject(targetObject);
+		return nullptr;
 	}
 
 	ManagedReference<SceneObject*> hair = imageDesigner->getZoneServer()->createObject(hairTemplate.hashCode(), 1);

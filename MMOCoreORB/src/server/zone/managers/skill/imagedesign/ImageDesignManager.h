@@ -42,6 +42,8 @@ public:
 
 	TangibleObject* updateHairObject(CreatureObject* creo, TangibleObject* hairObject);
 
+	static bool canApplyHair(CreatureObject* designer, CreatureObject* target, const String& hairTemplate);
+
 	TangibleObject* createHairObject(CreatureObject* imageDesigner, CreatureObject* targetObject, const String& hairTemplate, const String& hairCustomization);
 
 	void removeHairObject(CreatureObject* targetObject);

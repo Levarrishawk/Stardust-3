@@ -645,21 +645,27 @@ function HannaCityScreenPlay:walkSilverSteps(_, run)
     createEvent(12000, self.screenplayName, "walkSilverSteps", nil, run)
 end
 
--- Keep furnishings separate from the estate mesh. Skip older snapshots that
--- still put the Corellian house and its smaller rooms at these IDs.
-function HannaCityScreenPlay:spawnMothmaEstate()
+-- The old Corellian house shares these IDs. Its rooms and exterior floors differ.
+function HannaCityScreenPlay:hasMothmaEstate()
 	local building = getSceneObject(35792059)
-	if not building or SceneObject(building):getTemplateObjectPath() ~= "object/building/chandrila/mothma_estate.iff" then
-		return
+	if not building or not SceneObject(building):isBuildingObject()
+			or SceneObject(building):getZoneName() ~= "chandrila"
+			or SceneObject(building):getTemplateObjectPath() ~= "object/building/chandrila/mothma_estate.iff" then
+		return false
 	end
 
-	local hall, garden, library, salon = 35792060, 35792061, 35792062, 35792063
-	for cell = hall, salon do
+	for cell = 35792060, 35792063 do
 		local room = getSceneObject(cell)
-		if not room or SceneObject(room):getParentID() ~= 35792059 then
-			return
+		if not room or not SceneObject(room):isCellObject() or SceneObject(room):getParentID() ~= 35792059 then
+			return false
 		end
 	end
+	return true
+end
+
+function HannaCityScreenPlay:spawnMothmaEstate()
+	if not self:hasMothmaEstate() then return end
+	local hall, garden, library, salon = 35792060, 35792061, 35792062, 35792063
 
 	local elegant = "object/tangible/furniture/elegant/"
 	local common = "object/tangible/furniture/all/"

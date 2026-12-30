@@ -18,6 +18,7 @@ class HairAssetData : public Object {
 	bool availableAtCreation;
 	String serverTemplate;
 	String serverPlayerTemplate;
+	String requiredSkill;
 
 public:
 	HairAssetData() {
@@ -32,6 +33,13 @@ public:
 		row->getValue(3, availableAtCreation);
 		row->getValue(4, serverTemplate);
 		row->getValue(5, serverPlayerTemplate);
+		// The original six-column table predates profession-specific styles.
+		if (row->getCellsSize() > 6)
+			row->getValue(6, requiredSkill);
+	}
+
+	const String& getRequiredSkill() const {
+		return requiredSkill;
 	}
 
 	bool isAvailableAtCreation() const {

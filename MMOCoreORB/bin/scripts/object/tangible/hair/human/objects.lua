@@ -4642,3 +4642,14 @@ object_tangible_hair_human_shared_hair_human_male_s41 = SharedTangibleObjectTemp
 }
 
 ObjectTemplates:addClientTemplate(object_tangible_hair_human_shared_hair_human_male_s41, "object/tangible/hair/human/shared_hair_human_male_s41.iff")
+
+-- Master Image Designer collection. The corresponding SATs are S80 through S89.
+for _, sex in ipairs({"female", "male"}) do
+	for style = 80, 89 do
+		local name = "shared_hair_human_" .. sex .. "_s" .. style
+		local path = "object/tangible/hair/human/" .. name .. ".iff"
+		local shared = SharedTangibleObjectTemplate:new {clientTemplateFileName = path}
+		_G["object_tangible_hair_human_" .. name] = shared
+		ObjectTemplates:addClientTemplate(shared, path)
+	end
+end

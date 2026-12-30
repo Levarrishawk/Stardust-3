@@ -300,6 +300,13 @@ void ImageDesignSessionImplementation::updateImageDesign(CreatureObject* updater
 		}
 	}
 
+	// Validate the actual designer on both acceptance messages, before any transfer.
+	if (type == 1 && designerAccepted && !ImageDesignManager::canApplyHair(strongReferenceDesigner, strongReferenceTarget, imageDesignData.getHairTemplate())) {
+		strongReferenceDesigner->sendSystemMessage("This hairstyle is unavailable for the selected client or requires a different skill.");
+		cancelImageDesign(strongReferenceDesigner->getObjectID(), strongReferenceTarget->getObjectID(), tent, type, data);
+		return;
+	}
+
 	bool commitChanges = false;
 
 	if (designerAccepted) {

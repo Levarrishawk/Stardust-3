@@ -8,11 +8,16 @@ os.time = function() return now end
 math.randomseed(41)
 NONE, NAME_TAG, INVULNERABLE, AI_STATIC, AIENABLED = 0, 1, 2, 4, 8
 CONVERSABLE, INTERESTING = 16, 32
+MOB_NPC, MOB_DROID = 1, 2
+local outfits = {}
+function addOutfitGroup(key, group) assert(not outfits[key]) outfits[key] = group end
 function addTemplate(key, npc) assert(not templates[key]) templates[key] = npc end
 function includeFile(path)
 	if path == "serverobjects.lua" or path == "townsperson/serverobjects.lua"
 			or path == "townsperson/commoner.lua" or path == "townsperson/commoner_child.lua"
-			or path == "chandrila/serverobjects.lua" or path == "chandrila/civilians.lua" then
+			or path == "chandrila/serverobjects.lua" or path == "chandrila/civilians.lua"
+			or path == "chandrila/mothma_estate.lua" or path == "outfits/serverobjects.lua"
+			or path == "outfits/mothma_estate_outfits.lua" then
 		dofile(root .. "mobile/" .. path)
 	end
 end
@@ -36,7 +41,7 @@ for key, t in pairs(templates) do
 		looks = looks + 1
 	end
 end
-assert(looks == 22 and templates.chandrila_spectator.scale == 0.5 and commoner.optionsBitmask == AIENABLED)
+assert(looks == 34 and templates.chandrila_spectator.scale == 0.5 and commoner.optionsBitmask == AIENABLED)
 
 ScreenPlay = {}
 function ScreenPlay:new(t) return setmetatable(t, {__index = self}) end
@@ -105,7 +110,7 @@ function spawnMobile(zone, name, timer, x, h, y, heading, cell)
 	if fail and name == "chandrila_keeper" then fail = false return nil end
 	if name:match("^chandrila_") and name ~= "chandrila_park_ranger" then
 		assert(templates[name], name)
-		if timer == 0 then assert(cell == 0 and h == getWorldFloor(x, y, zone)) end
+		if timer == 0 and not name:match("^chandrila_estate_") then assert(cell == 0 and h == getWorldFloor(x, y, zone)) end
 	end
 	spawned = spawned + 1
 	local p = obj{id = spawned, template = name, timer = timer, x = x, h = h, y = y, heading = heading, cell = cell}
@@ -270,3 +275,140 @@ events = {}
 for _, event in pairs(pending) do life:visit(nil, event.args) end
 assert(not next(events) and #said == 1)
 print("Chandrila civilians passed: 210 placements, 15 pairs, " .. total .. " scenes, " .. spoken .. " lines")
+
+-- The former house reused the estate IDs. Reject it and incomplete cell sets
+-- before scheduling any conversations, including those on the terraces.
+enabled, said, listeners = true, {}, {}
+local home, hall, garden, library, salon = 35792059, 35792060, 35792061, 35792062, 35792063
+local path = "object/building/chandrila/mothma_estate.iff"
+function object:getTemplateObjectPath() return self.path end
+function object:faceObject(target, notify)
+	assert(target.cell == self.cell and notify)
+	self.heading = math.deg(math.atan(target.x - self.x, target.y - self.y))
+end
+world[home] = obj{building=true, path="object/building/player/city/corellia_house.iff"}
+for cell = hall, salon do world[cell] = obj{room=true, cell=home} end
+local function restart()
+	events = {}
+	life:start()
+end
+restart()
+assert(count(events) == 10 and spawned == 211)
+world[home].path = path
+world[salon].cell = home - 1
+restart()
+assert(count(events) == 10 and spawned == 211)
+world[salon].cell = home
+local layout = {
+	estateGarden = {{"perrin", garden}, {"leida", garden}, {"nella", garden}},
+	estateHall = {{"sila", hall}, {"vee", hall}, {"edren", library}, {"valis", salon}},
+	estateStairs = {{"olan", 0, 11.4}, {"luro", 0, 11.4}, {"maela", 0, 11.4}},
+	estateLanding = {{"tessa", 0, 1}, {"beni", 0, 1}}
+}
+restart()
+assert(count(events) == 14 and spawned == 223)
+local staleHouse = events.estateHall.args
+local homeHeadings = {}
+local names = {}
+for key, posts in pairs(layout) do
+	for i, row in ipairs(posts) do
+		local p = assert(member(key, i))
+		local t = assert(templates[p.template])
+		assert(p.template == "chandrila_estate_" .. row[1] and p.static and p.timer == 0)
+		assert(p.cell == row[2] and p.h == (row[3] or 0) and p.mood and not names[t.customName])
+		assert(t.mobType == (row[1] == "vee" and MOB_DROID or MOB_NPC))
+		assert(t.primaryWeapon == "none" and t.secondaryWeapon == "none" and t.creatureBitmask == NONE)
+		assert(not next(t.primaryAttacks) and not next(t.secondaryAttacks))
+		if t.outfit ~= "" then assert(outfits[t.outfit]) end
+		names[t.customName], homeHeadings[p.id] = true, p.heading
+	end
+end
+assert(count(names) == 12 and count(outfits) == 3)
+for _, outfitsForRole in pairs(outfits) do
+	assert(#outfitsForRole == 1 and #outfitsForRole[1] >= 3)
+	for _, item in ipairs(outfitsForRole[1]) do
+		local f = assert(io.open(root .. item.objectTemplate:gsub("%.iff$", ".lua")))
+		f:close()
+		for _, entry in ipairs(item.customizationVariables) do assert(entry[2] >= 0 and entry[2] < 256) end
+	end
+end
+assert(templates.chandrila_estate_leida.scale == 0.58 and templates.chandrila_estate_perrin.scale == 1)
+restart()
+life:visit(nil, staleHouse)
+assert(count(events) == 14 and spawned == 223)
+-- A visitor in the library can see Edren browsing, but cannot trigger the welcome.
+attend("estateHall")
+local edren, valis = member("estateHall", 3), member("estateHall", 4)
+listeners[1].cell, listeners[1].x, listeners[1].y = library, edren.x, edren.y
+listeners[2].cell = garden
+advance("estateHall")
+assert(#said == 0 and edren.heading ~= homeHeadings[edren.id] and valis.heading == homeHeadings[valis.id])
+attend("estateGarden")
+advance("estateHall")
+assert(math.abs(edren.heading - homeHeadings[edren.id]) < 0.001)
+assert(#said == 0)
+advance("estateGarden")
+assert(#said == 1)
+listeners = {}
+advance("estateGarden")
+assert(#said == 1)
+-- A visitor leaves during a conversation. Return both speakers to their posts.
+now, said = now + 300, {}
+attend("estateStairs")
+advance("estateStairs")
+local keeper = member("estateStairs", 2)
+assert(#said == 1 and keeper.heading ~= homeHeadings[keeper.id])
+listeners = {}
+advance("estateStairs")
+assert(#said == 1 and math.abs(keeper.heading - homeHeadings[keeper.id]) < 0.001)
+-- Cover every exchange. Force each choice in turn, leaving normal timing intact.
+local estateScenes, estateLines = 0, 0
+for key in pairs(layout) do
+	local choices = key == "estateGarden" and 3 or 2
+	local starts = {}
+	data[prefix .. key .. ":last"] = 0
+	for choice = 1, choices do
+		now, said = now + 300, {}
+		attend(key)
+		local random = math.random
+		math.random = function(n, hi)
+			if not hi and n == choices then return choice end
+			if hi then return random(n, hi) end
+			return random(n)
+		end
+		local wait = advance(key)
+		math.random = random
+		while wait < 7000 do
+			assert(#said >= 1 and #said <= 5)
+			wait = advance(key)
+		end
+		assert(#said >= 3 and #said <= 5 and wait >= 30000)
+		assert(not starts[said[1][2]])
+		starts[said[1][2]] = true
+		for _, line in ipairs(said) do
+			assert(line[1] == member(key, 1) or line[1] == member(key, 2))
+			assert(line[2] ~= "" and line[1].cell == listeners[1].cell)
+		end
+		for i = 1, 2 do
+			local p = member(key, i)
+			assert(math.abs(p.heading - homeHeadings[p.id]) < 0.001)
+		end
+		estateScenes, estateLines = estateScenes + 1, estateLines + #said
+		said = {}
+		advance(key)
+		assert(#said == 0)
+	end
+end
+assert(estateScenes == 9 and estateLines == 31 and spawned == 223)
+local lost = member("estateHall", 2)
+world[lost.id] = nil
+now = now + 300
+attend("estateHall")
+advance("estateHall")
+assert(spawned == 224 and member("estateHall", 2) ~= lost and #said == 1)
+world[home].path = "old"
+local event = events.estateHall
+events.estateHall = nil
+life:visit(nil, event.args)
+assert(not events.estateHall and #said == 1)
+print("Mothma Estate passed: 12 residents, 4 listening areas, 9 scenes, 31 lines")

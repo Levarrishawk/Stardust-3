@@ -1169,7 +1169,7 @@ function CoruscantEntertainmentScreenPlay:spawnSceneObjects()
   
 end
 
--- Each pair of endpoints follows an open stretch of sidewalk. Keep slot numbers stable.
+-- Routes are flat x, y pairs in travel order. Two points give a return walk. Keep slot numbers stable.
 local promenadeWalks = {
   -- South end and market frontage.
   {2141, -4553, 2131, -4543},
@@ -1231,6 +1231,19 @@ local promenadeWalks = {
   {2243, -4478, 2243, -4465},
   {2249, -4476, 2248, -4490},
   {2246, -4487, 2246, -4501},
+
+  -- Speaker droids stay on opposite banks so their music does not overlap.
+  -- West gallery, cross street and lantern tower frontage.
+  {mobile = "speaker_droid",
+    2165, -4471, 2165, -4446, 2165, -4420, 2160, -4415, 2134, -4415,
+    2130, -4419, 2162, -4419, 2162, -4444, 2162, -4474, 2155, -4481,
+    2124, -4481, 2120, -4485, 2156, -4485, 2165, -4476},
+  -- East promenade between the Outlander Club and the municipal shuttleport.
+  -- Turn in the forecourt north of the arrival area at 2248, -4546.
+  {mobile = "speaker_droid",
+    2249, -4469, 2249, -4432, 2249, -4394, 2246, -4387, 2243, -4394,
+    2243, -4432, 2243, -4469, 2243, -4486, 2244, -4514, 2243, -4535,
+    2246, -4541, 2249, -4539, 2248, -4517, 2249, -4486},
 }
 
 local function westBankWalkerKey(slot)
@@ -1247,7 +1260,7 @@ function CoruscantEntertainmentScreenPlay:spawnWestBankWalker(pUnused, args)
 
   local atan2 = math.atan2 or math.atan
   local heading = math.deg(atan2(walk[3] - walk[1], walk[4] - walk[2]))
-  local pNpc = spawnMobile("coruscant", "coruscant_promenade_pedestrian", 0, walk[1], 0, walk[2], heading, 0)
+  local pNpc = spawnMobile("coruscant", walk.mobile or "coruscant_promenade_pedestrian", 0, walk[1], 0, walk[2], heading, 0)
   if pNpc == nil then
     createEvent(60000, self.screenplayName, "spawnWestBankWalker", nil, tostring(slot))
     return
@@ -1277,11 +1290,17 @@ function CoruscantEntertainmentScreenPlay:walkWestBankWalker(pNpc)
 
   local agent = AiAgent(pNpc)
   if agent:getPatrolPointsSize() == 0 then
-    local x, y = walk[1], walk[2]
-    if npc:getDistanceToPosition(x, 0, y) < npc:getDistanceToPosition(walk[3], 0, walk[4]) then
-      x, y = walk[3], walk[4]
+    -- On arrival, advance from the nearest waypoint and wrap to the first.
+    local nearest, nextPoint = math.huge, 1
+    for i = 1, #walk, 2 do
+      local distance = npc:getDistanceToPosition(walk[i], 0, walk[i + 1])
+      if distance <= nearest then
+        nearest = distance
+        nextPoint = i + 2
+      end
     end
-    agent:setNextPosition(x, 0, y, 0)
+    if nextPoint > #walk then nextPoint = 1 end
+    agent:setNextPosition(walk[nextPoint], 0, walk[nextPoint + 1], 0)
   end
 end
 
