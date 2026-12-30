@@ -29,16 +29,11 @@ local sites = {
 		crew = {
 			{1, "crsc_port_inspector", "Manifest Inspector", -4186, 0, 4425, 25},
 			{2, "crsc_port_berth_trooper", "Port Sentry", -4186, 0, 4455, 150},
-			{3, "crsc_port_astromech", "Maintenance Astromech", -4183, 0, 4480, 270},
 			{4, "crsc_port_dispatch_officer", "Dispatch Officer", -4182, 0, 4400, 90},
 		},
 		props = {
 			{1, "item/item_hoth_terminal_01.iff", -4187.5, 0, 4424},
 			{2, "item/item_hoth_crate_01.iff", -4187.5, 0, 4422.95},
-			{3, "vehicle/static_tie_fighter.iff", -4189.5, 4.6845, 4480},
-			{4, "item/item_hoth_standing_light.iff", -4185, 0, 4475.3},
-			{5, "item/item_hoth_toolbox.iff", -4184.5, 0, 4477.6},
-			{6, "item/item_hoth_cable_box_01.iff", -4184.5, 0, 4478.6},
 			{7, "vehicle/static_hoverlifter.iff", -4176, 0, 4400},
 			{8, "item/item_hoth_crate_03.iff", -4179, 0, 4398},
 			{9, "item/item_hoth_crate_02.iff", -4180.25, 0, 4398},
@@ -185,6 +180,21 @@ local sites = {
 		},
 		props = {
 			{34, "item/item_tool_radio.iff", 1.94, 90.748, -10.58},
+		},
+	},
+	-- HQ south apron. The eastern fighter has the maintenance crew and kit.
+	{
+		anchor = 1496994500, template = hqTemplate, cell = 0,
+		crew = {
+			{3, "crsc_port_astromech", "Maintenance Astromech", -4335.5, 0.25, 4386, 270},
+		},
+		props = {
+			{3, "vehicle/static_tie_fighter.iff", -4342, 4.9345, 4386},
+			{57, "vehicle/static_tie_fighter.iff", -4354, 4.9345, 4386},
+			{58, "vehicle/static_tie_fighter.iff", -4366, 4.9345, 4386},
+			{4, "item/item_hoth_standing_light.iff", -4337.5, 0.25, 4381.3},
+			{5, "item/item_hoth_toolbox.iff", -4337, 0.25, 4383.6},
+			{6, "item/item_hoth_cable_box_01.iff", -4337, 0.25, 4384.6},
 		},
 	},
 	-- Bridge, memorial and HQ entrance
