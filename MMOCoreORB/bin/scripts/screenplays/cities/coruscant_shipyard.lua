@@ -8,6 +8,12 @@ local hallTemplate = "object/static/structure/coruscant/crsc_shipyard_south_hall
 local towerTemplate = "object/building/coruscant/crsc_shipyard_atc.iff"
 local hqTemplate = "object/building/coruscant/crsc_inspectorate_hq.iff"
 
+-- Both ends of a haul are on the same outdoor deck.
+local function lifter(number, x, height, y, endX, endY)
+	local heading = math.deg((math.atan2 or math.atan)(endX - x, endY - y))
+	return {number, "crsc_port_lifter", "CLL-8 Load Lifter", x, height, y, heading, endX = endX, endY = endY}
+end
+
 -- Stable roster numbers keep repeated starts independent of row order.
 -- Crew: number, mobile, title, x, height, y, heading in degrees.
 -- Props: number, path below object/static, x, height, y, optional heading in degrees.
@@ -16,6 +22,10 @@ local sites = {
 	-- Shuttleport and west promenade
 	{
 		anchor = 1496996200, template = "object/building/coruscant/municipal_shuttleport.iff", cell = 0,
+		lifters = {
+			lifter(49, -4180, 0, 4394, -4180, 4371),
+			lifter(50, -4179, 0, 4463, -4179, 4507),
+		},
 		crew = {
 			{1, "crsc_port_inspector", "Manifest Inspector", -4186, 0, 4425, 25},
 			{2, "crsc_port_berth_trooper", "Port Sentry", -4186, 0, 4455, 150},
@@ -38,6 +48,9 @@ local sites = {
 	-- North Venator, south hall
 	{
 		anchor = 1496994156, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(51, -3585, 0.16, 5089, -3619, 5089),
+		},
 		crew = {
 			{7, "compnor_technician", "Fuel Technician", -3580, 0.16, 5087.4, 85},
 			{8, "crsc_port_baggage_droid", "Repair Droid", -3577.4, 0.16, 5087.4, 265},
@@ -52,6 +65,9 @@ local sites = {
 	-- North Venator, north hall
 	{
 		anchor = 1496994157, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(52, -2674, 0.16, 5699, -2712, 5699),
+		},
 		crew = {
 			{9, "crsc_port_dispatch_pilot", "Flight Lieutenant", -2720, 0.16, 5700.6, 85},
 			{10, "crsc_port_rating", "Deck Chief", -2717.4, 0.16, 5700.6, 265},
@@ -64,6 +80,9 @@ local sites = {
 	-- ISD berth, south hall
 	{
 		anchor = 1496993000, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(53, -3855, 0.16, 3989, -3896, 3989),
+		},
 		crew = {
 			{11, "crsc_port_inspector", "Hull Inspector", -3850, 0.16, 3987.4, 85},
 			{12, "compnor_technician", "Welding Technician", -3847.4, 0.16, 3987.4, 265},
@@ -78,6 +97,9 @@ local sites = {
 	-- ISD berth, north hall
 	{
 		anchor = 1496993001, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(54, -2974, 0.16, 4899, -3003, 4899),
+		},
 		crew = {
 			{13, "crsc_port_rating", "Loadmaster", -3010, 0.16, 4900.6, 85},
 			{14, "crsc_port_dockhand", "Cargo Hand", -3007.4, 0.16, 4900.6, 265},
@@ -91,6 +113,9 @@ local sites = {
 	-- South Venator, south hall
 	{
 		anchor = 1496994056, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(55, -3233, 0.16, 3189, -3197, 3189),
+		},
 		crew = {
 			{15, "crsc_port_dockhand", "Engine Fitter", -3240, 0.16, 3187.4, 85},
 			{16, "compnor_technician", "Coolant Specialist", -3237.4, 0.16, 3187.4, 265},
@@ -105,6 +130,9 @@ local sites = {
 	-- South Venator, north hall
 	{
 		anchor = 1496994057, template = hallTemplate, cell = 0,
+		lifters = {
+			lifter(56, -2707, 0.16, 3799, -2675, 3799),
+		},
 		crew = {
 			{17, "compnor_duty_staff", "Stores Officer", -2670, 0.16, 3800.6, 85},
 			{18, "crsc_port_baggage_droid", "Inventory Droid", -2667.4, 0.16, 3800.6, 265},
@@ -304,14 +332,50 @@ local function staff(row, cell)
 	local key = prefix .. "crew:" .. row[1]
 	local p = existing(key, cell)
 	if p and SceneObject(p):isAiAgent() and AiAgent(p):getCreatureTemplateName() == row[2]
-		and not CreatureObject(p):isDead() then return true end
+		and not CreatureObject(p):isDead() then return p end
 
 	p = spawnMobile(zone, row[2], 0, row[4], row[5], row[6], row[7], cell)
-	if not p then return false end
-	AiAgent(p):addObjectFlag(AI_STATIONARY)
+	if not p then return end
+	if not row.endX then AiAgent(p):addObjectFlag(AI_STATIONARY) end
 	CreatureObject(p):setCustomObjectName(row[3])
 	writeData(key, SceneObject(p):getObjectID())
+	return p
+end
+
+local function haul(row)
+	local p = staff(row, 0)
+	if not p then return false end
+	local ai = AiAgent(p)
+	if ai:getPatrolPointsSize() > 0 then return true end
+
+	-- cityPatrol consumes each destination. Resume at the opposite end
+	-- on the next check, leaving an in-progress walk alone.
+	local x, height, y = row[4], row[5], row[6]
+	local endX, endY = row.endX, row.endY
+	local px, py = SceneObject(p):getPositionX(), SceneObject(p):getPositionY()
+	if (px - endX)^2 + (py - endY)^2 < (px - x)^2 + (py - y)^2 then
+		endX, endY = x, y
+	end
+	ai:removeObjectFlag(AI_STATIONARY)
+	ai:clearCurrentPath()
+	ai:setMovementState(AI_PATROLLING)
+	ai:setNextPosition(endX, height, endY, 0)
+	ai:executeBehavior()
 	return true
+end
+
+function CoruscantShipyard:moveLifters(_, run)
+	if not isZoneEnabled(zone) or tonumber(run) ~= readData(prefix .. "run") then return 0 end
+	local count = 0
+	for _, site in ipairs(sites) do
+		if site.lifters and ready(site) then
+			for _, row in ipairs(site.lifters) do
+				if haul(row) then count = count + 1 end
+			end
+		end
+	end
+	createEvent(5000, self.screenplayName, "moveLifters", nil, run)
+	return count
 end
 
 local function place(row, cell)
@@ -341,5 +405,8 @@ function CoruscantShipyard:start()
 			print("[coruscant] Shipyard skipped unavailable anchor " .. site.anchor .. " or cell " .. site.cell)
 		end
 	end
+	local run = readData(prefix .. "run") + 1
+	writeData(prefix .. "run", run)
+	crew = crew + self:moveLifters(nil, tostring(run))
 	print("[coruscant] Shipyard on duty: " .. crew .. " NPCs, " .. props .. " props")
 end
