@@ -46,7 +46,7 @@ local function map(add,f)
 		add("Mark the Valley reader.","site",{guide="gate"})
 		add("Remove my expedition marker.","site",{guide="off"})
 	end
-	return "Reltha (-1737, -669) has every view. Danger outside. Reader (-1353, -755). A (-1369, -740) or B (-1400, -746) leads to C. Through throne or six mounts to D. Descend to the turn.\n\nFive statues: E, archive F. Bare frames: G, vigil H. Both galleries meet at I. Short flight to J only. Leave by the long flight."
+	return "Reltha (-1737, -669) has every view. Danger outside. Reader (-1362, -744). A (-1369, -740) or B (-1400, -746) leads to C. Through throne or six mounts to D. Descend to the turn.\n\nFive statues: E, archive F. Bare frames: G, vigil H. Both galleries meet at I. Short flight to J only. Leave by the long flight."
 end
 local function capture(f,k,live)
 	local changes={["photo"..k]=f["photo"..k] or (live and "field" or "survey"),["detail"..k]=views[k][4]}

@@ -62,9 +62,10 @@ function S:playerLoggedIn(p)
 end
 
 local function mark(p)
-	local h=getWorldFloor(-1122,-1272,"moraband")
-	if not h or h==0 or not Journal.waypoint(p,marker,"moraband",-1122,h,-1272,"Academy forecourt","The Last Class") then
-		CreatureObject(p):sendSystemMessage("Academy forecourt reader at -1122, -1272 on Moraband.")
+	local d=require("screenplays.moraband.outpost").posts.academy
+	local h=d[6] or getWorldFloor(d[1],d[2],"moraband")
+	if not h or h==0 or not Journal.waypoint(p,marker,"moraband",d[1],h,d[2],"Academy forecourt","The Last Class") then
+		CreatureObject(p):sendSystemMessage("Academy forecourt reader at -1198, -1224 on Moraband.")
 	end
 end
 

@@ -21,6 +21,29 @@ end
 function MorabandValleyScreenPlay:spawnSceneObjects()
 
   -- The Academy furnishings and lighting are part of its cell meshes and portal layout.
+
+  -- Work surfaces for the outpost, western survey and lift crews. Leave the courier lane and loader patrol clear.
+  -- These are scenery, separate from the readers and their inspection menus.
+  local workstations = {
+    {"all/frn_all_table_s03",-1728.5,-664,0}, -- stores
+    {"all/frn_all_table_s01",-1738.5,-669,0}, -- records
+    {"all/frn_all_toolchest_med_s01",-1737.5,-672,180}, -- case
+    {"plain/plain_chest_s01",-1708.5,-668.5,340}, -- casts
+    {"all/frn_all_toolchest_med_s01",-1680.5,-686,0}, -- repairs
+    {"all/frn_all_table_s02",-1733,-667.5,0}, -- dispatch
+    {"plain/plain_chest_s01",-1722,-658,0}, -- cargo
+    {"all/frn_all_table_s01",6582,-3060.5,225}, -- surveyTable
+    {"all/frn_all_toolchest_med_s01",6580.5,-3058.35,225}, -- drillCase
+    {"all/frn_all_chair_kitchen_s1",6583,-3059.5,225}, -- surveySeat
+    {"all/frn_all_table_s01",-1790,-774,0}, -- shift
+    {"all/frn_all_toolchest_med_s01",-1720.5,-893,285}, -- lift
+  }
+  for _,d in ipairs(workstations) do
+    local h = getWorldFloor(d[2],d[3],"moraband")
+    if h and h ~= 0 then
+      spawnSceneObject("moraband","object/tangible/furniture/"..d[1]..".iff",d[2],h,d[3],0,math.rad(d[4]))
+    end
+  end
   
 
 

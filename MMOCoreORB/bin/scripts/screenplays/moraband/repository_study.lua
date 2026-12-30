@@ -21,7 +21,7 @@ local function nextStep(f)
 		if f.wide then return "Attach your saved wide print to the request. The photographer's thumb is in it." end
 		return "A Loaf for Every Man. Follow the long study hall north to the far directory. Go on to the west door of Returns D. Check the rejected plates in the first bay."
 	end
-	if not f.issued then return "Run a single day on the issue board or the model between the two study hall directories. The slings stay where you left them." end
+	if not f.issued then return "Run a single day on the issue board or the model along the partition north of the study hall directories. The slings stay where you left them." end
 	if not f.caption then return "The board is full. Enter a provisional caption on this slip. Leave the final outcome open." end
 	return "Working caption filed. The city fed four disarmed companies under guard. The terms of their release, if any, are unknown. Security still holds the stamp."
 end
@@ -187,7 +187,7 @@ end
 
 function Study.page(k,id,f,add)
 	if id=="storesMap" then
-		return "Study hall  /  Model between the two terminals. Board just north of it. Aven and Senna to the east.\nWalk south from either directory. Before climbing, turn east at the east ramp for Civil A or west at the west ramp for Military C. For Returns D follow the west wall north past the far directory. Turn west."
+		return "Study hall  /  North partition, west to east. Model, issue board, then Aven and Senna.\nWalk south from either directory. Before climbing, turn east at the east ramp for Civil A or west at the west ramp for Military C. For Returns D follow the west wall north past the far directory. Turn west."
 	end
 	if k=="model" or k=="issue" then
 		local body=issue(id,f,add)

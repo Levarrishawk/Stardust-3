@@ -196,7 +196,7 @@ function AlderaStories:checkShelter(_, args)
 		self:advance(p, "spirit", "refuge")
 	elseif tonumber(ticks) >= 9 then
 		tell(p, "The wind drops. A pale coat slips past the edge of the canvas. Blue wool flutters above the ridge.")
-		glimpse(p, 2224, -1392)
+		glimpse(p, 2220, -1402)
 		self:advance(p, "spirit", "cairn")
 	else
 		createEvent(1000, self.screenplayName, "checkShelter", nil, id .. ":" .. token .. ":" .. (tonumber(ticks)+1))

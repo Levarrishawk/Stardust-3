@@ -60,6 +60,7 @@ function obj:isCellObject() return self.room end
 function obj:isBuildingObject() return self.building end
 function obj:isAiAgent() return self.template ~= nil end
 function obj:getCreatureTemplateName() return self.template end
+function obj:getPositionZ() return self.h end
 function obj:getWorldPositionX() return self.x end
 function obj:getWorldPositionY() return self.y end
 function obj:getDistanceTo3d(b) return math.sqrt((self.x-b.x)^2 + (self.h-b.h)^2 + (self.y-b.y)^2) end
@@ -166,7 +167,12 @@ function obj:sendQuestTaskTimer(k, n, label, seconds)
 end
 
 local function checkObject(path)
-	local file = assert(io.open(root .. path:gsub("%.iff$", ".lua"), "r"))
+	local custom = {
+		["object/tangible/furniture/decorative/crsc_descent_prize_bell.iff"] = "decorative/crsc_descent_prizes.lua",
+		["object/tangible/furniture/decorative/crsc_sky_projector.iff"] = "decorative/crsc_sky.lua"
+	}
+	local srcPath = custom[path] and "object/custom_content/tangible/furniture/" .. custom[path] or path:gsub("%.iff$", ".lua")
+	local file = io.open(root .. srcPath, "r") or assert(io.open(root .. srcPath:gsub("^object/", "object/custom_content/"), "r"))
 	local src = file:read("*a")
 	file:close()
 	assert(src:find('"' .. path .. '"', 1, true), path)
@@ -179,10 +185,12 @@ function giveItem(bag, path, slot)
 	table.insert(bag.items, art)
 	return art
 end
+local failSupport
 function spawnSceneObject(zone, path, x, h, y, cell, dir)
 	checkObject(path)
 	assert(zone == "alderaan" and x and h and y and dir and (cell == 0 or world[cell].room))
-	return make{x=x,h=h,y=y,cell=cell}
+	if failSupport and path:find("rock_forestriverrock_lg", 1, true) then return nil end
+	return make{x=x,h=h,y=y,cell=cell,path=path,dir=dir}
 end
 function spawnMobile(zone, template, timer, x, h, y, dir, cell)
 	assert(zone == "alderaan" and timer == 0 and dir and x and h and y and templates[template], template)
@@ -244,6 +252,7 @@ for building, rooms in pairs({
 end
 AlderaCivilianLife:start()
 assert(count(cast) == 34)
+assert(cast.holographer.h == 28 and cast.visitor.h == 28 and cast.pilgrim.h == 28)
 for role, npc in pairs(cast) do
 	assert(handler:getInitialScreen(nil, npc, convo).id == "away", role)
 end
@@ -256,6 +265,27 @@ play:start()
 assert(size == count(world) and site("tower").cell == 610000834 and site("nest")[AI_STATIC])
 assert(site("sight").x == 1239 and site("sight").y == -1418)
 assert(site("debut").cell == 610000087 and site("debut").h == 2.1)
+assert(site("double").dir == math.rad(-15) and site("detail").dir == math.rad(-10))
+assert(site("projector").path:find("crsc_sky_projector") and site("projector").h < 26)
+assert(site("leaf").path:find("wod_themepark_herb_01") and site("willow").path:find("wod_themepark_herb_06"))
+assert(site("bell").path:find("prize_bell") and site("chimes").path:find("windchime"))
+for _, name in ipairs({"bell", "orchard", "beacon", "chimes", "refuge"}) do
+	assert(site(name).menu == "AlderaStoryMenu" and not site(name .. ":support").menu)
+end
+do
+	-- Retry the backstop alone, then rebuild a missing target beneath a standing arch.
+	local fire, arch, h = site("refuge"), site("chimes:support"), site("chimes").h
+	site("refuge:support"):destroyObjectFromWorld()
+	failSupport, events.retry = true, nil
+	play:start()
+	assert(events.retry and site("refuge") == fire and count(world) == size - 1)
+	failSupport, events.retry = false, nil
+	site("chimes"):destroyObjectFromWorld()
+	play:start()
+	assert(not events.retry and count(world) == size and site("refuge") == fire)
+	assert(site("refuge:support").y > fire.y and site("chimes:support") == arch)
+	assert(math.abs(site("chimes").h - h) < 0.001 and site("chimes").menu == "AlderaStoryMenu")
+end
 
 local function journal(who, story, live, ...)
 	local row = assert(who.book[keys[story]], story)
@@ -796,6 +826,10 @@ for i, ending in ipairs({"wonder", "reason"}) do
 	use(who, "refuge", 21)
 	for n=1,9 do clock = clock+1 fire("checkShelter", who.id) end
 	journal(who, "spirit", 5, 0,1,2,3,4)
+	local ridge = assert(world[readData("AlderaStories:figure:2220")])
+	assert(ridge.x == 2220 and ridge.y == -1402 and ridge:getDistanceTo3d(site("refuge")) > 7)
+	for n=1,11 do fire("fadeFigure", 2220) end
+	assert(not world[ridge.id])
 	use(who, "cairn")
 	say(who, "child", "found", "beacon_reply", i == 1 and "keep_story" or "compare_tracks")
 	who.full = true

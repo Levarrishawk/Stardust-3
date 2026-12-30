@@ -8,19 +8,19 @@ local function post(room,x,y,heading,label,model,floor)
 end
 
 R.posts={
-	tallis=post(1,2.3,37,270,"Tallis Ruun"),
-	desk=post(1,2.3,35,270,"A - Herald's desk","table_s01"),
-	later=post(1,-2.3,37,90,"L8-R (Later)"),
-	dispatch=post(1,-2.3,35,90,"A - Dispatch case","toolchest_med_s01"),
-	line=post(2,2.1,21.2,270,"B - Speaking line","toolchest_med_s01",-3.2976),
+	tallis=post(1,2.65,37.85,250,"Tallis Ruun"),
+	desk=post(1,2.65,35.95,270,"A - Herald's desk","table_s01"),
+	later=post(1,-2.65,37.85,110,"L8-R (Later)"),
+	dispatch=post(1,-2.65,35.95,90,"A - Dispatch case","toolchest_med_s01"),
+	line=post(2,2.6,21.35,270,"B - Speaking line","toolchest_med_s01",-3.2976),
 	horn=post(2,20.9,24,270,"C - Horn appointment","toolchest_med_s01",-3.2976),
 	lamp=post(2,-20.9,24,90,"D - Lamp grant","toolchest_med_s01",-3.2976),
-	court=post(2,-7.9,3.2,90,"E - Herald's stand","data_terminal_free_s1",-6.2976),
+	court=post(2,-7.7,3.6,120,"E - Herald's stand","data_terminal_free_s1",-6.2976),
 	portraits=post(2,20,3.1,180,"F - Portrait case","toolchest_med_s01",-6.2976),
 	gilt=post(2,22,-24,0,"G - Gilt bands","toolchest_med_s01",-9.2976),
 	section=post(2,-20,3.1,180,"H - Section drawing","toolchest_med_s01",-6.2976),
 	plain=post(2,-22,-24,0,"I - Plain bands","toolchest_med_s01",-9.2976),
-	rings=post(2,-2.4,-19.9,180,"J - Lower rings","toolchest_med_s01",-9.2976),
+	rings=post(2,-3.4,-20.5,180,"J - Lower rings","toolchest_med_s01",-9.2976),
 	lid=post(2,4.5,-30.35,0,"K - Seal survey","toolchest_med_s01",-9.2976)
 }
 

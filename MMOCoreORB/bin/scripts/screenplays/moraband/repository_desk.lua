@@ -28,14 +28,14 @@ local text={
 	pad="Public demonstration. The soft clay is for trial impressions. Ask Holl for a copy.",
 	oven="A small training stove. On the shelf above, a row of loaves identical down to the last fleck of ash.",
 	model="The Relief of Red Ford. A teaching model with a cart, a line of people and a ribbon of blue stone. Narration by Omor Rikan.",
-	east="East directory. The model is west of here. For Civil A, go south to the foot of the east ramp. Turn east before climbing. The counter is through the door at the end.",
-	west="West directory. The model is east of here. For Military C, go south to the foot of the west ramp. Turn west before climbing. For Returns D, follow this wall north to the far directory."
+	east="East directory. Look northwest for the model against the partition. For Civil A, go south to the foot of the east ramp. Turn east before climbing. The counter is through the door at the end.",
+	west="West directory. Look northeast for the model against the partition. For Military C, go south to the foot of the west ramp. Turn west before climbing. For Returns D, follow this wall north to the far directory."
 }
 local guide={
 	[5]="Receiving. Keep going past Iri and Q6-M for Conservation. To reach the galley, go back towards the surface ramp and take the side passage down. Turn off before the fork. The ramp up leads to the exit.",
 	[6]="Conservation. From Receiving go straight through the crossing into the long workroom. Leave by the same passage. Go past Iri and take the passage down for the galley or continue to the ramp for the surface.",
-	[7]="Galley. Return to the transfer hall. Follow the slope up for Receiving or go on to the fork. Both branches descend to the study hall. The model is between the two directories.",
-	[9]="Study hall. The model is between the two directories. Take either uphill passage back to the transfer hall. The galley is off the level stretch. Keep climbing for Receiving, then take the ramp to the surface.",
+	[7]="Galley. Return to the transfer hall. Follow the slope up for Receiving or go on to the fork. Both branches descend to the study hall. The model stands against the partition just north of the two directories.",
+	[9]="Study hall. The model stands against the partition just north of the two directories. Take either uphill passage back to the transfer hall. The galley is off the level stretch. Keep climbing for Receiving, then take the ramp to the surface.",
 	[10]="Civil A. Leave by the south door. Follow the passage west, then turn north at the ramp into the study hall. For Military C, cross the hall past the model to the west directory. Head south to the other ramp and turn west before climbing.",
 	[11]="Military C. Leave by the south door. Follow the passage east, then turn north at the ramp into the study hall. For Civil A, cross the hall past the model to the east directory. Head south to the other ramp and turn east before climbing.",
 	[12]="Archive B. The open reading desk is under the lamp in the first bay. Exit west. Go straight past the study hall turn, then turn north to Sergeant Nul. To return to the study hall, turn south at the first junction.",
@@ -43,7 +43,7 @@ local guide={
 	[16]="Interview room. Leave south. Turn west and then south for Nul at Security. For the register and lamp, turn east instead. Take the far bend north and then go east into the large office. Look on the right.",
 	[17]="Review office. The desk is north of the entrance to the large room. Return west to the bend, then south, west past the side door and south again for Security. Continue south past Nul. Turn east, then south to reach the study hall.",
 	[14]="Security. Take the northwest door behind Nul for Deep Storage, northeast for the review office. For B, leave by the south passage and turn east. Continue east for B or turn south to return to the study hall.",
-	[13]="Returns D. Leave through the east door. Turn south at the bend. Pass the far directory and follow the study hall back to the two terminals. The issue board and model stand between them."
+	[13]="Returns D. Leave through the east door. Turn south at the bend. Pass the far directory and follow the study hall back to the two terminals. Look along the partition just north of the terminals for the issue board and model."
 }
 
 function D.page(p,k,id,f,room)
@@ -95,7 +95,7 @@ function D.page(p,k,id,f,room)
 		add("Mark the Repository entrance.","door",nil,"door")
 		add("Mark CT-212 at the shuttle.","port",nil,"port")
 	elseif id=="tour" then
-		body="1  Conservation. Try the lamp on the proof bench.\n2  Galley. Try two lifts at the soft clay pad.\n3  Study hall. Play Omor's model between the two directory terminals.\nYou can leave at any stop."
+		body="1  Conservation. Try the lamp on the proof bench.\n2  Galley. Try two lifts at the soft clay pad.\n3  Study hall. Play Omor's model by the partition just north of the directories.\nYou can leave at any stop."
 	elseif id=="door" then body="Repository north door   -1753, -681. Take the ramp down to Receiving."
 	elseif id=="port" then body="Archaeological Outpost   -1715, -656. CT-212 stands by the freight scales."
 	else body=Expedition.page(p,k,id,f,add) or Disposal.page(k,id,f,add) or Receiving.page(p,k,id,f,add) or After.page(k,id,f,add) or Hearing.page(k,id,f,add) or Victor.page(k,id,f,add) or Study.page(k,id,f,add) or Courtesy.page(k,id,f,add) or C.page(p,k,id,f,add) or F.page(p,k,id,f,add) end

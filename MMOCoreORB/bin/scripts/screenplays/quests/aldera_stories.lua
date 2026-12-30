@@ -365,16 +365,22 @@ end
 -- props sit on Core3's terrain. No dependency on client-only garden IDs.
 local terminal = "all/frn_all_data_terminal_free_s2"
 local lamp = "all/frn_all_lamp_free_s01_lit"
+-- Expose the flat lid at 3.279 m. The cart wheels start 2 mm below the
+-- origin and the beacon base starts 13 mm above it.
+local loadingPad = "object/static/structure/military/bunker_crate_style_01.iff"
 local sites = {
-	orchard = {story = "old", model = "decorative/foodcart", label = "Orchard fruit cart", use = "Check the tracks and whistle for Mallow"},
+	orchard = {story = "old", model = "decorative/foodcart", angle = -22, lift = 0.22, support = {path = loadingPad, dz = -3.281},
+		label = "Orchard fruit cart", use = "Check the tracks and whistle for Mallow"},
 	station = {story = "old", model = lamp, label = "Abandoned waystation lamp", use = "Read the old herd brands"},
-	bell = {story = "old", model = "all/frn_all_lamp_tatt_s01_lit", label = "Herders' alarm bell", use = "Check the alarm with Mallow"},
+	bell = {story = "old", model = "decorative/crsc_descent_prize_bell", label = "Herders' alarm bell", use = "Check the alarm with Mallow",
+		lift = 1.15, support = {path = "object/static/structure/tatooine/pillar_pristine_small_style_01.iff", dx = 0.5, dy = 0.5, dz = -2.2}},
 	charter = {story = "old", model = lamp, label = "Capped boundary post", use = "Copy the flood charter"},
 	sight = {story = "star", model = terminal, label = "Orrery sighting stand", use = "Sight along the inner ring", height = 28.334},
 	tower = {story = "star", model = terminal, label = "East window receiver", use = "Record the pulse above the ridge",
 		cell = 610000834, building = 610000832, x = 18, h = 88.24, y = 2.5, angle = -90},
 	grove = {story = "star", model = terminal, label = "Whisper Grove survey receiver", use = "Match two short flashes, then a long one", height = 28.457},
-	beacon = {story = "star", model = "all/frn_all_technical_console_s01", label = "Weather platform - distress beacon", use = "Isolate the beacon and salvage the recorder"},
+	beacon = {story = "star", model = "all/frn_all_technical_console_s01", lift = 0.19, support = {path = loadingPad, dz = -3.266},
+		label = "Weather platform - distress beacon", use = "Isolate the beacon and salvage the recorder"},
 	debut = {story = "encore", model = "decorative/microphone_s02", label = "Guest performer microphone", use = "Give the understudy a cue",
 		cell = 610000087, building = 610000081, x = -6.5, h = 2.1, y = 48.5, angle = 180},
 	lights = {story = "encore", model = terminal, label = "Harbor lights - stage cues", use = "Raise the lights after one breath",
@@ -396,33 +402,61 @@ local function siteKey(name) return "AlderaStories:site:" .. name end
 local function placed(name, cell)
 	local id = readData(siteKey(name))
 	local obj = id ~= 0 and getSceneObject(id)
-	return obj and SceneObject(obj):getZoneName() == zone and SceneObject(obj):getParentID() == cell
+	if obj and SceneObject(obj):getZoneName() == zone and SceneObject(obj):getParentID() == cell then return obj end
+end
+
+local function spawnProp(name, path, x, h, y, cell, angle)
+	local item = spawnSceneObject(zone, path, x, h, y, cell, math.rad(angle or 0))
+	if not item then return end
+	if SceneObject(item):getParentID() ~= cell then
+		SceneObject(item):destroyObjectFromWorld()
+		return
+	end
+	writeData(siteKey(name), SceneObject(item):getObjectID())
+	return item
+end
+
+local function placeSite(name, site)
+	local parent = site.cell or 0
+	local item = placed(name, parent)
+	local base = site.support
+	local support = base and placed(name .. ":support", parent)
+	if item and (not base or support) then return true end
+
+	local x, y = site.x or objectives[name][1], site.y or objectives[name][2]
+	if not item then
+		if site.cell then
+			local cell = getSceneObject(site.cell)
+			if not cell or not SceneObject(cell):isCellObject() or SceneObject(cell):getParentID() ~= site.building then return false end
+		end
+		-- Derive a missing half from its partner. A new floor ray could hit the
+		-- top of the existing arch or plinth and stack the replacement on it.
+		local h = site.h or site.height
+		if support then
+			h = SceneObject(support):getPositionZ() - base.dz
+		elseif not h then
+			local floor = getWorldFloor(x, y, zone)
+			if not floor then return false end
+			h = floor + (site.lift or 0)
+		end
+		item = spawnProp(name, "object/tangible/furniture/" .. site.model .. ".iff", x, h, y, parent, site.angle)
+		if not item then return false end
+		SceneObject(item):setCustomObjectName(site.label)
+		SceneObject(item):setObjectMenuComponent("AlderaStoryMenu")
+	end
+	-- The support is scenery only. The original site ID owns the radial menu.
+	if base and not support then
+		return spawnProp(name .. ":support", base.path, x + (base.dx or 0),
+			SceneObject(item):getPositionZ() + base.dz, y + (base.dy or 0), parent, base.angle or site.angle) ~= nil
+	end
+	return true
 end
 
 function AlderaStories:start()
 	if not isZoneEnabled(zone) then return end
 	local missing = not self:spawnHerd()
 	for name, site in pairs(sites) do
-		local parent = site.cell or 0
-		if not placed(name, parent) then
-			local cell = site.cell and getSceneObject(site.cell)
-			local item
-			if not site.cell or (cell and SceneObject(cell):isCellObject() and SceneObject(cell):getParentID() == site.building) then
-				local x, y = site.x or objectives[name][1], site.y or objectives[name][2]
-				local h = site.h or site.height or getWorldFloor(x, y, zone)
-				if h then
-					item = spawnSceneObject(zone, "object/tangible/furniture/" .. site.model .. ".iff", x, h, y, parent, math.rad(site.angle or 0))
-				end
-			end
-			if item and SceneObject(item):getParentID() == parent then
-				SceneObject(item):setCustomObjectName(site.label)
-				SceneObject(item):setObjectMenuComponent("AlderaStoryMenu")
-				writeData(siteKey(name), SceneObject(item):getObjectID())
-			else
-				if item then SceneObject(item):destroyObjectFromWorld() end
-				missing = true
-			end
-		end
+		if not placeSite(name, site) then missing = true end
 	end
 	if not placed("nest", 0) then
 		local h = getWorldFloor(1806, -1092, zone)

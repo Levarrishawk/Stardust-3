@@ -100,8 +100,9 @@ local function guide(p,f)
 		return
 	end
 	local desk=f.guide=="desk"
-	local x,y=desk and -1737 or -1353,desk and -669 or -755
-	local h=getWorldFloor(x,y,"moraband")
+	local d=require("screenplays.moraband.outpost").posts[desk and "reltha" or "bane"]
+	local x,y=d[1],d[2]
+	local h=d[6] or getWorldFloor(x,y,"moraband")
 	local _,title=C.nextJob(f)
 	local name=desk and "Reltha Aiden - Archaeological Outpost" or "Darth Bane - Valley reader"
 	if not h or h==0 or not Journal.waypoint(p,marker,"moraband",x,h,y,name,title) then

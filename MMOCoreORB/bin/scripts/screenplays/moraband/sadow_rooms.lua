@@ -8,14 +8,14 @@ local function post(room,x,y,heading,label,model,floor)
 end
 
 R.posts={
-	vessa=post(1,2.1,37,295,"Vessa Tern"),
-	desk=post(1,2.1,35.1,270,"A - Illuminator's desk","toolchest_med_s01"),
-	pip=post(2,-6.6,17.6,80,"P7-F4 (Pip)",nil,-4.2976),
+	vessa=post(1,2.65,37.55,250,"Vessa Tern"),
+	desk=post(1,2.65,35.65,270,"A - Illuminator's desk","toolchest_med_s01"),
+	pip=post(2,-6.65,12.8,40,"P7-F4 (Pip)",nil,-4.2976),
 	table=post(2,-6.5,14.5,90,"B - Survey folio","table_s01",-4.2976),
 	map=post(2,-6.7,-21.5,90,"D - Star Map viewer","data_terminal_free_s1",-7.2976),
 	stone=post(2,-2.2,-27.8,35,"E - Lid survey case","toolchest_med_s01",-7.2976),
 	pool=post(2,1.7,-11.4,270,"C - Reflection tray","toolchest_med_s01",-7.2976),
-	rings=post(2,19.4,13.2,90,"F - Floor ring index","toolchest_med_s01",-4.2976),
+	rings=post(2,19.4,10.8,20,"F - Floor ring index","toolchest_med_s01",-4.2976),
 	strip=post(2,20.05,-5.6,90,"G - Edging rubbing","toolchest_med_s01",-7.2976),
 	fall=post(2,23.2,-16.15,310,"H - Fragment case","toolchest_med_s01",-7.2976),
 	urns=post(2,-23.9,16.2,90,"I - Hood photographs","toolchest_med_s01",-4.2976),

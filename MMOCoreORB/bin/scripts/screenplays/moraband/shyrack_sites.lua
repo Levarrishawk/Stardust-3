@@ -17,27 +17,27 @@ R.sites={
 	lines=at(0,446,-227,nil,10,"Rigger's kit - two coils",basket),
 	litter=at(0,446,-229,nil,90,"Folded stretcher case","plain/plain_chest_s01"),
 
-	rope=at(1,-3,-16,-13.70,0,"Search rope - pack tunnel",basket),
-	wire=at(1,5,-16,-11.87,0,"Instrument wire - torn glove",kit),
-	perch=at(20,-5,-80,-27.00,5,"Upper roost - perch samples",basket),
-	sounder=at(21,-31,-78,-29.96,120,"Percussion sounder - instrument case",kit),
-	print=at(22,-39,-112,-36.49,90,"Crossing - track frame",kit),
-	relay=at(9,-103,-114,-46.29,100,"Middle relay - junction box",set),
-	pack=at(9,-103,-114,-62.12,170,"Torn pack - emergency field set",basket),
+	rope=at(1,-1.25,-19.25,-14.359,340,"Search rope - pack tunnel",basket),
+	wire=at(1,9.25,-18.25,-13.127,90,"Instrument wire - torn glove",kit),
+	perch=at(20,-5.5,-81.5,-27.085,0,"Upper roost - perch samples",basket),
+	sounder=at(21,-31.5,-77.5,-29.86,180,"Percussion sounder - instrument case",kit),
+	print=at(22,-38,-114,-36.133,285,"Crossing - track frame",kit),
+	relay=at(9,-103,-111,-45.816,160,"Middle relay - junction box",set),
+	pack=at(9,-103,-111,-62.081,175,"Torn pack - emergency field set",basket),
 
 	bundle=at(25,-80,-133,-59.56,10,"Feeding ground - Nara's bundle","plain/plain_chest_s01"),
 	runners=at(22,-34,-113,-60.06,90,"Low wire - slide runners",kit),
-	gate=at(26,-1,-88,-59.95,100,"Keeper's recess - chain and sockets","plain/plain_chest_s01"),
+	gate=at(26,-2,-86.25,-59.848,45,"Keeper's recess - chain and sockets","plain/plain_chest_s01"),
 	seal=at(20,17,-75,-59.09,10,"Lower ledge - seal tray",basket),
-	vane=at(27,24,-75,-58.95,75,"Nursery threshold - air vane",kit),
-	hide=at(27,25,-65,-59.25,140,"Sheltered ledge - nursery field set",set),
-	den=at(29,-57,-206,-58.51,90,"Deep den - threshold impression",kit),
+	vane=at(27,22,-75,-58.996,55,"Nursery threshold - air vane",kit),
+	hide=at(27,28.75,-65.75,-59.369,210,"Sheltered ledge - nursery field set",set),
+	den=at(29,-55,-203.25,-58.444,150,"Deep den - threshold impression",kit),
 
-	outward=at(7,-73,-86,-25.42,85,"Search route - outward waymark",kit),
-	sounding=at(9,-103,-122,-30.11,15,"First search - sounding hammer","plain/plain_chest_s01"),
-	highSplice=at(16,-105,-37,-34.00,0,"Red search rope - upper splice",basket),
-	lowSplice=at(16,-105,-37,-50.10,0,"Red search rope - lower splice",basket),
-	homeward=at(14,-87,-39,-49.12,45,"Search route - homeward waymark",kit)
+	outward=at(7,-71.25,-82,-24.226,225,"Search route - outward waymark",kit),
+	sounding=at(9,-103.75,-121.5,-30.176,15,"First search - sounding hammer","plain/plain_chest_s01"),
+	highSplice=at(16,-105,-34.75,-34.542,55,"Red search rope - upper splice",basket),
+	lowSplice=at(16,-105,-34.75,-50.407,90,"Red search rope - lower splice",basket),
+	homeward=at(14,-87,-39,-49.12,120,"Search route - homeward waymark",kit)
 }
 
 local function buildingReady()

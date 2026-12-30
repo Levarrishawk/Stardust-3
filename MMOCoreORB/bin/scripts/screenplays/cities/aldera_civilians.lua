@@ -77,9 +77,9 @@ local groups = {
 	firstSnow = {
 		cell = 0,
 		cast = {
-			{"holographer", "Den Varo (Street Holographer)", 1119, 27.6, -1346, 141, "neutral"},
-			{"visitor", "Vina (Visitor from the Lake District)", 1120.4, 27.6, -1347.7, -40, "happy"},
-			{"pilgrim", "Pava Renn (Elder Pilgrim)", 1115, 27.6, -1345, 105, "calm"}
+			{"holographer", "Den Varo (Street Holographer)", 1119, 28, -1346, 141, "neutral"},
+			{"visitor", "Vina (Visitor from the Lake District)", 1120.4, 28, -1347.7, -40, "happy"},
+			{"pilgrim", "Pava Renn (Elder Pilgrim)", 1115, 28, -1345, 105, "calm"}
 		},
 		scenes = {
 			{{1, "Half a step to your left. Hold it there.", "point_left"},

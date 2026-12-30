@@ -272,7 +272,7 @@ end
 
 local welcome={
 	bex="Bex Delata / 'I've measured that wall from both sides. If you open the great door I'll have to put quite a lot of the building back up. Want the registrar on the line?'",
-	reliquary="Sith Reliquary / Sera Venn is on the field circuit. Look west and a little south for the four stone custodians. Watch for Wraids and Tuk'ata on the approach.",
+	reliquary="Sith Reliquary / Sera Venn is on the field circuit. Look west for the four stone custodians. Watch for Wraids and Tuk'ata on the approach.",
 	gate="01 / Four keepers, two ochre lines and a visitor case. Follow the lines to Sera's desk in 02. Turn back between the keepers to leave.",
 	p4="P4-K / 'One crate. I am making a list of the things that won't fit.'",
 	sera="Sera Venn / 'Registrar, on loan from the Repository. Tavi, if I move this knot, can I have my cup back?'",
@@ -289,7 +289,7 @@ local function directions(k,id,add)
 		add("Show the way out.","exit")
 		return "Face into the building. Go straight through 01 to 02. Right: 03 - 04 - 05 - 06 - 10. Left: 07 - 08 - 09 - 10. A direct passage joins 07 and 09. Both wings reach the rear. The great door in 02 is solid."
 	end
-	if id=="approach" or id=="reader" then return "Forecourt reader -1452, -941. Look west and a little south for the four keepers near -1482, -949. Wraids and Tuk'ata roam the ruins. Take an escort if you need one. The desk is straight through 01." end
+	if id=="approach" or id=="reader" then return "Forecourt reader -1453, -948. Look west for the four keepers near -1482, -949. Wraids and Tuk'ata roam the ruins. Take an escort if you need one. The desk is straight through 01." end
 	if id=="bexPost" then return "Bex Delata, Archaeological Outpost, -1679, -686. Leave through 01 and follow the terrain northwest." end
 	if id=="exit" then
 		if k=="bex" or k=="reliquary" then return "You are outside. Bex is at -1679, -686." end

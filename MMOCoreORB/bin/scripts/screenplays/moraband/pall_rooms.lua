@@ -14,9 +14,9 @@ R.posts={
 	C=post(2,-21.4,23.7,180,"C - Drain section","toolchest_med_s01"),
 	D=post(2,-23.7,3,90,"D - Near abutment","toolchest_med_s01",-5.2976),
 	E=post(2,-23.3,-9.3,90,"E - Foreman's spur","toolchest_med_s01",-5.2976),
-	F=post(2,19.4,1.3,0,"F - Far abutment","toolchest_med_s01",-5.2976),
-	G=post(2,22.8,20.1,270,"G - Lowest shelf","toolchest_med_s01",-5.2976),
-	H=post(2,22.9,-21.9,270,"H - Four hoods","toolchest_med_s01",-9.2976),
+	F=post(2,23.8,3,270,"F - Far abutment","toolchest_med_s01",-5.2976),
+	G=post(2,24,20.1,270,"G - Lowest shelf","toolchest_med_s01",-5.2976),
+	H=post(2,24.4,-21.9,270,"H - Four hoods","toolchest_med_s01",-9.2976),
 	I=post(2,1.4,-24.8,0,"I - Displaced lid","toolchest_med_s01",-9.2976),
 	J=post(2,-20.8,-24.3,0,"J - Mason's recess","toolchest_med_s01",-9.2976),
 	-- Use the outpost until pursuit and respawn at the foyer have been checked live.
@@ -27,7 +27,7 @@ R.posts={
 -- A short clear approach to each instrument. The span, stairs and doorways stay empty.
 local access={
 	desk={.55,36},relay={-.55,36},B={0,22},C={-21.4,22},D={-22,3},E={-21.55,-9.3},
-	F={19.4,3},G={21,20.1},H={21,-21.9},I={1.4,-23},J={-20.8,-22.6}
+	F={22,3},G={22.2,20.1},H={22.6,-21.9},I={1.4,-23},J={-20.8,-22.6}
 }
 function R.field(k)
 	local d=R.posts[k]

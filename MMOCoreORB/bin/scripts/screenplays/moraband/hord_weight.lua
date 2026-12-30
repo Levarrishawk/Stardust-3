@@ -9,7 +9,7 @@ local function report(k) return upper(k) or k=="drums" end
 local function locator(k) return k=="viewer" or k=="drums" end
 
 local routes={
-	taelan="Use the long way round the broken causeway. The Hord reader is at -1350, -573. The tomb entrance is near -1308, -582. Watch for wildlife.",
+	taelan="Use the long way round the broken causeway. The Hord reader is at -1323, -583. The tomb entrance is near -1308, -582. Watch for wildlife.",
 	hord="Go round the break to the armoured figure. Enter near -1308, -582. Brek is just inside, by the upper line. Watch for wildlife.",
 	viewer="Facing into the tomb, turn left. Take the intact stair down to D, the belay case between the great drums. Straight on from D is E, the blind chapel.",
 	wheel="Double back from the rubble. Turn along the landing, pass the broken stair and take the far stair down to the drums at D.",
@@ -88,7 +88,7 @@ function C.trails(f)
 		else trail("measure","The Measure of a Warrior",Q.status(f)) end
 	end
 	if f.watchJob and not f.posted then
-		trail("ground","Dead Ground",G.status(f),"Upper line at A. The reader is outside at -1350, -573.")
+		trail("ground","Dead Ground",G.status(f),"Upper line at A. The reader is outside at -1323, -583.")
 	end
 	if f.courtesyJob and not f.departed then
 		trail("yield","I Yield",Y.status(f),"Brek at A. From the left stair turn across the drums to F.")

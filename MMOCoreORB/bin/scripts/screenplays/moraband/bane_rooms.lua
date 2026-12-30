@@ -14,15 +14,15 @@ R.posts={
 	E=post(9,-16.25,-32.3,270,"E - Five figures","toolchest_med_s01",-6),
 	F=post(12,-17.6,-6,270,"F - Archive shelves","toolchest_med_s01",-6),
 	G=post(10,16.25,-32.3,90,"G - Stripped frames","toolchest_med_s01",-6),
-	H=post(13,21.5,-5.8,270,"H - Vigil bench","toolchest_med_s01",-6),
+	H=post(13,21.8,-6.65,270,"H - Vigil bench","toolchest_med_s01",-6),
 	I=post(11,2.85,-24.45,0,"I - Octagonal crossing","toolchest_med_s01",-6),
 	J=post(15,2.5,-3.6,270,"J - Displaced lid","toolchest_med_s01",-9),
-	orla=post(3,-18,4.85,100,"Orla Dask"),
-	pecks=post(3,18,4.85,260,"PX-6 (Pecks)")
+	orla=post(3,-18.25,3.25,85,"Orla Dask"),
+	pecks=post(3,18.25,3.25,275,"PX-6 (Pecks)")
 }
 local access={
 	A={-15.85,12},B={15.85,12},C={0,3.8},D={3.8,-24},
-	E={-18.2,-32.3},F={-19.5,-6},G={18.2,-32.3},H={19.6,-5.8},
+	E={-18.2,-32.3},F={-19.5,-6},G={18.2,-32.3},H={19.9,-6.65},
 	I={2.85,-22.5},J={.6,-3.6}
 }
 function R.field(k)

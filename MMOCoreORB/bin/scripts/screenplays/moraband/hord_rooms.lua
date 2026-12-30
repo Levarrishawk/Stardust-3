@@ -9,16 +9,16 @@ local function post(room,x,y,heading,label,model,floor)
 end
 
 R.posts={
-	brek=post(1,2,36.7,295,"Brek Talo"),
-	upper=post(1,2,34.8,270,"A - Upper safety line","toolchest_med_s01"),
+	brek=post(1,2.6,37.6,250,"Brek Talo"),
+	upper=post(1,2.6,35.65,270,"A - Upper safety line","toolchest_med_s01"),
 	viewer=post(2,2,21.5,270,"B - Line viewer","data_terminal_free_s1"),
-	wheel=post(2,-21.75,34,180,"C - Survey wheel case","toolchest_med_s01"),
+	wheel=post(2,-21.75,34.55,180,"C - Survey wheel case","toolchest_med_s01"),
 	drums=post(2,20.5,4.4,90,"D - Expedition belay","toolchest_lg_s01",-5.2976),
 	chapel=post(2,23.65,-16,270,"E - Camera rig controls","data_terminal_free_s1",-5.2976),
 	arena=post(2,9.05,7.65,215,"F - Arena optical set","data_terminal_free_s2",-5.2976),
 	stone=post(2,-20.4,1.35,270,"G - Stone lid rubbings","table_s03",-5.2976),
 	gold=post(2,-20.55,-13.9,270,"H - Gilded row viewer","data_terminal_free_s2",-8.2976),
-	urns=post(2,-23.75,-26.65,90,"I - Uncropped exposures","toolchest_med_s01",-8.2976),
+	urns=post(2,-23.75,-27.85,45,"I - Uncropped exposures","toolchest_med_s01",-8.2976),
 	guard=post(2,2.2,-26.8,270,"J - Guard sight","data_terminal_free_s1",-8.2976)
 }
 

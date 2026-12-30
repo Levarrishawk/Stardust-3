@@ -60,7 +60,7 @@ end
 
 local function point(p,k)
 	local d=W.posts[k]
-	local h=getWorldFloor(d[1],d[2],"moraband")
+	local h=d[6] or getWorldFloor(d[1],d[2],"moraband")
 	if not h or h==0 or not Journal.waypoint(p,marker,"moraband",d[1],h,d[2],d[4],"Sith Reliquary") then
 		CreatureObject(p):sendSystemMessage(d[4].." at "..d[1]..", "..d[2]..".")
 	end

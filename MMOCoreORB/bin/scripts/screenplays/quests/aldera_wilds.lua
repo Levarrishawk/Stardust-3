@@ -79,19 +79,21 @@ local camera = "all/frn_all_data_terminal_free_s2"
 W.sites = {
 	ribbons = {story="spirit", model="decorative/basket_closed", label="Pilgrims' offerings"},
 	echo = {story="spirit", model=lamp, label="Caller stone - I speak when spoken to, with no tongue of my own"},
-	chimes = {story="spirit", model="all/frn_all_lamp_free_s03_lit", label="Chimes - I carry a voice but leave no tracks"},
-	refuge = {story="spirit", model="decorative/campfire", label="Appenza windbreak - pilgrims' fire"},
+	chimes = {story="spirit", model="ep3_rewards/wke_windchime", label="Chimes - I carry a voice but leave no tracks",
+		angle=90, lift=0.18, support={path="object/tangible/furniture/all/frn_all_theed_arch_s02.iff", dz=-0.26}},
+	refuge = {story="spirit", model="decorative/campfire", label="Appenza windbreak - pilgrims' fire",
+		support={path="object/static/structure/general/rock_forestriverrock_lg.iff", dx=-1, dy=2.5, dz=0.28, angle=-45}},
 	cairn = {story="spirit", model=lamp, label="Summit lantern - blue wool on the latch"},
 
 	wide = {story="photo", model=camera, label="Istabith camera I - The whole lake", angle=-70},
-	double = {story="photo", model=camera, label="Istabith camera II - Two skies", angle=-90},
-	detail = {story="photo", model=camera, label="Istabith camera III - A hand in the spray", angle=-95},
+	double = {story="photo", model=camera, label="Istabith camera II - Two skies", angle=-15},
+	detail = {story="photo", model=camera, label="Istabith camera III - A hand in the spray", angle=-10},
 	campsite = {story="photo", model="decorative/campfire", label="The old anniversary camp"},
-	projector = {story="photo", model="all/frn_all_technical_console_s02", label="Concealed anniversary projector"},
+	projector = {story="photo", model="decorative/crsc_sky_projector", lift=-0.095, label="Concealed anniversary projector"},
 
 	tracks = {story="wind", model="decorative/basket_closed", label="Coil of snapped line"},
-	leaf = {story="wind", model="all/frn_all_potted_plants_sml_s02", label="Silverleaf"},
-	willow = {story="wind", model="all/frn_all_plant_potted_lg_s2", label="River willow"},
+	leaf = {story="wind", model="wod_themepark/wod_themepark_herb_01", angle=120, label="Silverleaf"},
+	willow = {story="wind", model="wod_themepark/wod_themepark_herb_06", label="River willow"},
 	net = {story="wind", model="all/frn_all_toolchest_lg_s01", label="Poachers' net and tackle"},
 	saddle = {story="wind", model="all/frn_all_lamp_free_s03_lit", label="Pass wind gauge"},
 	release = {story="wind", model=lamp, label="Wind Riders' flight marker"}

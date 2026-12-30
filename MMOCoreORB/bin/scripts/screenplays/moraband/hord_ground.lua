@@ -1,7 +1,7 @@
 -- The lookout follows Tirsa's survey lamp. All views are on the private set.
 local G={}
 local function desk(k) return k=="hord" or k=="brek" or k=="upper" end
-local reader="Use the Hord reader outside at -1350, -573. Go round the break. Watch for wildlife."
+local reader="Use the Hord reader outside at -1323, -583. Go round the break. Watch for wildlife."
 local field="Look for a K'lor'slug on the south side near -1310, -610. Stay close. The ground outside is dangerous."
 local report="Take the two views to the reader or to Brek's upper line at A."
 
@@ -12,7 +12,7 @@ function G.status(f)
 		if f.watchKill then return "Mark the field return at the reader or A." end
 		return field.." The reader also has stills."
 	end
-	return "Compare the stills at the reader, -1350, -573, or take the field watch there or at A."
+	return "Compare the stills at the reader, -1323, -583, or take the field watch there or at A."
 end
 
 function G.options(k,f,add)

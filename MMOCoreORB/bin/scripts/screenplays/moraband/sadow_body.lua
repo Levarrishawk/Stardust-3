@@ -27,7 +27,7 @@ local function nextStep(f)
 	return "Give Bray your reading over this set. He wants to know what survived."
 end
 
-local entry="The reader is at -1495, -659. Enter near -1503, -664. Watch for wildlife."
+local entry="The reader is at -1497, -656. Enter near -1503, -664. Watch for wildlife."
 local inward="Pass the rings at B. Go straight down the next stair and stay between the dry pools at C. The tripod with a broken fin is D. Beyond it lies the displaced lid at E."
 local function route(k)
 	local side=D.route(k)

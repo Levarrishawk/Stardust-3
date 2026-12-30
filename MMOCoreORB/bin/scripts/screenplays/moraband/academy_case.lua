@@ -14,11 +14,11 @@ local function nextClue(f)
 	end
 	if not f.quota then return "Compare the examination and detention records at either training or holding basket." end
 	if not f.ear then return "The Reward for Loyalty. Try Vassa's listening cup back at the dormitory repair shelf." end
-	if not f.chain then return "Listen at the vessel at the centre of the rear cross-passage, where the lower corridor leads back to the grand hall." end
+	if not f.chain then return "Listen at the vessel along the wall at the rear crossing, where the lower corridor leads back to the grand hall." end
 	if not f.watch or not f.advice then return "Take the lower corridor toward the obelisk. Examine the vessel just inside the grand hall's rear arch, below the gallery." end
 	if not f.loss then return "The Master's Favourite. Enter the wing opposite the dormitory. Take the middle side room. Find the practice grip by the six-sided ring." end
 	if not f.repairs then return "Take either staircase beside the obelisk. Follow the gallery across the back of the hall. Enter the upper arch and look sideways for the chest of plaques." end
-	if not f.stand then return "Graduation. Continue through the upper antechamber. Look for the seal case on the council floor between the two rows of chairs." end
+	if not f.stand then return "Graduation. Continue through the upper antechamber. Look for the seal case beside the central ring between the rows of council chairs." end
 	if not f.exit then return "Return to the antechamber plaque chest. Witness the departure on your way out." end
 	if not f.folded then return "Descend to the grand hall. Pass the obelisk toward the entrance. Check the bedding basket at the guardians." end
 	if not f.filed then return "Leave through Receiving. File your study with the forecourt reader or with Omor at the outpost." end
@@ -40,7 +40,7 @@ local function leads(p,k,f,add)
 		return nextClue(f)
 	end
 	if not f.started then
-		return "An abandoned school, stripped long ago. The Ministry reader outside the front door holds Omor Rikan's study of the last class. You can also ask him at the Archaeological Outpost."
+		return "An abandoned school, stripped long ago. The Ministry reader on the entrance terrace holds Omor Rikan's study of the last class. You can also ask him at the Archaeological Outpost."
 	end
 
 	if k=="register" and not f.intake then
@@ -184,7 +184,7 @@ local function observation(p,id,f,add)
 	elseif id=="start" then
 		return "Omor: Bring me the story of the class. Keep the small details. People always leave those out.\n\nUse Examine on the old cases, baskets and vessels. Your notebook includes room directions and your observations. Start beside the intake tables in Receiving."
 	elseif id=="mark" then
-		return "Academy forecourt at -1122, -1272. Inside, follow the room descriptions in your notebook."
+		return "Academy forecourt at -1198, -1224. Inside, follow the room descriptions in your notebook."
 	elseif id=="parallel" or id=="rooms" then
 		if id=="parallel" then add("Superimpose the four impressions.","intake","intake") end
 		return "Four identical rooms would require three more doorways. The masonry around the only matching entrance has never been cut."

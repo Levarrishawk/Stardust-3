@@ -1,4 +1,4 @@
--- Map x, y, heading, label. The last column on survey readers is the existing building anchor.
+-- Map x, y, heading, label. Readers also carry a building ID and an optional surveyed deck height.
 local W = {}
 local zone, prefix = "moraband", "MorabandMinistry:"
 local terminal = "object/tangible/furniture/all/frn_all_data_terminal_free_s2.iff"
@@ -6,7 +6,7 @@ W.posts = {
 	kess   = {-1718,-655, 105,"Kess Varo"},
 	ct     = {-1715,-656, -65,"CT-212"},
 	loader = {-1722,-656, 175,"Freight Loader"},
-	power  = {-1725,-657, -90,"Freight Power Droid"},
+	power  = {-1725,-657,70,"Freight Power Droid"},
 	eleth  = {-1710,-669,  70,"Eleth Kor"},
 	bray   = {-1707,-668,-110,"Bray Terex"},
 	clerk  = {-1730,-664,  90,"Stores Clerk"},
@@ -16,17 +16,17 @@ W.posts = {
 	mouse  = {-1738,-665,  90,"Records Courier"},
 	bex    = {-1679,-686, -90,"Bex Delata"},
 	taelan = {-1682,-686,  90,"Taelan Delar"},
-	orderly= {-1686,-696, 180,"Expedition Orderly"},
+	orderly= {-1686,-696,25,"Expedition Orderly"},
 
-	freight   = {-1718,-659,  90,"Freight scales", 42000087},
-	sadow     = {-1495,-659, -90,"Naga Sadow", 42000041},
-	hord      = {-1350,-573,  70,"Tulak Hord", 42000044},
-	reliquary = {-1452,-941, -90,"Sith Reliquary", 42000015},
-	ragnos    = {-1419,-1185,-90,"Marka Ragnos", 42000001},
-	pall      = {-1181,-1029, 80,"Ajunta Pall", 42000038},
-	xoxaan    = {-1248,-846,  70,"Temple of XoXaan", 42000004},
-	bane      = {-1353,-755, -45,"Darth Bane", 42000203},
-	academy   = {-1122,-1272,180,"Academy forecourt", 42000027}
+	freight   = {-1718,-659,0,"Freight scales", 42000087},
+	sadow     = {-1497,-656,155,"Naga Sadow", 42000041, 12.7024},
+	hord      = {-1323,-583,162,"Tulak Hord", 42000044, 12.7024},
+	reliquary = {-1453,-948,346,"Sith Reliquary", 42000015, 12.03},
+	ragnos    = {-1419,-1192,335,"Marka Ragnos", 42000001, 12.7024},
+	pall      = {-1169,-1019,162,"Ajunta Pall", 42000038, 12.7024},
+	xoxaan    = {-1230,-833,353,"Temple of XoXaan", 42000004, 14.03},
+	bane      = {-1362,-744,259,"Darth Bane", 42000203, 12.5},
+	academy   = {-1198,-1224,227,"Academy forecourt", 42000027, 13}
 }
 
 local function outside(o)
@@ -64,7 +64,8 @@ local function place(key,d)
 		if not outside(building) or not SceneObject(building):isBuildingObject() then return end
 	end
 	local x,y = d[1],d[2]
-	local height = getWorldFloor(x,y,zone)
+	-- Raised tomb aprons can have terrain underneath or masonry overhead.
+	local height = d[6] or getWorldFloor(x,y,zone)
 	if not height or height==0 then return end
 	local o
 	if d[5] then

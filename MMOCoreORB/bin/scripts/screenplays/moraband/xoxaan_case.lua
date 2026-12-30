@@ -121,11 +121,11 @@ local function directions(p,k,id,add)
 		add("Mark the temple reader.","markTemple",nil,nil,"xoxaan")
 		add("Mark the Expedition Orderly.","markPort",nil,nil,"orderly")
 		return exits[k] or G.exit(k) or T.exit(k) or (B.inWard(k) and exits.aisle) or (atBird(k) and "02  /  Leave by the paired figures in 01. Facing the basin from the entrance, the two outer couches are down the right passage. The gallery is straight across the hall.") or
-			"Outpost  /  The orderly is at -1686, -696. Descend from the east gate. The temple reader is at -1248, -846. Keep to the terrain and watch for wildlife. The reader is outside the entrance."
+			"Outpost  /  The orderly is at -1686, -696. Descend from the east gate. The temple reader is at -1230, -833. Keep to the terrain and watch for wildlife. The reader is outside the entrance."
 	end
 	if id=="approach" or id=="markTemple" then
 		local spur=readScreenPlayData(p,"MorabandMinistry","roost")=="3" and "Use the bare spur you found for the orderly. " or ""
-		return "Reader -1248, -846. "..spur.."Look east for the gate near -1202, -824. Hssiss and K'lor'slugs hunt here. Bring an escort if needed. Go between the figures and continue to the basin."
+		return "Reader -1230, -833. "..spur.."Look east for the gate near -1202, -824. Hssiss and K'lor'slugs hunt here. Bring an escort if needed. Go between the figures and continue to the basin."
 	end
 	if id=="markPort" then return "Expedition Orderly  /  Archaeological Outpost, -1686, -696. Leave through 01 and follow the terrain back towards the western ridge." end
 	if id=="rooms" then return "Enter 01. Face the basin in 02.\nRight: 03 outer beds, 04 ward, 05 well. Shortcut 03 to 05.\nLeft: 06 workroom, 07 bays, 08 remedies. Shortcut 06 to 08.\n05 and 08 meet at 09. The gallery leads to 10 or back to 02. Leave through 01." end

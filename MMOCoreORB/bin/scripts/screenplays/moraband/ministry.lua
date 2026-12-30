@@ -63,7 +63,7 @@ local marker = Journal.key("mora_appeal")
 local function point(p,key)
 	local d = W.posts[key]
 	if d then
-		local z = getWorldFloor(d[1],d[2],"moraband")
+		local z = d[6] or getWorldFloor(d[1],d[2],"moraband")
 		if not z or z==0 then return false end
 		if not Journal.waypoint(p,marker,"moraband",d[1],z,d[2],d[4],"Archaeological Outpost - survey route") then return false end
 	else Journal.clearWaypoint(p,marker) end

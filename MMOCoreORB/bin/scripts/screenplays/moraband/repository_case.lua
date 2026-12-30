@@ -14,7 +14,7 @@ local function nextStep(f)
 	end
 	if not f.lesson then
 		if f.viewed then return "Compare the public lesson with your proof on the witness slip." end
-		return "Leave the galley. Turn down the hall away from Receiving. Either fork reaches the study hall. The model stands between the two directories."
+		return "Leave the galley. Turn down the hall away from Receiving. Either fork reaches the study hall. Look just north of the two directories for the model against the partition."
 	end
 	return "Exhibit 44 is in custody. Your two impressions and Omor's lesson are on file."
 end
