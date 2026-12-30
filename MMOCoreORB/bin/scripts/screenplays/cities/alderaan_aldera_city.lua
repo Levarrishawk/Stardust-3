@@ -362,8 +362,67 @@ function AlderaCityScreenPlay:spawnPatrols(routes)
 	end
 end
 
+-- The entrance-side mosaic in the western cantina. The speaker model supplies its own hover.
+local cantinaCellID = 610000068
+local speakerKey = "AlderaCity:cantinaSpeaker"
+local speakerLoop = {}
+for i = 0, 15 do
+	local angle = i * math.pi / 8
+	speakerLoop[i + 1] = {21.83 + 4.58 * math.cos(angle), 0.50 + 4.58 * math.sin(angle)}
+end
+
+function AlderaCityScreenPlay:spawnCantinaSpeaker()
+	if not isZoneEnabled(self.planet) or getSceneObject(readData(speakerKey)) ~= nil then return end
+	local cell = getSceneObject(cantinaCellID)
+	if not cell or not SceneObject(cell):isCellObject() then return end
+
+	local start = speakerLoop[1]
+	local pDroid = spawnMobile(self.planet, "speaker_droid", 0, start[1], -0.9, start[2], -11.25, cantinaCellID)
+	if not pDroid then
+		createEvent(60000, self.screenplayName, "spawnCantinaSpeaker", nil, "")
+		return
+	end
+
+	writeData(speakerKey, SceneObject(pDroid):getObjectID())
+	writeData(speakerKey .. ":point", 1)
+	createObserver(DESTINATIONREACHED, self.screenplayName, "cantinaSpeakerArrived", pDroid)
+	createObserver(CREATUREDESPAWNED, self.screenplayName, "cantinaSpeakerDespawned", pDroid)
+	self:moveCantinaSpeaker(pDroid)
+end
+
+function AlderaCityScreenPlay:moveCantinaSpeaker(pDroid)
+	if not pDroid then return end
+	local droid = SceneObject(pDroid)
+	if droid:getObjectID() ~= readData(speakerKey) or droid:getZoneName() ~= self.planet or
+		droid:getParentID() ~= cantinaCellID or not droid:isAiAgent() or CreatureObject(pDroid):isDead() then return end
+
+	local agent = AiAgent(pDroid)
+	if agent:getPatrolPointsSize() > 0 then return end
+	local index = readData(speakerKey .. ":point") % #speakerLoop + 1
+	local point = speakerLoop[index]
+	writeData(speakerKey .. ":point", index)
+	agent:setMovementState(AI_PATROLLING)
+	agent:setNextPosition(point[1], -0.9, point[2], cantinaCellID)
+	agent:executeBehavior()
+end
+
+function AlderaCityScreenPlay:cantinaSpeakerArrived(pDroid)
+	if not pDroid then return 1 end
+	createEvent(100, self.screenplayName, "moveCantinaSpeaker", pDroid, "")
+	return 0
+end
+
+function AlderaCityScreenPlay:cantinaSpeakerDespawned(pDroid)
+	if pDroid and SceneObject(pDroid):getObjectID() == readData(speakerKey) then
+		deleteData(speakerKey)
+		deleteData(speakerKey .. ":point")
+		createEvent(60000, self.screenplayName, "spawnCantinaSpeaker", nil, "")
+	end
+	return 1
+end
+
 function AlderaCityScreenPlay:spawnCantinaMobiles()
-	local cantinaCellID = 610000068
+	self:spawnCantinaSpeaker()
 	local cantinaMobiles = {
 		-- Staff work from inside the U-shaped bar.
 		{"bartender", -11.5, -0.9, 2.0, 230, "conversation"},
