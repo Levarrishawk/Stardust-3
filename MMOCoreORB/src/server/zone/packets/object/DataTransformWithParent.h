@@ -9,6 +9,7 @@
 #include "server/zone/SpaceZone.h"
 
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "templates/params/creature/PlayerArrangement.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/objects/ship/PobShipObject.h"
@@ -122,6 +123,9 @@ public:
 		}
 
 		auto zone = creO->getZone();
+
+		if (PlayerArrangement::isPassenger(creO->getContainmentType()) && creO->getParent() != nullptr)
+			return;
 
 		if (zone == nullptr) {
 			return updateError(creO, "!zone");

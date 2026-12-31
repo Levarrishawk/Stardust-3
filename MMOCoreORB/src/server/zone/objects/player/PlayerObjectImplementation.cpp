@@ -42,6 +42,7 @@
 #include "server/zone/packets/zone/CmdSceneReady.h"
 #include "server/zone/objects/waypoint/WaypointObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/packets/object/Buffs.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/chat/StringIdChatParameter.h"
@@ -407,9 +408,9 @@ void PlayerObjectImplementation::unload() {
 		missionManager->deactivateMissions(creature);
 	}
 
-	// Check to see if creature is riding a mount, though they should no longer be due to unloadSpawnedChildren, this should only appy now to players in multipassenger vehicles
+	// A passenger's vehicle belongs to another player's datapad.
 	if (creature->isRidingMount()) {
-		creature->executeObjectControllerAction(STRING_HASHCODE("dismount"));
+		VehiclePassengers::dismountForTransfer(creature);
 	}
 
 	// Try to store any spawned pets, ships or vehicles
@@ -2827,6 +2828,20 @@ void PlayerObjectImplementation::setLinkDead(bool isSafeLogout) {
 		return;
 
 	onlineStatus = LINKDEAD;
+
+	if (creature->isRidingMount()) {
+		auto vehicle = creature->getParent().get();
+		if (VehiclePassengers::capacity(vehicle) > 0 && vehicle->getZone() != nullptr) {
+			Locker riderLocker(creature);
+			Locker vehicleLocker(vehicle, creature);
+			if (creature->getParent().get() == vehicle) {
+				if (PlayerArrangement::isPassenger(creature->getContainmentType()))
+					VehiclePassengers::leave(creature, vehicle);
+				else
+					VehiclePassengers::eject(vehicle);
+			}
+		}
+	}
 
 	TransactionLog trx(TrxCode::PLAYERLINKDEAD, getParentRecursively(SceneObjectType::PLAYERCREATURE));
 	trx.addState("isSafeLogout", isSafeLogout);

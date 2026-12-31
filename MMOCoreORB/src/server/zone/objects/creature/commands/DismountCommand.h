@@ -6,10 +6,10 @@
 #define DISMOUNTCOMMAND_H_
 
 #include "server/zone/objects/scene/SceneObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/intangible/ControlDevice.h"
 #include "templates/creature/SharedCreatureObjectTemplate.h"
 #include "server/zone/packets/object/DataTransform.h"
-#include "server/zone/packets/creature/CreatureObjectDeltaMessage3.h"
 
 class DismountCommand : public QueueCommand {
 	Vector<uint32> restrictedBuffCRCs;
@@ -56,16 +56,20 @@ public:
 			return GENERALERROR;
 		}
 
-		float mountedSpeed = creature->getRunSpeed();
+		ManagedReference<SceneObject*> mount = creature->getParent().get();
+		if (mount != nullptr && mount->isVehicleObject() && PlayerArrangement::isPassenger(creature->getContainmentType())) {
+			Locker clocker(mount, creature);
+			return VehiclePassengers::leave(creature, mount) ? SUCCESS : GENERALERROR;
+		}
 
 		// Remove Mounted combat slow from player
 		creature->removeMountedCombatSlow(false);
 
-		ManagedReference<SceneObject*> mount = creature->getParent().get();
-
 		// Handle dismount, removal of gallop and storing of Jetpacks
 		if (mount != nullptr && mount->isCreatureObject()) {
 			handleMount(creature, mount);
+			if (creature->getParent().get() == mount && VehiclePassengers::capacity(mount) > 0)
+				return GENERALERROR;
 		}
 
 		creature->clearState(CreatureState::RIDINGMOUNT);
@@ -97,29 +101,7 @@ public:
  		// Reset Force Sensitive control mods to default.
 		creature->updateSpeedAndAccelerationMods();
 
-		// Update players stats in the database
-		creature->updateToDatabase();
-
-		// Update dismount timer
-		creature->updateCooldownTimer("mount_dismount", 2000);
-		creature->setNextAllowedMoveTime(500);
-
-		creature->updateRunSpeed();
-
-		// Client manipulates player height when dismounting, reset the player height sent to the client
-		auto height = creature->getHeight();
-
-		if (height != 1.f) {
-			CreatureObjectDeltaMessage3* delta3 = new CreatureObjectDeltaMessage3(creature);
-
-			if (delta3 != nullptr) {
-				delta3->addFloatUpdate(0x0E, 1.f);
-				delta3->addFloatUpdate(0x0E, height);
-				delta3->close();
-
-				creature->sendMessage(delta3);
-			}
-		}
+		VehiclePassengers::finishDismount(creature);
 
 		return SUCCESS;
 	}
@@ -190,9 +172,12 @@ public:
 			}
 
 			// Transfer them into the zone
-			zone->transferObject(creature, -1, false, false, false);
+			if (!zone->transferObject(creature, -1, false, false, false))
+				return;
 
 			vehicle->clearState(CreatureState::MOUNTEDCREATURE);
+			if (vehicle->isVehicleObject())
+				VehiclePassengers::eject(vehicle);
 
 			// Update the players position
 			creature->teleport(validatedPosition.getX(), validatedPosition.getZ(), validatedPosition.getY(), 0);

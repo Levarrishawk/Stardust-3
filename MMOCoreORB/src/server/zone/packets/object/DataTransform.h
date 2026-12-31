@@ -7,6 +7,7 @@
 
 #include "server/zone/Zone.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "templates/params/creature/PlayerArrangement.h"
 #include "server/zone/objects/player/PlayerObject.h"
 
 #include "server/zone/packets/object/ObjectControllerMessageCallback.h"
@@ -168,6 +169,10 @@ public:
 		}
 
 		auto zone = creO->getZone();
+
+		// Ignore passenger input before movement validation can bounce the rider or move the vehicle.
+		if (PlayerArrangement::isPassenger(creO->getContainmentType()) && creO->getParent() != nullptr)
+			return;
 
 		if (zone == nullptr) {
 			return updateError(creO, "!zone");

@@ -5,11 +5,13 @@
 
 class VehicleObjectTemplate : public SharedCreatureObjectTemplate {
 	int decayRate, decayCycle;
+	int passengerCapacity;
 
 public:
 	VehicleObjectTemplate() {
 		decayRate = 0;
 		decayCycle = 0;
+		passengerCapacity = 0;
 	}
 
 	~VehicleObjectTemplate() {
@@ -20,6 +22,7 @@ public:
 		SharedCreatureObjectTemplate::readObject(templateData);
 		decayRate = templateData->getIntField("decayRate");
 		decayCycle = templateData->getIntField("decayCycle");
+		passengerCapacity = templateData->getIntField("passengerCapacity", 0);
     }
 
 	bool isVehicleObjectTemplate() {
@@ -32,6 +35,10 @@ public:
 
 	int getDecayCycle() {
 		return decayCycle;
+	}
+
+	int getPassengerCapacity() const {
+		return passengerCapacity;
 	}
 
 };

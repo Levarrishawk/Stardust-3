@@ -43,6 +43,7 @@
 
 object_mobile_vehicle_speederbike_flash = object_mobile_vehicle_shared_speederbike_flash:new {
 	templateType = VEHICLE,
+	passengerCapacity = 1,
 	decayRate = 15, -- Damage tick per decay cycle
 	decayCycle = 600 -- Time in seconds per cycle
 }

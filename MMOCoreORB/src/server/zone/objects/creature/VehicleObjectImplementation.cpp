@@ -6,7 +6,16 @@
  */
 
 #include "server/zone/objects/creature/VehicleObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
+#include "templates/creature/VehicleObjectTemplate.h"
+#include "templates/params/creature/CreatureState.h"
+#include "server/zone/ZoneServer.h"
+#include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/managers/planet/PlanetManager.h"
+#include "server/zone/managers/collision/CollisionManager.h"
+#include "server/zone/managers/collision/IntersectionResults.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
+#include "server/zone/packets/creature/CreatureObjectDeltaMessage3.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/Zone.h"
@@ -19,14 +28,165 @@
 #include "templates/customization/AssetCustomizationManagerTemplate.h"
 
 
+int VehiclePassengers::capacity(SceneObject* vehicle) {
+	if (vehicle == nullptr || !vehicle->isVehicleObject())
+		return 0;
+
+	auto data = dynamic_cast<VehicleObjectTemplate*>(vehicle->getObjectTemplate());
+	int seats = data != nullptr ? data->getPassengerCapacity() : 0;
+	return seats > 0 && seats <= PlayerArrangement::PASSENGER_LAST - PlayerArrangement::PASSENGER_FIRST + 1 ? seats : 0;
+}
+
+int VehiclePassengers::findSeat(CreatureObject* vehicle, CreatureObject* player) {
+	const int seats = capacity(vehicle);
+	if (seats == 0 || player == nullptr || !player->isPlayerCreature() || player->getObjectTemplate() == nullptr ||
+			!player->isOnline() || player->getParent() != nullptr ||
+			player->isDead() || player->isIncapacitated() || player->isRidingMount() ||
+			!player->isGrouped() || player->isInCombat() || vehicle->isDisabled() || !vehicle->hasRidingCreature() ||
+			vehicle->getZone() == nullptr || vehicle->getZone() != player->getZone())
+		return -1;
+
+	auto driver = vehicle->getLinkedCreature().get();
+	if (driver == nullptr || driver == player || !driver->isPlayerCreature() || !driver->isOnline() ||
+			driver->isDead() || driver->isIncapacitated() || driver->getZone() != vehicle->getZone() ||
+			driver->getParent().get() != vehicle || vehicle->getSlottedObject("rider") != driver.get() ||
+			!driver->isRidingMount() || driver->getGroupID() != player->getGroupID())
+		return -1;
+
+	for (int i = 0; i < seats; ++i) {
+		int seat = PlayerArrangement::PASSENGER_FIRST + i;
+		const String slot = PlayerArrangement::passengerSlot(seat);
+		if (vehicle->getSlottedObject(slot) != nullptr)
+			continue;
+
+		// transferObject removes the player from the zone before looking up the arrangement.
+		int index = seat - PlayerArrangement::RIDER;
+		if (!vehicle->hasSlotDescriptor(slot) || index >= player->getArrangementDescriptorSize())
+			return -1;
+
+		const Vector<String>* descriptors = player->getArrangementDescriptor(index);
+		if (descriptors == nullptr || descriptors->size() != 1 || descriptors->get(0) != slot)
+			return -1;
+
+		return seat;
+	}
+
+	return -1;
+}
+
+void VehiclePassengers::finishDismount(CreatureObject* player) {
+	player->updateToDatabase();
+	player->updateCooldownTimer("mount_dismount", 2000);
+	player->setNextAllowedMoveTime(500);
+	player->updateRunSpeed();
+
+	// The client scales mounted characters. Restore the original height on exit.
+	if (player->getHeight() != 1.f) {
+		auto delta3 = new CreatureObjectDeltaMessage3(player);
+		delta3->addFloatUpdate(0x0E, 1.f);
+		delta3->updateHeight();
+		delta3->close();
+		player->sendMessage(delta3);
+	}
+}
+
+bool VehiclePassengers::leave(CreatureObject* passenger, SceneObject* vehicle) {
+	// Both objects are locked. Passengers never apply the driver's movement modifiers.
+	if (passenger == nullptr || vehicle == nullptr || passenger->getParent().get() != vehicle || !vehicle->isVehicleObject() ||
+			!PlayerArrangement::isPassenger(passenger->getContainmentType()))
+		return false;
+
+	auto zone = vehicle->getZone();
+	if (zone == nullptr)
+		return false;
+
+	Vector3 position = vehicle->getPosition();
+	auto planet = zone->getPlanetManager();
+	if (planet != nullptr && planet->getTerrainManager() != nullptr) {
+		IntersectionResults intersections;
+		auto closeObjects = (CloseObjectsVector*)passenger->getCloseObjects();
+		CollisionManager::getWorldFloorCollisions(position.getX(), position.getY(), zone, &intersections, closeObjects);
+		position.setZ(planet->findClosestWorldFloor(position.getX(), position.getY(), position.getZ(), passenger->getSwimHeight(), &intersections, closeObjects));
+	}
+
+	passenger->setPosition(position);
+	if (!zone->transferObject(passenger, -1, false, false, false))
+		return false;
+
+	passenger->setContainmentType(-1);
+	passenger->setCurrentSpeed(0.f);
+	passenger->updateWorldPosition();
+	passenger->clearState(CreatureState::RIDINGMOUNT);
+	passenger->teleport(position.getX(), position.getZ(), position.getY(), 0);
+	auto zoneServer = passenger->getZoneServer();
+	if (zoneServer != nullptr && zoneServer->getPlayerManager() != nullptr)
+		zoneServer->getPlayerManager()->updateSwimmingState(passenger, position.getZ());
+
+	finishDismount(passenger);
+	return true;
+}
+
+bool VehiclePassengers::eject(SceneObject* vehicle, bool onlyUngrouped) {
+	bool success = true;
+	forEach(vehicle, [=, &success](CreatureObject* passenger) {
+		Locker locker(passenger, vehicle);
+		if (passenger->getParent().get() != vehicle)
+			return;
+
+		if (onlyUngrouped) {
+			auto driver = vehicle->getSlottedObject("rider").castTo<CreatureObject*>();
+			if (driver != nullptr && driver->isGrouped() && driver->getGroupID() == passenger->getGroupID())
+				return;
+		}
+
+		if (!leave(passenger, vehicle))
+			success = false;
+	});
+	return success;
+}
+
+void VehiclePassengers::dismountForTransfer(CreatureObject* player) {
+	auto vehicle = player->getParent().get();
+	if (capacity(vehicle) > 0) {
+		Locker locker(vehicle, player);
+		if (player->getParent().get() != vehicle)
+			return;
+
+		// A forced transfer can happen during the two-second mount cooldown.
+		if (PlayerArrangement::isPassenger(player->getContainmentType())) {
+			leave(player, vehicle);
+			return;
+		}
+
+		eject(vehicle);
+		player->updateCooldownTimer("mount_dismount", 0);
+	}
+
+	player->dismount();
+}
+
 void VehicleObjectImplementation::fillObjectMenuResponse(ObjectMenuResponse* menuResponse, CreatureObject* player) {
-	if (!player->getPlayerObject()->isPrivileged() && linkedCreature != player)
+	auto ghost = player != nullptr ? player->getPlayerObject() : nullptr;
+	if (ghost == nullptr)
 		return;
+
+	if (linkedCreature != player) {
+		if (player->getParent().get() == asCreatureObject() && PlayerArrangement::isPassenger(player->getContainmentType())) {
+			menuResponse->addRadialMenuItem(206, 3, "Exit vehicle");
+			return;
+		} else if (VehiclePassengers::findSeat(asCreatureObject(), player) != -1) {
+			menuResponse->addRadialMenuItem(205, 3, "Board as passenger");
+			return;
+		}
+
+		if (!ghost->isPrivileged())
+			return;
+	}
 
 	menuResponse->addRadialMenuItem(205, 1, "@pet/pet_menu:menu_enter_exit");
 	menuResponse->addRadialMenuItem(61, 3, "");
 
-	if (player->getPlayerObject()->isPrivileged() || (checkInRangeGarage() && !isDisabled()))
+	if (ghost->isPrivileged() || (checkInRangeGarage() && !isDisabled()))
 		menuResponse->addRadialMenuItem(62, 3, "@pet/pet_menu:menu_repair_vehicle"); //Repair Vehicle
 }
 
@@ -141,7 +301,11 @@ bool VehicleObjectImplementation::checkInRangeGarage() {
 
 
 int VehicleObjectImplementation::handleObjectMenuSelect(CreatureObject* player, byte selectedID) {
-	if (selectedID == 61 && linkedCreature == player) {
+	if (selectedID == 205 && linkedCreature != player && !player->isRidingMount()) {
+		player->executeObjectControllerAction(STRING_HASHCODE("mount"), getObjectID(), "");
+	} else if (selectedID == 206 && player->getParent().get() == asCreatureObject() && PlayerArrangement::isPassenger(player->getContainmentType())) {
+		player->dismount();
+	} else if (selectedID == 61 && linkedCreature == player) {
 		unlock();
 
 		try {
@@ -158,7 +322,7 @@ int VehicleObjectImplementation::handleObjectMenuSelect(CreatureObject* player, 
 		}
 
 		wlock(player);
-	} else if (selectedID == 62) {
+	} else if (selectedID == 62 && (linkedCreature == player || (player->getPlayerObject() != nullptr && player->getPlayerObject()->isPrivileged()))) {
 		repairVehicle(player);
 	}
 
@@ -267,6 +431,7 @@ int VehicleObjectImplementation::healDamage(TangibleObject* healer, int damageTy
 }
 
 int VehicleObjectImplementation::notifyObjectDestructionObservers(TangibleObject* attacker, int condition, bool isCombatAction) {
+	VehiclePassengers::eject(asCreatureObject());
 	unlock();
 
 	ManagedReference<CreatureObject* > linkedCreature = this->linkedCreature.get();
@@ -279,14 +444,18 @@ int VehicleObjectImplementation::notifyObjectDestructionObservers(TangibleObject
 			if (attacker != _this.getReferenceUnsafeStaticCast()) {
 				Locker clocker(linkedCreature, attacker);
 
-				linkedCreature->updateCooldownTimer("mount_dismount", 0);
-				linkedCreature->executeObjectControllerAction(STRING_HASHCODE("dismount"));
+				if (linkedCreature->getParent().get() == asCreatureObject()) {
+					linkedCreature->updateCooldownTimer("mount_dismount", 0);
+					linkedCreature->dismount();
+				}
 
 			} else {
 				Locker locker(linkedCreature);
 
-				linkedCreature->updateCooldownTimer("mount_dismount", 0);
-				linkedCreature->executeObjectControllerAction(STRING_HASHCODE("dismount"));
+				if (linkedCreature->getParent().get() == asCreatureObject()) {
+					linkedCreature->updateCooldownTimer("mount_dismount", 0);
+					linkedCreature->dismount();
+				}
 			}
 
 

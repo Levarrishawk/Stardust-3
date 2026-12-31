@@ -9,6 +9,7 @@
 #include "server/zone/objects/intangible/VehicleControlObserver.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/creature/VehicleObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/creature/events/VehicleDecayTask.h"
 #include "server/zone/packets/scene/AttributeListMessage.h"
 #include "server/zone/ZoneServer.h"
@@ -208,6 +209,9 @@ void VehicleControlDeviceImplementation::storeObject(CreatureObject* player, boo
 		if (!force && !player->checkCooldownRecovery("mount_dismount"))
 			return;
 
+		if (force && VehiclePassengers::capacity(controlledObject) > 0)
+			player->updateCooldownTimer("mount_dismount", 0);
+
 		player->executeObjectControllerAction(STRING_HASHCODE("dismount"));
 
 		if (player->isRidingMount())
@@ -215,6 +219,9 @@ void VehicleControlDeviceImplementation::storeObject(CreatureObject* player, boo
 	}
 
 	Locker crossLocker(controlledObject, player);
+
+	if (!VehiclePassengers::eject(controlledObject))
+		return;
 
 	Reference<Task*> decayTask = controlledObject->getPendingTask("decay");
 
@@ -254,6 +261,10 @@ void VehicleControlDeviceImplementation::destroyObjectFromDatabase(bool destroyC
 	if (controlledObject != nullptr) {
 		Locker locker(controlledObject);
 
+		// Never recursively delete a player's character with the vehicle.
+		if (!VehiclePassengers::eject(controlledObject))
+			return;
+
 		ManagedReference<CreatureObject*> object = controlledObject->getSlottedObject("rider").castTo<CreatureObject*>();
 
 		if (object != nullptr) {
@@ -270,6 +281,15 @@ void VehicleControlDeviceImplementation::destroyObjectFromDatabase(bool destroyC
 
 				if (zone != nullptr)
 					zone->transferObject(object, -1, true);
+			}
+		}
+
+		// A stale slot after a failed detach would trip the recursive player-deletion guard.
+		for (int i = 0; i < controlledObject->getSlottedObjectsSize(); ++i) {
+			auto occupant = controlledObject->getSlottedObject(i);
+			if (occupant != nullptr && occupant->isPlayerCreature()) {
+				controlledObject->error() << "Cannot destroy vehicle with player still slotted: " << occupant->getObjectID();
+				return;
 			}
 		}
 

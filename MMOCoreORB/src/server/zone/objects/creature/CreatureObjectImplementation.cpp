@@ -3,6 +3,7 @@
 		See file COPYING for copying conditions. */
 
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
 #include "server/zone/objects/creature/ai/HelperDroidObject.h"
 #include "templates/params/creature/CreatureState.h"
@@ -2069,6 +2070,18 @@ void CreatureObjectImplementation::updateGroupInviterID(uint64 id, bool notifyCl
 void CreatureObjectImplementation::updateGroup(GroupObject* grp, bool notifyClient) {
 	group = grp;
 
+	if (isPlayerCreature() && isRidingMount()) {
+		auto vehicle = getParent().get();
+		if (VehiclePassengers::capacity(vehicle) > 0) {
+			// Group changes may hold the group lock. Recheck the current occupants after it is released.
+			vehicle->executeOrderedTask([vehicle]() {
+				Locker locker(vehicle);
+				if (vehicle->getZone() != nullptr)
+					VehiclePassengers::eject(vehicle, true);
+			}, "CheckVehiclePassengerGroup");
+		}
+	}
+
 	if (!notifyClient)
 		return;
 
@@ -2597,7 +2610,6 @@ void CreatureObjectImplementation::notifyLoadFromDatabase() {
 }
 
 void CreatureObjectImplementation::notifyInsert(TreeEntry* obj) {
-	auto linkedCreature = getLinkedCreature().get();
 	auto entryObject = static_cast<SceneObject*>(obj);
 
 	if (entryObject == nullptr) {
@@ -2612,7 +2624,10 @@ void CreatureObjectImplementation::notifyInsert(TreeEntry* obj) {
 
 	TangibleObjectImplementation::notifyInsert(obj);
 
-	if (linkedCreature != nullptr && linkedCreature->getParent() == asCreatureObject() && linkedCreature->getObjectID() != obj->getObjectID()) {
+	auto notifyRider = [&](CreatureObject* linkedCreature) {
+		if (linkedCreature == nullptr || linkedCreature->getParent() != asCreatureObject() || linkedCreature == entryObject)
+			return;
+
 #if DEBUG_COV
 		if (entryObject->isPlayerCreature())
 			info(true) << "linkedCreature: " << linkedCreature->getDisplayedName() << " -- proxy notifyInsert for - " << entryObject->getDisplayedName() << " ID: " << entryObject->getObjectID() << " Template: " << entryObject->getObjectTemplate()->getAppearanceFilename();
@@ -2627,11 +2642,14 @@ void CreatureObjectImplementation::notifyInsert(TreeEntry* obj) {
 		} else {
 			entryObject->notifyInsert(linkedCreature);
 		}
-	}
+	};
+
+	notifyRider(getLinkedCreature().get());
+	if (isVehicleObject() && getSlottedObjectsSize() > 1)
+		VehiclePassengers::forEach(asCreatureObject(), notifyRider);
 }
 
 void CreatureObjectImplementation::notifyDissapear(TreeEntry* obj) {
-	auto linkedCreature = getLinkedCreature().get();
 	auto entryObject = static_cast<SceneObject*>(obj);
 
 	if (entryObject == nullptr) {
@@ -2646,7 +2664,10 @@ void CreatureObjectImplementation::notifyDissapear(TreeEntry* obj) {
 
 	TangibleObjectImplementation::notifyDissapear(obj);
 
-	if (linkedCreature != nullptr && linkedCreature->getParent() == asCreatureObject() && linkedCreature->getObjectID() != obj->getObjectID()) {
+	auto notifyRider = [&](CreatureObject* linkedCreature) {
+		if (linkedCreature == nullptr || linkedCreature->getParent() != asCreatureObject() || linkedCreature == entryObject)
+			return;
+
 #if DEBUG_COV
 		if (entryObject->isPlayerCreature())
 			info(true) << "linkedCreature: " << linkedCreature->getDisplayedName() << " -- proxy notifyDissapear for - " << entryObject->getDisplayedName() << " ID: " << obj->getObjectID();
@@ -2658,11 +2679,14 @@ void CreatureObjectImplementation::notifyDissapear(TreeEntry* obj) {
 		if (obj->getCloseObjects() != nullptr) {
 			obj->removeInRangeObject(linkedCreature);
 		}
-	}
+	};
+
+	notifyRider(getLinkedCreature().get());
+	if (isVehicleObject() && getSlottedObjectsSize() > 1)
+		VehiclePassengers::forEach(asCreatureObject(), notifyRider);
 }
 
 void CreatureObjectImplementation::notifyPositionUpdate(TreeEntry* entry) {
-	auto linkedCreature = getLinkedCreature().get();
 	auto entryObject = static_cast<SceneObject*>(entry);
 
 	if (entryObject == nullptr) {
@@ -2671,7 +2695,10 @@ void CreatureObjectImplementation::notifyPositionUpdate(TreeEntry* entry) {
 
 	TangibleObjectImplementation::notifyPositionUpdate(entry);
 
-	if (linkedCreature != nullptr && linkedCreature->getParent() == asCreatureObject() && linkedCreature->getObjectID() != entryObject->getObjectID()) {
+	auto notifyRider = [&](CreatureObject* linkedCreature) {
+		if (linkedCreature == nullptr || linkedCreature->getParent() != asCreatureObject() || linkedCreature == entryObject)
+			return;
+
 #if DEBUG_COV
 		linkedCreature->info("proxy notifyPositionUpdate(" + String::valueOf(entry->getObjectID()) + ")");
 #endif // DEBUG_COV
@@ -2683,7 +2710,11 @@ void CreatureObjectImplementation::notifyPositionUpdate(TreeEntry* entry) {
 		if (entryObject->getCloseObjects() != nullptr) {
 			entryObject->addInRangeObject(linkedCreature);
 		}
-	}
+	};
+
+	notifyRider(getLinkedCreature().get());
+	if (isVehicleObject() && getSlottedObjectsSize() > 1)
+		VehiclePassengers::forEach(asCreatureObject(), notifyRider);
 }
 
 int CreatureObjectImplementation::notifyObjectInserted(SceneObject* object) {
@@ -4957,6 +4988,10 @@ void CreatureObjectImplementation::updateVehiclePosition(bool sendPackets) {
 	if (parent == nullptr || (!parent->isVehicleObject() && !parent->isMount()))
 		return;
 
+	Locker vehicleLocker(parent, asCreatureObject());
+	if (getParent().get() != parent || (parent->isVehicleObject() && parent->getSlottedObject("rider") != asCreatureObject()))
+		return;
+
 	CreatureObject* creo = cast<CreatureObject*>(parent.get());
 
 	if (creo != nullptr) {
@@ -4965,6 +5000,19 @@ void CreatureObjectImplementation::updateVehiclePosition(bool sendPackets) {
 	}
 
 	TangibleObjectImplementation::updateVehiclePosition(sendPackets);
+
+	if (parent->isVehicleObject() && parent->getSlottedObjectsSize() > 1) {
+		VehiclePassengers::forEach(parent, [&](CreatureObject* passenger) {
+			Locker passengerLocker(passenger, parent);
+			auto zone = parent->getZone();
+			if (zone == nullptr || passenger->getParent().get() != parent || getParent().get() != parent)
+				return;
+
+			// A passenger has no independent transform or quadtree entry.
+			passenger->setPosition(parent->getPosition());
+			zone->updateActiveAreas(passenger);
+		});
+	}
 }
 
 CreatureObject* CreatureObjectImplementation::asCreatureObject() {

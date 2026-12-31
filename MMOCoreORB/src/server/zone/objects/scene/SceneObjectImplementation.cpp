@@ -3,6 +3,7 @@
 		See file COPYING for copying conditions. */
 
 #include "server/zone/objects/scene/SceneObject.h"
+#include "templates/params/creature/PlayerArrangement.h"
 
 #include "server/zone/packets/scene/SceneObjectCreateMessage.h"
 #include "server/zone/packets/scene/SceneObjectDestroyMessage.h"
@@ -456,7 +457,14 @@ void SceneObjectImplementation::notifyLoadFromDatabase() {
 					auto slotKey = slottedObjects.elementAt(i).getKey();
 
 					if (isVehicleObject()) {
-						obj->setContainmentType(PlayerArrangement::RIDER);
+						int arrangement = PlayerArrangement::RIDER;
+						for (int seat = PlayerArrangement::PASSENGER_FIRST; seat <= PlayerArrangement::PASSENGER_LAST; ++seat) {
+							if (slotKey == PlayerArrangement::passengerSlot(seat)) {
+								arrangement = seat;
+								break;
+							}
+						}
+						obj->setContainmentType(arrangement);
 					} else if (isPilotChair()) {
 						obj->setContainmentType(PlayerArrangement::SHIP_PILOT_POB);
 					} else if (isOperationsChair()) {

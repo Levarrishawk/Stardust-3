@@ -29,7 +29,19 @@ public:
 		SHIP_GUNNER5_POB	= 22,
 		SHIP_GUNNER6_POB	= 23,
 		SHIP_GUNNER7_POB	= 24,
+		// Appended to player.iff after the existing ship arrangements.
+		PASSENGER_FIRST		= 25,
+		PASSENGER_LAST		= 31,
 	};
+
+	static bool isPassenger(unsigned int arrangement) {
+		return arrangement >= PASSENGER_FIRST && arrangement <= PASSENGER_LAST;
+	}
+
+	static const char* passengerSlot(int arrangement) {
+		static const char* const slots[] = {"rider1", "rider2", "rider3", "rider4", "rider5", "rider6", "rider7"};
+		return isPassenger(arrangement) ? slots[arrangement - PASSENGER_FIRST] : "";
+	}
 };
 
 #endif /* PLAYERARRANGEMENT_H_ */

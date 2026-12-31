@@ -9,6 +9,8 @@
 #include "templates/LootItemTemplate.h"
 #include "templates/SharedObjectTemplate.h"
 #include "templates/creature/SharedCreatureObjectTemplate.h"
+#include "templates/creature/VehicleObjectTemplate.h"
+#include "templates/params/creature/PlayerArrangement.h"
 #include "templates/LootGroupTemplate.h"
 #include "server/zone/managers/faction/FactionManager.h"
 #include "server/zone/managers/creature/DnaManager.h"
@@ -154,6 +156,59 @@ public:
 		}
 	}
 };
+
+TEST_F(LuaMobileTest, GroundPassengerArrangementsPreserveShipSeats) {
+	auto player = templateManager->getTemplate(STRING_HASHCODE("object/creature/player/human_male.iff"));
+	ASSERT_NE(player, nullptr);
+	const auto& arrangements = player->getArrangementDescriptors();
+	const char* expected[] = {
+		"rider", "ship_pilot", "ship_operations",
+		"ship_gunner0", "ship_gunner1", "ship_gunner2", "ship_gunner3",
+		"ship_gunner4", "ship_gunner5", "ship_gunner6", "ship_gunner7",
+		"ship_pilot_pob", "ship_operations_pob",
+		"ship_gunner0_pob", "ship_gunner1_pob", "ship_gunner2_pob", "ship_gunner3_pob",
+		"ship_gunner4_pob", "ship_gunner5_pob", "ship_gunner6_pob", "ship_gunner7_pob",
+		"rider1", "rider2", "rider3", "rider4", "rider5", "rider6", "rider7"
+	};
+
+	ASSERT_EQ(PlayerArrangement::PASSENGER_FIRST, 25);
+	ASSERT_EQ(PlayerArrangement::PASSENGER_LAST, 31);
+	ASSERT_GE(arrangements.size(), 28);
+	for (int i = 0; i < 28; ++i) {
+		SCOPED_TRACE(expected[i]);
+		ASSERT_EQ(arrangements.get(i).size(), 1);
+		EXPECT_EQ(arrangements.get(i).get(0), expected[i]);
+		EXPECT_EQ(PlayerArrangement::isPassenger(i + 4), i >= 21);
+		if (i >= 21)
+			EXPECT_STREQ(PlayerArrangement::passengerSlot(i + 4), expected[i]);
+	}
+
+	const struct {
+		const char* name;
+		int passengers;
+	} vehicles[] = {
+		{"landspeeder_ab1", 1}, {"landspeeder_av21", 1}, {"landspeeder_xp38", 1},
+		{"landspeeder_x34", 1}, {"speederbike_flash", 1}, {"landspeeder_v35", 6},
+		{"landspeeder_desert_skiff", 7}, {"speederbike_swoop", 0}
+	};
+
+	for (const auto& vehicle : vehicles) {
+		SCOPED_TRACE(vehicle.name);
+		String path = String("object/mobile/vehicle/") + vehicle.name + ".iff";
+		auto data = dynamic_cast<VehicleObjectTemplate*>(templateManager->getTemplate(path.hashCode()));
+		ASSERT_NE(data, nullptr);
+		EXPECT_EQ(data->getPassengerCapacity(), vehicle.passengers);
+		const auto* slots = data->getSlotDescriptors();
+		ASSERT_NE(slots, nullptr);
+		for (int i = 0; i < vehicle.passengers; ++i) {
+			const String slot = PlayerArrangement::passengerSlot(PlayerArrangement::PASSENGER_FIRST + i);
+			bool found = false;
+			for (int j = 0; j < slots->size(); ++j)
+				found |= slots->get(j) == slot;
+			EXPECT_TRUE(found) << slot.toCharArray();
+		}
+	}
+}
 
 TEST_F(LuaMobileTest, LuaMobileTemplatesTest) {
 	CreatureTemplateManager::DEBUG_MODE = 1;

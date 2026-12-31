@@ -8,6 +8,7 @@
 #include "server/zone/ZoneProcessServer.h"
 #include "server/zone/GroundZoneContainerComponent.h"
 #include "server/zone/objects/scene/SceneObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "server/zone/managers/creature/CreatureManager.h"
 #include "server/zone/managers/components/ComponentManager.h"
@@ -447,6 +448,9 @@ int GroundZoneImplementation::getInRangeObjects(float x, float z, float y, float
 
 				if (rider != nullptr)
 					buildingObjects.emplace(std::move(rider));
+				VehiclePassengers::forEach(sceneObject, [&](CreatureObject* passenger) {
+					buildingObjects.add(passenger);
+				});
 			}
 		}
 
@@ -507,6 +511,9 @@ int GroundZoneImplementation::getInRangeObjects(float x, float z, float y, float
 
 				if (rider != nullptr)
 					buildingObjects.add(rider.get());
+				VehiclePassengers::forEach(sceneObject, [&](CreatureObject* passenger) {
+					buildingObjects.add(passenger);
+				});
 			}
 		}
 

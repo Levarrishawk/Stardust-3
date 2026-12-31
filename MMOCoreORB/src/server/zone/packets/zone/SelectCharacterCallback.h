@@ -25,6 +25,7 @@
 #include "server/zone/objects/player/events/DisconnectClientEvent.h"
 #include "server/zone/managers/collision/CollisionManager.h"
 #include "templates/params/creature/PlayerArrangement.h"
+#include "templates/params/creature/CreatureState.h"
 #include "server/zone/packets/object/DataTransform.h"
 
 #ifdef WITH_SWGREALMS_API
@@ -208,6 +209,31 @@ public:
 
 		ManagedReference<SceneObject*> playerParent = zoneServer->getObject(savedParentID, true).get();
 		auto currentParent = player->getParent().get();
+
+		// An interrupted ride must not restore another player's vehicle on login.
+		if (PlayerArrangement::isPassenger(playerArrangement) && !zone->isSpaceZone() &&
+				(currentParent == nullptr || currentParent->isVehicleObject()) &&
+				(playerParent == nullptr || playerParent->isVehicleObject())) {
+			if (currentParent != nullptr) {
+				Locker vehicleLocker(currentParent, player);
+				if (player->getParent().get() == currentParent) {
+					if (currentParent->getZone() == zone)
+						player->setPosition(currentParent->getPosition());
+
+					currentParent->removeObject(player, nullptr, true);
+				}
+			}
+
+			currentParent = player->getParent().get();
+			if (currentParent == nullptr) {
+				player->clearState(CreatureState::RIDINGMOUNT, false);
+				player->setContainmentType(-1);
+				playerArrangement = -1;
+				playerParent = nullptr;
+				savedParentID = 0;
+			}
+		}
+
 		ManagedReference<SceneObject*> rootParent = player->getRootParent();
 		ManagedReference<SceneObject*> savedRootParent = nullptr;
 

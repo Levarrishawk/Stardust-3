@@ -9,6 +9,7 @@
 
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/Zone.h"
 #include "server/zone/SpaceZone.h"
@@ -110,7 +111,7 @@ void PlayerZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 		ManagedReference<SceneObject*> par = sceneObject->getParent().get();
 
 		if (par != nullptr && (par->isVehicleObject() || par->isMount())) {
-			player->executeObjectControllerAction(STRING_HASHCODE("dismount"));
+			VehiclePassengers::dismountForTransfer(player);
 		}
 
 		player->clearSpaceStates();
@@ -141,10 +142,10 @@ void PlayerZoneComponent::teleport(SceneObject* sceneObject, float newPositionX,
 
 	ManagedReference<SceneObject*> par = sceneObject->getParent().get();
 
-	if (player != nullptr && par != nullptr && parentID != 0) {
+	if (player != nullptr && par != nullptr && (parentID != 0 || PlayerArrangement::isPassenger(player->getContainmentType()))) {
 
 		if (par->isVehicleObject() || par->isMount()) {
-			player->executeObjectControllerAction(STRING_HASHCODE("dismount"));
+			VehiclePassengers::dismountForTransfer(player);
 		}
 	}
 

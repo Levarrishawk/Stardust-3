@@ -87,3 +87,14 @@ for key, value in pairs(object_building_corellia_ply_corl_house_m_s01_fp1) do
     end
 end
 ObjectTemplates:addTemplate(estate:new(estateProperties), "object/building/chandrila/mothma_estate.iff")
+
+-- Northern ridge, snapshot building 149610301 and Masters' Hall 149610302.
+local monastery = SharedBuildingObjectTemplate:new {
+    clientTemplateFileName = "object/building/chandrila/shared_teras_kasi_monastery.iff"
+}
+ObjectTemplates:addClientTemplate(monastery, monastery.clientTemplateFileName)
+ObjectTemplates:addTemplate(monastery:new {
+    gameObjectType = 525,
+    planetMapCategory = "guild",
+    planetMapSubCategory = "guild_combat"
+}, "object/building/chandrila/teras_kasi_monastery.iff")

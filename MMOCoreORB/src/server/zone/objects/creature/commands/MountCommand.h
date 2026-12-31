@@ -6,6 +6,7 @@
 #define MOUNTCOMMAND_H_
 
 #include "server/zone/objects/scene/SceneObject.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "templates/params/creature/PlayerArrangement.h"
 
@@ -66,7 +67,8 @@ public:
 		if (!checkInvalidLocomotions(creature))
 			return INVALIDLOCOMOTION;
 
-		if (vehicle->getCreatureLinkID() != creature->getObjectID())
+		const bool passenger = vehicle->getCreatureLinkID() != creature->getObjectID();
+		if (passenger && (!vehicle->isVehicleObject() || vehicle->getZone() == nullptr || vehicle->getZone() != creature->getZone()))
 			return GENERALERROR;
 
 		if (!vehicle->isInRange(creature, 7.f) || !CollisionManager::checkLineOfSight(vehicle, creature)) {
@@ -84,6 +86,26 @@ public:
 
 		if (vehicle->isIncapacitated() || vehicle->isDead()) {
 			return GENERALERROR;
+		}
+
+		if (passenger) {
+			// Choose and fill the slot under the same vehicle lock, including radial requests.
+			int seat = VehiclePassengers::findSeat(vehicle, creature);
+			if (seat == -1) {
+				creature->sendSystemMessage("You cannot board this vehicle as a passenger.");
+				return GENERALERROR;
+			}
+
+			if (!vehicle->transferObject(creature, seat, true))
+				return GENERALERROR;
+
+			creature->setPosition(vehicle->getPosition());
+			creature->setCurrentSpeed(0.f);
+			creature->synchronizeCloseObjects();
+			creature->setState(CreatureState::RIDINGMOUNT);
+			creature->updateCooldownTimer("mount_dismount", 2000);
+			creature->updateToDatabase();
+			return SUCCESS;
 		}
 
 		if (vehicle->getPosture() == CreaturePosture::LYINGDOWN || vehicle->getPosture() == CreaturePosture::SITTING) {
