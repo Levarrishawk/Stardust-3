@@ -14,6 +14,7 @@ local function read(file)
 end
 NONE, NAME_TAG, INVULNERABLE, AI_STATIC, AIENABLED, CONVERSABLE = 0, 1, 2, 4, 8, 32
 AI_STATIONARY, AI_LEASHING, ENTEREDAREA, MOB_NPC, TARGET = 16, 7, 33, 1, 21
+INTERESTING, NAME_GENERIC = 64, 2
 function addTemplate(key, t) assert(not templates[key]) templates[key] = t end
 function addOutfitGroup(key, t) assert(not outfits[key]) outfits[key] = t end
 function addAiTemplate(key, t) assert(not trees[key]) trees[key] = t end
@@ -36,7 +37,7 @@ for _, pair in ipairs(customMap) do
 end
 assert(tree and tree[2].name == "GetProspectFromDefenders" and tree[4].name == "CheckTargetIsValid")
 assert(tree[5].name == "SetDefenderFromProspect" and #tree == 5)
-local guards = 0
+local guards, contacts = 0, 0
 for key, t in pairs(templates) do
 	assert(t.outfit == key and outfits[key] and #outfits[key] == 1 and #outfits[key][1] >= 3)
 	assert(t.pvpBitmask == NONE and t.creatureBitmask == NONE and t.faction == "" and t.socialGroup == "")
@@ -51,10 +52,22 @@ for key, t in pairs(templates) do
 			assert(move[1]:match("^unarmed") and not move[1]:find("spin"))
 		end
 	else
-		assert(t.optionsBitmask == INVULNERABLE + (speaks and CONVERSABLE or 0) and not next(t.primaryAttacks))
+		if speaks then contacts = contacts + 1 end
+		assert(t.optionsBitmask == INVULNERABLE + (speaks and CONVERSABLE + INTERESTING or 0) and not next(t.primaryAttacks))
 	end
 end
-assert(guards == 6 and count(templates) == 19 and count(outfits) == 19)
+assert(guards == 6 and contacts == 11 and count(templates) == 19 and count(outfits) == 19)
+dofile(root .. "mobile/chandrila/trial_of_eight.lua")
+for _, fighter in ipairs({"daro", "jori", "rellan"}) do
+	local t = assert(templates["chandrila_trial_" .. fighter])
+	assert(t.optionsBitmask == AIENABLED + INTERESTING and t.conversationTemplate == "")
+end
+dofile(root .. "mobile/trainer/trainer_unarmed.lua")
+dofile(root .. "screenplays/trainers/trainerData.lua")
+local trainer = assert(templates.trainer_unarmed)
+assert(trainer.optionsBitmask == INVULNERABLE + CONVERSABLE and trainer.conversationTemplate == "unarmedTrainerConvoTemplate")
+assert(read("mobile/conversations/trainer/trainer_conv.lua"):find('createTrainerConversationTemplate("unarmedTrainerConvoTemplate", "trainer_unarmed")', 1, true))
+assert(#trainerSkills.trainer_unarmed == 18 and trainerSkills.trainer_unarmed[1] == novice and trainerSkills.trainer_unarmed[2] == master)
 assert(read("screenplays/screenplays.lua"):find('includeFile("cities/chandrila_monastery.lua")', 1, true))
 
 local now, nextID, enabled, spawns, areas = 1000, 5000000000, false, 0, 0
@@ -144,7 +157,7 @@ function spawnMobile(zone, key, respawn, x, h, y, yaw, cell)
 	assert(cell == 0 and (x - 6860)^2 + (y - 5730)^2 > 16^2 or cell == hall and h == 1.92)
 	local p = object("npc", x, y, cell)
 	p.key, p.h, p.yaw = key, h, yaw
-	roster[key:sub(#mobile + 1)] = p
+	if key ~= "trainer_unarmed" then roster[key:sub(#mobile + 1)] = p end
 	spawns = spawns + 1
 	return p
 end
@@ -189,9 +202,20 @@ local stale = pending[2]
 monastery:start()
 local current = pending
 monastery:tick(nil, stale)
-assert(pending == current and areas == 1 and spawns == 19 and count(roster) == 19)
+assert(pending == current and areas == 1 and spawns == 22 and count(roster) == 19)
+local function instructor(post, cell)
+	local p = assert(world[readData(prefix .. "trainer_" .. post)])
+	assert(p.key == "trainer_unarmed" and p.cell == cell)
+	return p
+end
+local west, east, inside = instructor("west", 0), instructor("east", 0), instructor("hall", hall)
+assert(west.x < 6860 and east.x > 6860 and west.h == 563.2 and east.h == 563.2)
 tick(40)
-assert(#speech == 0 and spawns == 19)
+assert(#speech == 0 and spawns == 22)
+world[east.id] = nil
+monastery:restaff()
+assert(spawns == 23 and instructor("east", 0) ~= east)
+assert(instructor("west", 0) == west and instructor("hall", hall) == inside)
 local function attackers(p)
 	local n = 0
 	for _, monk in pairs(roster) do if monk.defender == p then n = n + 1 end end
@@ -288,7 +312,7 @@ tick(150)
 local lost = roster.lille
 world[lost.id], world[area.id] = nil, nil
 tick(31)
-assert(areas == 2 and spawns == 20 and roster.lille ~= lost and #speech == 0)
+assert(areas == 2 and spawns == 24 and roster.lille ~= lost and #speech == 0)
 local reader = object("player", 5, 35, hall)
 reader.skills[novice] = true
 visitors = {reader, healer}
@@ -334,5 +358,5 @@ for _, post in ipairs({{"brek", 0}, {"tovin", 8}, {"talla", -6}, {"jori", 0}, {"
 	assert(count(choices) == 3)
 end
 assert(count(seen) == 21 and lines == 82)
-print("Chandrila monastery passed: 19 residents, 6 guards, warning and access, recovery, 21 exchanges, 82 lines")
+print("Chandrila monastery passed: 19 residents including 6 guards, 3 trainers, 11 marked contacts, 3 marked fighters, warning and access, recovery, 21 exchanges, 82 lines")
 return roster, templates, outfits

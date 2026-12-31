@@ -6,7 +6,7 @@ local function fighter(id, name, suit, scale, level, health, damage, moves)
 	CreatureTemplates:addCreatureTemplate(Creature:new {
 		objectName = "", customName = name, randomNameType = NAME_TAG, randomNameTag = false,
 		mobType = MOB_NPC, socialGroup = "", faction = "", level = level, chanceHit = 0.8,
-		pvpBitmask = NONE, creatureBitmask = NONE, optionsBitmask = AIENABLED,
+		pvpBitmask = NONE, creatureBitmask = NONE, optionsBitmask = AIENABLED + INTERESTING,
 		customAiMap = "chandrilaMonk", armor = 0, resists = {0,0,0,0,0,0,0,0,0},
 		damageMin = damage, damageMax = damage + 32, baseHAM = health, baseHAMmax = health,
 		baseXp = 0, lootGroups = {}, tauntable = false, conversationTemplate = "",

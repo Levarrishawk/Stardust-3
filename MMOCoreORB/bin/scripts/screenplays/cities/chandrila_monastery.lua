@@ -209,9 +209,18 @@ local groups = {
 	},
 }
 
--- Gate challenger shares the deck, without joining a guard detail or
--- changing the existing ambient partners and scene selection.
-local daro = {"daro", 6854, 563.2, 5698, 100, 0}
+-- Independent posts do not take part in the guard rotations or ambient scenes.
+-- Keep a distinct post ID for each instructor sharing the profession template.
+local independent = {
+	{"daro", 6854, 563.2, 5698, 100, 0},
+	{"trainer_west", 6834, 563.2, 5730, 84, 0, template = "trainer_unarmed"},
+	{"trainer_east", 6884.5, 563.2, 5721, -58, 0, template = "trainer_unarmed"},
+	{"trainer_hall", -7, 1.92, 35.5, 133, hall, template = "trainer_unarmed"},
+}
+
+local function templateName(post)
+	return post.template or "chandrila_monastery_" .. post[1]
+end
 
 local function site()
 	local b, room = getSceneObject(building), getSceneObject(hall)
@@ -226,31 +235,25 @@ local function actor(post)
 	local id = readData(prefix .. post[1])
 	local p = id ~= 0 and getSceneObject(id)
 	if p and SceneObject(p):isAiAgent() and SceneObject(p):getZoneName() == zone
-			and AiAgent(p):getCreatureTemplateName() == "chandrila_monastery_" .. post[1]
+			and AiAgent(p):getCreatureTemplateName() == templateName(post)
 			and not CreatureObject(p):isDead() then
 		return p
 	end
 end
 
+local function fillPost(post, group)
+	if actor(post) or readData(prefix .. "hidden:" .. post[1]) ~= 0 then return end
+	local p = spawnMobile(zone, templateName(post), 0, post[2], post[3], post[4], post[5], post[6])
+	if not p then return end
+	AiAgent(p):addObjectFlag(group and group.watch and AI_STATIONARY or AI_STATIC)
+	if group then CreatureObject(p):setMoodString("calm") end
+	writeData(prefix .. post[1], SceneObject(p):getObjectID())
+end
+
 local function staff()
-	if not actor(daro) and readData(prefix .. "hidden:daro") == 0 then
-		local p = spawnMobile(zone, "chandrila_monastery_daro", 0, daro[2], daro[3], daro[4], daro[5], 0)
-		if p then
-			AiAgent(p):addObjectFlag(AI_STATIC)
-			writeData(prefix .. "daro", SceneObject(p):getObjectID())
-		end
-	end
+	for _, post in ipairs(independent) do fillPost(post) end
 	for _, group in ipairs(groups) do
-		for _, post in ipairs(group.posts) do
-			if not actor(post) and readData(prefix .. "hidden:" .. post[1]) == 0 then
-				local p = spawnMobile(zone, "chandrila_monastery_" .. post[1], 0, post[2], post[3], post[4], post[5], post[6])
-				if p then
-					AiAgent(p):addObjectFlag(group.watch and AI_STATIONARY or AI_STATIC)
-					CreatureObject(p):setMoodString("calm")
-					writeData(prefix .. post[1], SceneObject(p):getObjectID())
-				end
-			end
-		end
+		for _, post in ipairs(group.posts) do fillPost(post, group) end
 	end
 end
 

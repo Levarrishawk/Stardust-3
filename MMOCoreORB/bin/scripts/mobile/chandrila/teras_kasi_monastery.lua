@@ -13,7 +13,7 @@ local function resident(key, name, female, scale, watch)
 	}
 
 	if not watch and key ~= "tessu" and key ~= "biri" then
-		t.optionsBitmask = INVULNERABLE + CONVERSABLE
+		t.optionsBitmask = INVULNERABLE + CONVERSABLE + INTERESTING
 		t.conversationTemplate = "chandrila_trial"
 	end
 	if watch then
