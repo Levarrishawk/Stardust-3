@@ -1,4 +1,5 @@
 #include "server/zone/objects/tangible/misc/FsBuffItem.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/packets/scene/AttributeListMessage.h"
@@ -16,6 +17,10 @@ int FsBuffItemImplementation::handleObjectMenuSelect(CreatureObject* player, byt
 		return 0;
 
 	if (selectedID == 68) {
+		if (TrialOfEight::court().entrant(player->getObjectID())) {
+			TrialOfEight::foul(player, getDisplayedName());
+			return 0;
+		}
 		uint32 buffCRC = getBuffCRC();
 
 		if (player->hasBuff(buffCRC)) {

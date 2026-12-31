@@ -12,7 +12,7 @@ local function read(file)
 	f:close()
 	return text
 end
-NONE, NAME_TAG, INVULNERABLE, AI_STATIC, AIENABLED = 0, 1, 2, 4, 8
+NONE, NAME_TAG, INVULNERABLE, AI_STATIC, AIENABLED, CONVERSABLE = 0, 1, 2, 4, 8, 32
 AI_STATIONARY, AI_LEASHING, ENTEREDAREA, MOB_NPC, TARGET = 16, 7, 33, 1, 21
 function addTemplate(key, t) assert(not templates[key]) templates[key] = t end
 function addOutfitGroup(key, t) assert(not outfits[key]) outfits[key] = t end
@@ -41,7 +41,8 @@ for key, t in pairs(templates) do
 	assert(t.outfit == key and outfits[key] and #outfits[key] == 1 and #outfits[key][1] >= 3)
 	assert(t.pvpBitmask == NONE and t.creatureBitmask == NONE and t.faction == "" and t.socialGroup == "")
 	assert(t.baseXp == 0 and not next(t.lootGroups) and not next(t.secondaryAttacks))
-	assert(t.conversationTemplate == "" and t.randomNameType == NAME_TAG and #t.templates == 1)
+	local speaks = not t.customAiMap and key ~= mobile .. "tessu" and key ~= mobile .. "biri"
+	assert(t.conversationTemplate == (speaks and "chandrila_trial" or "") and t.randomNameType == NAME_TAG and #t.templates == 1)
 	if t.customAiMap then
 		guards = guards + 1
 		assert(t.customAiMap == "chandrilaMonk" and t.optionsBitmask == AIENABLED + INVULNERABLE)
@@ -50,10 +51,10 @@ for key, t in pairs(templates) do
 			assert(move[1]:match("^unarmed") and not move[1]:find("spin"))
 		end
 	else
-		assert(t.optionsBitmask == INVULNERABLE and not next(t.primaryAttacks))
+		assert(t.optionsBitmask == INVULNERABLE + (speaks and CONVERSABLE or 0) and not next(t.primaryAttacks))
 	end
 end
-assert(guards == 6 and count(templates) == 18 and count(outfits) == 18)
+assert(guards == 6 and count(templates) == 19 and count(outfits) == 19)
 assert(read("screenplays/screenplays.lua"):find('includeFile("cities/chandrila_monastery.lua")', 1, true))
 
 local now, nextID, enabled, spawns, areas = 1000, 5000000000, false, 0, 0
@@ -188,9 +189,9 @@ local stale = pending[2]
 monastery:start()
 local current = pending
 monastery:tick(nil, stale)
-assert(pending == current and areas == 1 and spawns == 18 and count(roster) == 18)
+assert(pending == current and areas == 1 and spawns == 19 and count(roster) == 19)
 tick(40)
-assert(#speech == 0 and spawns == 18)
+assert(#speech == 0 and spawns == 19)
 local function attackers(p)
 	local n = 0
 	for _, monk in pairs(roster) do if monk.defender == p then n = n + 1 end end
@@ -287,7 +288,7 @@ tick(150)
 local lost = roster.lille
 world[lost.id], world[area.id] = nil, nil
 tick(31)
-assert(areas == 2 and spawns == 19 and roster.lille ~= lost and #speech == 0)
+assert(areas == 2 and spawns == 20 and roster.lille ~= lost and #speech == 0)
 local reader = object("player", 5, 35, hall)
 reader.skills[novice] = true
 visitors = {reader, healer}
@@ -307,7 +308,7 @@ tick(4)
 assert(#speech == 3 and not roster.veya.looking)
 -- Isolate each pair to exercise all scenes, pauses and original headings.
 local seen, lines = {}, 0
-for _, post in ipairs({{"brek", 0}, {"tovin", 8}, {"talla", -6}, {"jori", 0}, {"sarek", 6}, {"ama", -8}, {"veya", 0}}) do
+for _, post in ipairs({{"brek", 0}, {"tovin", 8}, {"talla", -6}, {"jori", 0}, {"rellan", 6}, {"ama", -8}, {"veya", 0}}) do
 	local first = post[1]
 	local a = roster[first]
 	local p = object("player", a.x + post[2], a.y, a.cell)
@@ -333,5 +334,5 @@ for _, post in ipairs({{"brek", 0}, {"tovin", 8}, {"talla", -6}, {"jori", 0}, {"
 	assert(count(choices) == 3)
 end
 assert(count(seen) == 21 and lines == 82)
-print("Chandrila monastery passed: 18 residents, 6 guards, warning and access, recovery, 21 exchanges, 82 lines")
+print("Chandrila monastery passed: 19 residents, 6 guards, warning and access, recovery, 21 exchanges, 82 lines")
 return roster, templates, outfits

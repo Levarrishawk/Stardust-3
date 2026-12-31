@@ -6,6 +6,9 @@
  */
 
 #include "DirectorManager.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
+#include "server/zone/objects/creature/ai/AiAgent.h"
+#include "server/zone/objects/creature/ai/CreatureTemplate.h"
 #include "server/zone/objects/cell/CellObject.h"
 #include "server/zone/objects/creature/LuaCreatureObject.h"
 #include "templates/params/creature/ObjectFlag.h"
@@ -515,6 +518,7 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	luaEngine->registerFunction("getRegion", getRegion);
 	luaEngine->registerFunction("writeScreenPlayData", writeScreenPlayData);
 	luaEngine->registerFunction("readScreenPlayData", readScreenPlayData);
+	luaEngine->registerFunction("trialOfEight", trialOfEight);
 	luaEngine->registerFunction("deleteScreenPlayData", deleteScreenPlayData);
 	luaEngine->registerFunction("clearScreenPlayData", clearScreenPlayData);
 	luaEngine->registerFunction("getObjectTemplatePathByCRC", getObjectTemplatePathByCRC);
@@ -1227,6 +1231,75 @@ int DirectorManager::getFormattedTime(lua_State* L) {
 	lua_pushstring(L, now.getFormattedTime().toCharArray());
 
 	return 1;
+}
+
+// Only the referee can start a pair. A fresh NPC ID fences off late Lua callbacks.
+// The combat hooks operate synchronously under the actors' ordinary locks.
+int DirectorManager::trialOfEight(lua_State* L) {
+	if (lua_gettop(L) != 3 || !lua_isstring(L, 1)) return 0;
+	const String op = lua_tostring(L, 1);
+	const uint64 p = lua_tointeger(L, 2), n = lua_tointeger(L, 3);
+	auto& court = TrialOfEight::court();
+	auto reply = [L](int code) { lua_pushinteger(L, code); return 1; };
+	if (op == "poll") return reply(court.result(p, n));
+	if (op != "begin" && op != "check" && !court.owns(p, n)) return reply(0);
+
+	auto server = ServerCore::getZoneServer();
+	Reference<SceneObject*> a = server->getObject(p);
+	Reference<SceneObject*> b = server->getObject(n);
+	auto* player = a != nullptr && a->isPlayerCreature() ? a->asCreatureObject() : nullptr;
+	auto* foe = b != nullptr && b->isAiAgent() ? b->asAiAgent() : nullptr;
+	if (op == "end" || op == "freeze") {
+		court.stop(p, TrialOfEight::Interrupted);
+		if (player) {
+			Locker lock(player);
+			player->clearQueueActions(true);
+			player->clearCombatState(true);
+		}
+		if (foe) {
+			Locker lock(foe);
+			foe->setPvpStatusBitmask(0, true);
+			foe->clearQueueActions(true);
+			foe->clearCombatState(true);
+		}
+		const int result = court.result(p, n);
+		if (op == "end") court.release(p, n);
+		return reply(result);
+	}
+	if (!player || !foe) return reply(-1);
+	Locker first(player);
+	Locker second(foe, player);
+	if (!foe->getCreatureTemplate() || !foe->getCreatureTemplate()->getTemplateName().beginsWith("chandrila_trial_") ||
+			!player->getZone() || player->getZone() != foe->getZone() || player->getZone()->getZoneName() != "chandrila" ||
+			!player->isOnline() || !player->hasSkill("combat_unarmed_master") || player->isRidingMount() ||
+			player->isDead() || player->isIncapacitated() || foe->isDead() || foe->isIncapacitated() ||
+			!player->isInRange(foe, 32.f)) return reply(-1);
+	if (op == "check" || op == "begin") {
+		if (player->isInCombat() || player->isEntertaining() || foe->isInCombat() ||
+				player->getHAM(0) * 4 <= player->getMaxHAM(0) - player->getWounds(0)) return reply(-1);
+		if (!TrialOfEight::bare(player) || !TrialOfEight::bare(foe)) return reply(-2);
+		if (TrialOfEight::armored(player) || TrialOfEight::armored(foe)) return reply(-5);
+		if (op == "check") return reply(1);
+		if (!court.reserve(p, n)) return reply(-3);
+		if (!TrialOfEight::purge(player) || player->getHAM(0) * 4 <= player->getMaxHAM(0) - player->getWounds(0)) {
+			court.release(p, n);
+			return reply(-4);
+		}
+		// The field and the restrictions are up, but neither fighter can hit
+		// until the movement updates and opening gong arrive.
+		return reply(TrialOfEight::Preparing);
+	} else if (op == "gong") {
+		if (!TrialOfEight::bare(player) || !TrialOfEight::bare(foe) ||
+				TrialOfEight::armored(player) || TrialOfEight::armored(foe) || !court.start(p, n)) return reply(-1);
+		foe->setPvpStatusBitmask(ObjectFlag::ATTACKABLE, true);
+	} else if (court.owns(p, n) && court.active()) {
+		if (op == "yield") court.stop(p, TrialOfEight::Lost);
+		else if (op == "rush" || op == "counter" || op == "sweep") {
+			const String strike = op == "rush" ? "unarmedhit2" : (op == "counter" ? "unarmedcombo2" : "unarmedknockdown1");
+			foe->enqueueCommand(strike.hashCode(), 0, p, "");
+		}
+	}
+	return reply(court.result(p, n));
 }
 
 int DirectorManager::readScreenPlayData(lua_State* L) {

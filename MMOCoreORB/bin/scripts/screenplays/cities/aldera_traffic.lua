@@ -73,6 +73,7 @@ local function feederBend(path,x,y,offset)
 	for i=1,16 do
 		local a=i*math.pi/32
 		add(path,x+offset*math.cos(a),y-math.abs(offset)*math.sin(a),6)
+		path[#path].arc=true
 		path[#path].bend=true
 	end
 end
@@ -109,6 +110,7 @@ local function corner(route,x,y,r,from,to,limit)
 		local a=angle*math.pi/2
 		add(route,x+r*math.cos(a),y+r*math.sin(a),speed)
 		route[#route].bend=true
+		route[#route].arc=angle~=from
 	end
 	point(from,limit)
 	for i=1,16 do point(from+(to-from)*i/16,min(limit or 18,sqrt(5.5*r))) end
@@ -210,7 +212,10 @@ bankReturn(path)
 local function boulevardLines(road,reach)
 	local lane=road.departure
 	road.lines={}
-	for inset=0,12,3 do
+	-- The Capitol curb turnaround starts 11 m beyond the median one.
+	-- A 12 m inset would pull its arc inside the deepest median turn.
+	local maxInset=lane==south+4 and 9 or 12
+	for inset=0,maxInset,3 do
 		for i=1,4 do
 			local line={extend=inset>0 and i or nil}
 			loop(line,lane,reach-inset,offset(lane)+(i-2.5)*0.1)
@@ -640,10 +645,13 @@ local function safeSpeed(d,path,nearby,clearance,x,y,dx,dy,speed)
 					(split or leaving or ((d.turn~=0 or path[d.index].bend) and onBend(path,d.index,x,y,actor))) then
 				local separation=distance(rx,ry)
 				local space=separation-d.nose-6.5
-				if path[d.index].radius then
-					-- On a U-turn the corners sweep a wider arc. The V-35's
-					-- half diagonal is 6.59 m. The bound below adds 0.5 m.
-					space=min(space,separation-distance(d.nose,d.width)-6.6+0.5)
+				if path[d.index].radius or path[d.index].arc then
+					-- Reserve both swept corners on the arc. The V-35's
+					-- half diagonal is 6.59 m. Only the braking calculation
+					-- below includes the half-metre allowance.
+					local corners=separation-distance(d.nose,d.width)-6.6
+					room=min(room,corners)
+					space=min(space,corners+0.5)
 				end
 				if leaving then space=min(space,ahead-d.nose-3.1) end
 				room=min(room,space)
@@ -957,7 +965,10 @@ function T.move(p,args,interval)
 	local norm = distance(dx,dy)
 	dx,dy=dx/norm,dy/norm
 	local remaining = length+path.length-target.along
-	local want = min(d.cruise,speedLimit(target,d))
+	-- Clear the fountain promptly even for a slow cruiser. The approach,
+	-- turn speed limits and obstacle checks still constrain actual speed.
+	local cruise=d.turn~=0 and max(d.cruise,11) or d.cruise
+	local want = min(cruise,speedLimit(target,d))
 	local room = math.huge
 	local granted = false
 	local reason,blocker
@@ -1019,7 +1030,9 @@ function T.move(p,args,interval)
 		end
 	end
 
-	local speed = min(d.speed+d.accel*dt,max(d.speed-4*dt,want),room/dt)
+	-- Drivers pull away more briskly only after winning the junction.
+	local accel=(granted or d.turn~=0) and (4+d.style*0.01) or d.accel
+	local speed = min(d.speed+accel*dt,max(d.speed-4*dt,want),room/dt)
 	if speed<0.03 then
 		if not reason then
 			local signal=d.turn==0 and d.ticket~=0 and not permitted(readData(prefix.."phase"),d.ticket%100)

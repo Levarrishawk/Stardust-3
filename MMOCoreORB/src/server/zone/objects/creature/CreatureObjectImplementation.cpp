@@ -3,6 +3,7 @@
 		See file COPYING for copying conditions. */
 
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
 #include "server/zone/objects/creature/ai/HelperDroidObject.h"
@@ -1257,6 +1258,9 @@ void CreatureObjectImplementation::setHAM(int type, int value,
 }
 
 int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int damageType, float damage, bool destroy, const String& xp, bool notifyClient, bool isCombatAction) {
+	auto& court = TrialOfEight::court();
+	if (court.contains(getObjectID()) && (!court.active() || attacker == nullptr ||
+			(attacker != asCreatureObject() && !court.permits(getObjectID(), attacker->getObjectID())))) return 0;
 	if (attacker->isCreatureObject()) {
 		CreatureObject* creature = attacker->asCreatureObject();
 
@@ -1269,6 +1273,9 @@ int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int da
 }
 
 int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int damageType, float damage, bool destroy, bool notifyClient, bool isCombatAction) {
+	auto& court = TrialOfEight::court();
+	if (court.contains(getObjectID()) && (!court.active() || attacker == nullptr ||
+			(attacker != asCreatureObject() && !court.permits(getObjectID(), attacker->getObjectID())))) return 0;
 	if (damageType < 0 || damageType >= hamList.size()) {
 		error("incorrect damage type in CreatureObjectImplementation::inflictDamage");
 		return 0;
@@ -1293,6 +1300,8 @@ int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int da
 		setHAM(CreatureAttribute::MIND, 2000);
 
 	int newValue = currentValue - (int)damage;
+	if (court.contains(getObjectID()) && damageType == CreatureAttribute::HEALTH)
+		newValue = court.health(getObjectID(), newValue, getMaxHAM(damageType) - getWounds(damageType));
 
 	// info(true) << "Inflict Damage: Type = " << damageType << " Damage Amount = " << damage << " Current Value = " << currentValue;
 
@@ -1355,6 +1364,7 @@ int CreatureObjectImplementation::inflictDamage(TangibleObject* attacker, int da
 }
 
 int CreatureObjectImplementation::healDamage(TangibleObject* healer, int damageType, int damage, bool notifyClient, bool notifyObservers) {
+	if (TrialOfEight::court().contains(getObjectID()) && healer != asCreatureObject()) return 0;
 	if (damage == 0)
 		return 0;
 
@@ -1423,6 +1433,7 @@ int CreatureObjectImplementation::healDamage(TangibleObject* healer, int damageT
 
 int CreatureObjectImplementation::healWound(TangibleObject* healer,
 		int damageType, int damage, bool notifyClient, bool notifyObservers) {
+	if (TrialOfEight::court().contains(getObjectID()) && healer != asCreatureObject()) return 0;
 	if (damage == 0)
 		return 0;
 
@@ -3155,6 +3166,8 @@ void CreatureObjectImplementation::updateToDatabaseAllObjects(bool startTask) {
 }
 
 void CreatureObjectImplementation::addBuff(Buff* buff) {
+	if (buff && TrialOfEight::court().contains(getObjectID()) && TrialOfEight::enhancement(buff) &&
+			!(TrialOfEight::court().active() && buff->getBuffCRC() == BuffCRC::SKILL_BUFF_POWERBOOST)) return;
 	if (buff == nullptr)
 		return;
 
@@ -3718,6 +3731,7 @@ bool CreatureObjectImplementation::isAttackableBy(TangibleObject* object) {
 }
 
 bool CreatureObjectImplementation::isAttackableBy(TangibleObject* object, bool bypassDeadCheck) {
+	if (object != nullptr && !TrialOfEight::court().permits(getObjectID(), object->getObjectID())) return false;
 	/*
 	* This function should return true if this creature is attackable by the passed Tangible Object
 	*/
@@ -3799,6 +3813,7 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* object) {
 * This will pass the bitmask to the client to show this creature as attackable.
 */
 bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool bypassDeadCheck, bool allowCriminalActivity) {
+	if (creature != nullptr && !TrialOfEight::court().permits(getObjectID(), creature->getObjectID())) return false;
 	if (creature == nullptr || creature == asCreatureObject())
 		return false;
 
@@ -4004,6 +4019,8 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool
 }
 
 bool CreatureObjectImplementation::isHealableBy(CreatureObject* healerCreo) {
+	if (healerCreo != asCreatureObject() && (TrialOfEight::court().contains(getObjectID()) ||
+			(healerCreo && TrialOfEight::court().contains(healerCreo->getObjectID())))) return false;
 	if (healerCreo == asCreatureObject())
 		return true;
 

@@ -6,6 +6,7 @@
  */
 
 #include "PlayerContainerComponent.h"
+#include "server/zone/managers/combat/TrialBout.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/player/FactionStatus.h"
@@ -27,6 +28,11 @@ int PlayerContainerComponent::checkEquipmentRequirements(SceneObject* sceneObjec
 	}
 
 	if (object->isTangibleObject() && containmentType == 4) {
+		if (TrialOfEight::court().entrant(creo->getObjectID()) &&
+				(object->isWeaponObject() || object->isArmorObject() || object->isPsgArmorObject())) {
+			errorDescription = "The Trial of Eight requires bare hands and no armor. Leave it in your pack.";
+			return TransferErrorCode::PLAYERUSEMASKERROR;
+		}
 		TangibleObject* wearable = cast<TangibleObject*>(object);
 
 		SharedTangibleObjectTemplate* tanoData = dynamic_cast<SharedTangibleObjectTemplate*>(wearable->getObjectTemplate());

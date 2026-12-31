@@ -1,4 +1,4 @@
--- The Late Gong. No draw, training or quest progress is enabled here.
+-- The Late Gong. The Trial of Eight borrows individual residents during bouts.
 ChandrilaMonastery = ScreenPlay:new {
 	numberOfActs = 1,
 	screenplayName = "ChandrilaMonastery"
@@ -71,7 +71,7 @@ local groups = {
 				{1, "I'm standing on your sash."},
 			},
 			{
-				{2, "When I make Master, I want Sarek first."},
+				{2, "When I make Master, I want Rellan first."},
 				{1, "Have you asked him?"},
 				{2, "He'd laugh."},
 				{1, "He'd say yes. That's the part that worries me."},
@@ -131,7 +131,7 @@ local groups = {
 	},
 	{ -- East gallery
 		posts = {
-			{"sarek", 6885, 563.2, 5736, -18, 0},
+			{"rellan", 6885, 563.2, 5736, -18, 0},
 			{"kee", 6884, 563.2, 5739, 162, 0},
 		},
 		scenes = {
@@ -209,6 +209,10 @@ local groups = {
 	},
 }
 
+-- Gate challenger shares the deck, without joining a guard detail or
+-- changing the existing ambient partners and scene selection.
+local daro = {"daro", 6854, 563.2, 5698, 100, 0}
+
 local function site()
 	local b, room = getSceneObject(building), getSceneObject(hall)
 	if b and SceneObject(b):isBuildingObject() and SceneObject(b):getZoneName() == zone
@@ -229,9 +233,16 @@ local function actor(post)
 end
 
 local function staff()
+	if not actor(daro) and readData(prefix .. "hidden:daro") == 0 then
+		local p = spawnMobile(zone, "chandrila_monastery_daro", 0, daro[2], daro[3], daro[4], daro[5], 0)
+		if p then
+			AiAgent(p):addObjectFlag(AI_STATIC)
+			writeData(prefix .. "daro", SceneObject(p):getObjectID())
+		end
+	end
 	for _, group in ipairs(groups) do
 		for _, post in ipairs(group.posts) do
-			if not actor(post) then
+			if not actor(post) and readData(prefix .. "hidden:" .. post[1]) == 0 then
 				local p = spawnMobile(zone, "chandrila_monastery_" .. post[1], 0, post[2], post[3], post[4], post[5], post[6])
 				if p then
 					AiAgent(p):addObjectFlag(group.watch and AI_STATIONARY or AI_STATIC)
@@ -241,6 +252,10 @@ local function staff()
 			end
 		end
 	end
+end
+
+function ChandrilaMonastery:restaff()
+	if site() then staff() end
 end
 
 local function ensureArea()

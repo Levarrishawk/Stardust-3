@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/objects/tangible/misc/DeadEyePrototype.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/packets/scene/AttributeListMessage.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
@@ -29,6 +30,10 @@ int DeadEyePrototypeImplementation::handleObjectMenuSelect(CreatureObject* playe
 	if (player->isDead() || player->isIncapacitated())
 		return 0;
 
+	if (TrialOfEight::court().entrant(player->getObjectID())) {
+		TrialOfEight::foul(player, getDisplayedName());
+		return 0;
+	}
 	uint32 buffCRC = STRING_HASHCODE("dead_eye");
 
 	if (player->hasBuff(buffCRC)) {

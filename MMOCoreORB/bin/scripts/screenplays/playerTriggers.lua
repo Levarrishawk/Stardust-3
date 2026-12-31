@@ -22,6 +22,7 @@ function PlayerTriggers:playerLoggedIn(pPlayer)
 	if ChandrilaBerth then ChandrilaBerth:playerLoggedIn(pPlayer) end
 	if ChandrilaClaims then ChandrilaClaims:playerLoggedIn(pPlayer) end
 	if ChandrilaDesk then ChandrilaDesk:playerLoggedIn(pPlayer) end
+	if ChandrilaTrial then ChandrilaTrial:playerLoggedIn(pPlayer) end
 	if BilbousaTinFinch then BilbousaTinFinch:playerLoggedIn(pPlayer) end
 	if BilbousaThirdBell then BilbousaThirdBell:playerLoggedIn(pPlayer) end
 	if BilbousaMatterOfInterest then BilbousaMatterOfInterest:playerLoggedIn(pPlayer) end
@@ -82,6 +83,7 @@ function PlayerTriggers:playerLoggedOut(pPlayer)
 	end
 	if RebelPassenger then RebelPassenger:playerLoggedOut(pPlayer) end
 	if ChandrilaKettle then ChandrilaKettle:playerLoggedOut(pPlayer) end
+	if ChandrilaTrial then ChandrilaTrial:playerLoggedOut(pPlayer) end
 	if coruscant_racetrack_screenplay then coruscant_racetrack_screenplay:endSession(pPlayer) end
 	if bilbousa_circuit_screenplay then bilbousa_circuit_screenplay:endSession(pPlayer) end
 	ServerEventAutomation:playerLoggedOut(pPlayer)

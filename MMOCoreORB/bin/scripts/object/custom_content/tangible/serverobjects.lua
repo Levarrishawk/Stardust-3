@@ -73,5 +73,6 @@ includeFile("custom_content/tangible/terminal/senate_delegation_lift.lua")
 includeFile("custom_content/tangible/terminal/senate_pod_control.lua")
 includeFile("custom_content/tangible/terminal/senate_plinth_terminal.lua")
 includeFile("custom_content/tangible/veteran_reward/serverobjects.lua")
+includeFile("custom_content/tangible/trial_field.lua")
 
 

@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/managers/objectcontroller/ObjectController.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/managers/objectcontroller/command/CommandConfigManager.h"
 #include "server/zone/managers/objectcontroller/command/CommandList.h"
 #include "server/zone/managers/skill/SkillModManager.h"
@@ -144,6 +145,44 @@ float ObjectControllerImplementation::activateCommand(CreatureObject* object, un
 			logAdminCommand(object, queueCommand, targetID, arguments);
 		} catch (const Exception& e) {
 			Logger::error("Unhandled Exception logging admin commands" + e.getMessage());
+		}
+	}
+
+	// Check execution (including macros), not queuing or cancellation.
+	auto& court = TrialOfEight::court();
+	if (court.entrant(object->getObjectID()) && court.active()) {
+		const String& command = queueCommand->getQueueCommandName();
+		const String name = command.toLowerCase();
+		auto skills = SkillManager::instance();
+		const char* grant = TrialOfEight::source(name);
+		if (!object->hasSkill("combat_unarmed_master")) {
+			court.stop(object->getObjectID(), TrialOfEight::Interrupted);
+			object->clearQueueAction(actionCount, 0, 2);
+			return 0.f;
+		}
+		if (grant != nullptr) {
+			// Verify the exact granting box and the server's live skill table.
+			// A missing grant is an installation/eligibility fault, not cheating.
+			const auto* box = skills->getSkill(String(grant));
+			const auto* granted = box ? box->getAbilities() : nullptr;
+			bool found = false;
+			for (int i = 0; granted && i < granted->size(); ++i)
+				if (granted->get(i).toLowerCase() == name) { found = true; break; }
+			if (!found || !object->hasSkill(grant)) {
+				court.stop(object->getObjectID(), TrialOfEight::Interrupted);
+				object->clearQueueAction(actionCount, 0, 2);
+				return 0.f;
+			}
+		} else if (name == "peace") {
+			court.stop(object->getObjectID(), TrialOfEight::Lost);
+		} else if (name != "stand" && name != "kneel" && name != "prone" && name != "sit" &&
+				name != "attack" && name != "defaultattack" &&
+				(queueCommand->isCombatCommand() || characterAbility.length() > 1 ||
+				 skills->isSkillCommand(name) || skills->getAbility(command) != nullptr ||
+				 name.beginsWith("throw") || name.beginsWith("heal") || name == "centerofbeing" || name == "burstrun")) {
+			TrialOfEight::foul(object, command);
+			object->clearQueueAction(actionCount, 0, 2);
+			return 0.f;
 		}
 	}
 

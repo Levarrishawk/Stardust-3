@@ -6,6 +6,7 @@
  */
 
 #include <engine/core/ManagedReference.h>
+#include "server/zone/managers/combat/TrialBout.h"
 #include <server/zone/CloseObjectsVector.h>
 #include <engine/util/u3d/Vector3.h>
 #include <system/lang/IllegalArgumentException.h>
@@ -4135,6 +4136,9 @@ int AiAgentImplementation::notifyConverseObservers(CreatureObject* converser) {
 }
 
 int AiAgentImplementation::inflictDamage(TangibleObject* attacker, int damageType, float damage, bool destroy, bool notifyClient, bool isCombatAction) {
+	auto& court = TrialOfEight::court();
+	if (court.contains(getObjectID()) && (!court.active() || attacker == nullptr ||
+			(attacker != asCreatureObject() && !court.permits(getObjectID(), attacker->getObjectID())))) return 0;
 	lastDamageReceived.updateToCurrentTime();
 
 	activateRecovery();
@@ -4150,6 +4154,9 @@ int AiAgentImplementation::inflictDamage(TangibleObject* attacker, int damageTyp
 }
 
 int AiAgentImplementation::inflictDamage(TangibleObject* attacker, int damageType, float damage, bool destroy, const String& xp, bool notifyClient, bool isCombatAction) {
+	auto& court = TrialOfEight::court();
+	if (court.contains(getObjectID()) && (!court.active() || attacker == nullptr ||
+			(attacker != asCreatureObject() && !court.permits(getObjectID(), attacker->getObjectID())))) return 0;
 	lastDamageReceived.updateToCurrentTime();
 
 	activateRecovery();
@@ -4477,6 +4484,7 @@ bool AiAgentImplementation::isAggressive(TangibleObject* target) {
 }
 
 bool AiAgentImplementation::isAttackableBy(TangibleObject* object) {
+	if (object != nullptr && !TrialOfEight::court().permits(getObjectID(), object->getObjectID())) return false;
 	/*
 	* This function should return true if this creature is attackable by the passed Tangible Object
 	*/
@@ -4539,6 +4547,7 @@ bool AiAgentImplementation::isAttackableBy(TangibleObject* object) {
 }
 
 bool AiAgentImplementation::isAttackableBy(CreatureObject* creature) {
+	if (creature != nullptr && !TrialOfEight::court().permits(getObjectID(), creature->getObjectID())) return false;
 	if (creature == nullptr || asAiAgent() == creature)
 		return false;
 

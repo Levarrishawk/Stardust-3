@@ -189,6 +189,11 @@ public:
 		return skillMap.get(hashCode).get();
 	}
 
+	// Queue names are lower case, while many skill table grants are mixed case.
+	bool isSkillCommand(const String& command) const {
+		return professionCatalogReady && professionCatalog.knowsAbility(command.toCharArray());
+	}
+
 	Ability* getAbility(const String& abilityName) const {
 		return abilityMap.get(abilityName).get();
 	}

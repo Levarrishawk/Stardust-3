@@ -8,6 +8,7 @@
 #include "server/zone/Zone.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "templates/params/creature/PlayerArrangement.h"
+#include "server/zone/managers/combat/TrialBout.h"
 #include "server/zone/objects/player/PlayerObject.h"
 
 #include "server/zone/packets/object/ObjectControllerMessageCallback.h"
@@ -200,6 +201,13 @@ public:
 
 		if (ghost->isTeleporting()) {
 			return updateError(creO, "!teleporting");
+		}
+
+		auto& court = TrialOfEight::court();
+		if (court.raised() && zone->getZoneName() == "chandrila" &&
+				court.blocks(creO->getObjectID(), creO->getWorldPosition().getX(), creO->getWorldPosition().getY(),
+						transform.getPositionX(), transform.getPositionY())) {
+			return updateError(creO, "Trial of Eight force field", true);
 		}
 
 		deltaTime = timeStamp - ghost->getClientLastMovementStamp();

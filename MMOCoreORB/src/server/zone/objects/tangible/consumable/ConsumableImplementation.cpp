@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/objects/tangible/consumable/Consumable.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/creature/buffs/DurationBuff.h"
@@ -127,6 +128,11 @@ int ConsumableImplementation::handleObjectMenuSelect(CreatureObject* player, byt
 
 	if (selectedID != 20) {
 		return TangibleObjectImplementation::handleObjectMenuSelect(player, selectedID);
+	}
+
+	if (TrialOfEight::court().entrant(player->getObjectID())) {
+		TrialOfEight::foul(player, getDisplayedName());
+		return 0;
 	}
 
 	if (speciesRestriction == "pets") {

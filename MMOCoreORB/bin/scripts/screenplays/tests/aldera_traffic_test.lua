@@ -450,6 +450,41 @@ do
 	seed=saved
 end
 
+-- A cautious driver with a clear grant at each stop line can cross
+-- from rest in 8.5 s through or one busy green (10.6 s) for the left turn.
+do
+	local saved=seed
+	for _,case in ipairs({
+		{6,1184.1,-1375,31,1}, {2,1158,-1417.1,24,64000},
+		{1,1115.9,-1391,14,127000}, {4,1142,-1348.9,42,1}
+	}) do
+		local road,x,y,turn,roll=case[1],case[2],case[3],case[4],case[5]
+		reset()
+		T.startSignals(now)
+		writeData(prefix.."phase",T.turns[turn].departure%2==1 and 1 or 4)
+		seed=1 -- Minimum driver style.
+		local car=driver(road,#T.roads[road],x,y)
+		seed=roll
+		tick(1)
+		assert(readData(prefix.."ticket1")%100==turn and car.speed==0)
+		local crossing=T.turns[turn]
+		local done=false
+		local greenTicks=turn==14 and 106 or 85
+		for i=1,greenTicks do
+			tick(1)
+			local current,_,_,active=decode(car)
+			if active==turn then
+				assert(car.speed<=crossing[1].limit,"junction speed limit")
+			elseif current~=road then
+				done=true
+				break
+			end
+		end
+		assert(done,"missed clear green for movement "..turn)
+	end
+	seed=saved
+end
+
 -- A stopped car in the adjacent lane does not halt a passing driver.
 for _,pair in ipairs({{1,9},{2,10},{4,11},{3,6}}) do
 	for lane=1,2 do
@@ -766,6 +801,35 @@ for _,id in ipairs({12,13}) do
 	obstacles=id==12 and {{1134,-1280,0,-12,true}} or {{1166,-1500,0,12,true}}
 	tick(90)
 	assert((id==12 and decode(car)==4 and car.y>-1323.5) or (id==13 and decode(car)==2 and car.y<-1464.5))
+end
+
+-- The outer Capitol turn must stay outside even the deepest inner
+-- turnaround. Protect the swept corners when two models are on the arc.
+do
+	local saved=seed
+	for _,line in ipairs(T.roads[10].lines) do
+		assert(line[2][2]<=T.roads[2][2][2],"Capitol curb turn cuts inside the median turn")
+	end
+	local function checkCorners(car,x,y)
+		obstacles={{x,y,0,0,true}}
+		tick(100)
+		local gap=math.sqrt((car.x-x)^2+(car.y-y)^2)
+		assert(car.speed==0 and gap>=math.sqrt(2.91^2+1.81^2)+6.6,"front corner clipped the turning V-35")
+		obstacles={}
+		tick(10)
+		assert(car.speed>0,"follower did not restart")
+	end
+	reset()
+	local start=T.roads[10].lines[1][9]
+	local leader=T.roads[10].lines[3][22]
+	seed=8250
+	local car=driver(10,10,start[1],start[2],"landspeeder_x34")
+	car.state=car.state:gsub(",%d+$",",1")
+	checkCorners(car,leader[1],leader[2])
+	reset()
+	seed=8250
+	checkCorners(driver(5,27,1134,-1292,"landspeeder_x34"),1124.41,-1307.5)
+	seed=saved
 end
 
 -- A Bank-bound car may stop just outside the straight sight line.

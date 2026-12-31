@@ -12,6 +12,10 @@ local function resident(key, name, female, scale, watch)
 		primaryAttacks = {}, secondaryAttacks = {}, conversationTemplate = ""
 	}
 
+	if not watch and key ~= "tessu" and key ~= "biri" then
+		t.optionsBitmask = INVULNERABLE + CONVERSABLE
+		t.conversationTemplate = "chandrila_trial"
+	end
 	if watch then
 		t.optionsBitmask = AIENABLED + INVULNERABLE
 		t.customAiMap = "chandrilaMonk"
@@ -36,13 +40,14 @@ resident("talren", "Talren (Teras Kasi Monk)", false, 1.09, true)
 resident("iri", "Iri Ve (Teras Kasi Monk)", true, 0.96, true)
 resident("nema", "Nema Dal (Teras Kasi Monk)", true, 1.04, true)
 
+resident("daro", "Daro Pell (Challenger)", false, 1.01)
 resident("tovin", "Tovin Sar (Instructor)", false, 1.03)
 resident("lille", "Lille Nemm (Novice)", true, 0.96)
 resident("talla", "Talla Ven (Keeper of the Gong)", true, 1.03)
 resident("pog", "Pog Kel (Novice)", false, 0.94)
 resident("jori", "Jori Den (Returning Finalist)", false, 1.04)
 resident("tessu", "Tessu Mar (Healer)", true, 0.98)
-resident("sarek", "Sarek Vann (Reigning Champion)", false, 1.08)
+resident("rellan", "Rellan Vann (Reigning Champion)", false, 1.08)
 resident("kee", "Kee Lor (Second)", true, 1.01)
 resident("ama", "Ama Sol (Monastery Cook)", true, 0.95)
 resident("biri", "Biri Tep (Water Bearer)", false, 0.99)

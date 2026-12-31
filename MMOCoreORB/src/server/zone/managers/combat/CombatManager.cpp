@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/managers/skill/SkillManager.h"
+#include "server/zone/managers/combat/TrialOfEight.h"
 #include "server/zone/managers/skill/ProfessionEffectContext.h"
 #include "CombatManager.h"
 #include "CreatureAttackData.h"
@@ -1172,6 +1173,22 @@ int CombatManager::doCombatAction(CreatureObject* attacker, WeaponObject* weapon
 	if (data.getCommand() == nullptr)
 		return -3;
 
+	if (!attacker || !defenderObject) return -1;
+	auto& court = TrialOfEight::court();
+	const auto actor = attacker->getObjectID();
+	if (court.contains(actor)) {
+		const String name = data.getCommandName().toLowerCase();
+		const bool armed = weapon != attacker->getDefaultWeapon() || !TrialOfEight::bare(attacker);
+		if (armed || (name != "attack" && name != "defaultattack" && !TrialOfEight::technique(name))) {
+			if (court.entrant(actor))
+				TrialOfEight::foul(attacker, armed && weapon ? weapon->getDisplayedName() : data.getCommandName());
+			else
+				court.stop(actor, TrialOfEight::Interrupted);
+			return -1;
+		}
+	}
+	if (!court.permits(actor, defenderObject->getObjectID())) return -1;
+
 	if (!startCombat(attacker, defenderObject, true, data.getHitIncapTarget()))
 		return -1;
 
@@ -1203,7 +1220,7 @@ int CombatManager::doCombatAction(CreatureObject* attacker, WeaponObject* weapon
 		}
 	}
 
-	if (data.getCommand()->isAreaAction() || data.getCommand()->isConeAction()) {
+	if (!court.contains(actor) && (data.getCommand()->isAreaAction() || data.getCommand()->isConeAction())) {
 		Reference<SortedVector<ManagedReference<TangibleObject*>>*> areaDefenders = getAreaTargets(attacker, weapon, defenderObject, data);
 
 		while (areaDefenders->size() > 0) {
@@ -1310,6 +1327,7 @@ int CombatManager::doCombatAction(CreatureObject* attacker, WeaponObject* weapon
 */
 
 int CombatManager::doTargetCombatAction(CreatureObject* attacker, WeaponObject* weapon, TangibleObject* tano, SortedVector<DefenderHitList*>* targetDefenders, const CreatureAttackData& data, bool* shouldGcwCrackdownTef, bool* shouldGcwTef, bool* shouldBhTef) const {
+	if (tano && !TrialOfEight::court().permits(attacker->getObjectID(), tano->getObjectID())) return 0;
     ProfessionEffectContext professionEffects(attacker, data.getCommand());
 	if (!SkillManager::instance()->isProfessionCommandAuthorized(attacker, data.getCommand())) return -3;
 	int damage = 0;
@@ -1544,6 +1562,7 @@ int CombatManager::doCombatAction(TangibleObject* attacker, WeaponObject* weapon
 */
 
 int CombatManager::doTargetCombatAction(TangibleObject* attacker, WeaponObject* weapon, TangibleObject* tano, SortedVector<DefenderHitList*>* targetDefenders, const CreatureAttackData& data) const {
+	if (tano && !TrialOfEight::court().permits(attacker->getObjectID(), tano->getObjectID())) return 0;
     ProfessionEffectContext professionEffects(attacker == nullptr || !attacker->isCreatureObject() ? nullptr : attacker->asCreatureObject(), data.getCommand());
 	if (attacker == nullptr || tano == nullptr) return -3;
 	if (attacker->isCreatureObject() && !SkillManager::instance()->isProfessionCommandAuthorized(attacker->asCreatureObject(), data.getCommand())) return -3;
