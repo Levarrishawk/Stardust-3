@@ -7,7 +7,10 @@ local game="ChandrilaMonastery:"
 local function nop() end
 local function same(x) return x end
 local function new(_,t) return t end
-ScreenPlay={new=new} conv_handler={new=new}
+ScreenPlay={new=new}
+Object={}
+function Object:new(t) return setmetatable(t,{__index=self}) end
+dofile(root.."screenplays/conv_handler.lua")
 SceneObject,CreatureObject,AiAgent,PlayerObject,TangibleObject=same,same,same,same,same
 LuaConversationTemplate,LuaConversationScreen,LuaConversationSession=same,same,same
 registerScreenPlay,dropObserver,createObserver,spatialChat=nop,nop,nop,nop
@@ -21,7 +24,7 @@ function getSceneObject(k) return world[k] end
 function readScreenPlayData(p,_,k) return p.values[k] or "" end
 function writeScreenPlayData(p,_,k,v) p.values[k]=v end
 function deleteScreenPlayData(p,_,k) p.values[k]=nil end
-function sendMail(from,subject,_,to) table.insert(letters,{from,subject,to}) end
+function sendMail(from,subject,body,to) table.insert(letters,{from,subject,to,body}) end
 local events={}
 function createEvent(delay,_,fn,p,token) events[fn]={delay,p,token} end
 local function fire(fn,delta)
@@ -31,7 +34,11 @@ local function fire(fn,delta)
 end
 local screens={}
 ConvoTemplate={new=function(_,t)
-	function t:addScreen(s) screens[s.id]=s end
+	function t:addScreen(s)
+		assert(not screens[s.id] and #s.customDialogText>0)
+		assert((#s.options==0)==(s.stopConversation=="true"))
+		screens[s.id]=s
+	end
 	function t:getScreen(k) return assert(screens[k],k) end
 	return t
 end}
@@ -141,16 +148,21 @@ for _,s in pairs(screens) do for _,opt in ipairs(s.options) do assert(screens[op
 dofile(root.."screenplays/quests/chandrila_trial.lua")
 local t=ChandrilaTrial
 local h=ChandrilaTrialHandler
+local function line(p) return p.prev.line or p.prev.customDialogText end
 local function talk(p,role,...)
 	local npc=assert(world[readData(game..role)],role)
 	p.x,p.y=npc.x,npc.y
-	local page=h:getInitialScreen(p,npc,template)
+	p.prev=nil
+	local page=h:getNextConversationScreen(template,p,-1,npc)
 	p.prev=h:runScreenHandlers(template,p,npc,-1,page)
 	for _,act in ipairs({...}) do
 		local idx
 		for j,v in ipairs(p.prev.options) do if v[2]==act then idx=j-1 break end end
 		assert(idx,role.." "..p.prev.id.." lacks "..act.." step "..tostring(p.values.step))
-		p.prev=h:runScreenHandlers(template,p,npc,idx,screens[act])
+		local nextPage=h:getNextConversationScreen(template,p,idx,npc)
+		assert(nextPage.id==act)
+		p.prev=h:runScreenHandlers(template,p,npc,idx,nextPage)
+		assert(line(p)~="Give me a moment." and p.prev.id~="away")
 	end
 	return p.prev.id
 end
@@ -173,6 +185,10 @@ p.x,p.y=6860,5730
 t:playerLoggedIn(p)
 assert(p.y==5719 and #letters==0)
 p.x,p.y=6872,5742
+assert(talk(p,"veya")=="pending")
+p.skills.combat_unarmed_master=nil
+assert(talk(p,"veya")=="novice")
+p.skills.combat_unarmed_master=true
 p.badge=true
 assert(t:badgeEarned(p,nil,53)==1)
 assert(events.invite[1]==3600000)
@@ -188,6 +204,29 @@ assert(#letters==1 and p.values.step=="1")
 local other=player()
 t:playerLoggedIn(other)
 assert(#letters==2)
+-- A declined summons and an unrelated visit must leave the same waypoint.
+assert(talk(other,"veya","letter")=="letter" and line(other)==letters[2][4])
+assert(talk(other,"veya","witness_role","later")=="later" and other.values.step=="1")
+assert(talk(other,"veya","witness_role","accept")=="accept")
+assert(talk(other,"veya")=="idle" and line(other):find("Pog Kel") and other.values.step=="2")
+assert(talk(other,"pog","listen")=="listen" and line(other):find("Rellan") and line(other):find("Talla"))
+talk(other,"talla","keeper","stones")
+assert(other.values.step=="4")
+-- Ask Orren about the draw before, during and after the final.
+for _,case in ipairs({{9,"south gate"},{10,"waiting"},{12,"semifinal"},{16,"title"},{17,"yield"},{18,"beat Rellan"},{20,"signature"},{21,"Pog signed"}}) do
+	other.values.step=tostring(case[1])
+	assert(talk(other,"orren")=="results" and line(other):find(case[2],1,true))
+	assert(tonumber(other.values.step)==case[1])
+end
+other.values.step="21" other.values.corner="jori"
+assert(talk(other,"ama")=="supper" and line(other):find("Jori") and not other.items)
+other.values.step="22"
+local heard={}
+for _,role in ipairs({"veya","pog","talla","lille","tovin","orren","daro","jori","kee","rellan","ama"}) do
+	assert(talk(other,role)=="done" and not heard[line(other)])
+	heard[line(other)]=true
+end
+other.values.step="1" other.values.corner=nil
 local function register()
 	talk(p,"veya","letter","accept")
 	talk(p,"pog","interrupt","wait","listen")
@@ -199,14 +238,18 @@ local function register()
 	assert(p.values.step=="5")
 	talk(p,"lille","demo")
 	fire("lesson",3000) p.x=6849 fire("lesson",400)
-	talk(p,"tovin","terms")
-	talk(p,"talla","moves","purge","agree")
-	talk(p,"orren","sign")
-	talk(p,"daro","meet")
+	talk(p,"tovin","correct","terms")
+	talk(p,"talla","purge","rematch","rules","moves","purge","agree")
+	talk(p,"orren","bracket","sign")
+	talk(p,"daro","seventh","meet")
 	assert(p.values.step=="10" and p.values.signed)
 end
 local function queue()
-	talk(p,"talla","queue")
+	assert(talk(p,"talla")=="booking")
+	local names={["10"]="Daro",["12"]="Jori",["16"]="Rellan"}
+	assert(line(p):find(names[p.values.step]))
+	talk(p,"talla","field","queue")
+	assert(talk(p,"talla")=="waiting")
 	fire("tick",1500)
 end
 local function start()
@@ -228,12 +271,12 @@ local function closed()
 	assert(not active("owner") and not active("foe") and active("wall")==wall and not data[game.."bout"] and result==0 and p.x==6870)
 end
 local function win() start() result=2 fire("tick") closed() end
-local function semi() win() talk(p,"jori","handshake") end
+local function semi() win() talk(p,"jori","wrap","handshake") end
 local function final(second)
 	semi() win()
 	talk(p,"jori",second)
-	talk(p,"kee","ask")
-	talk(p,"rellan","final")
+	talk(p,"kee",second=="jori" and "heard" or "ask")
+	talk(p,"rellan","visit","final")
 end
 for _,round in ipairs({10,12,16}) do
 	register()
@@ -261,6 +304,7 @@ assert(active("wall") and p.values.step=="17")
 p.x=6864 fire("tick") closed()
 assert(p.values.step=="18")
 talk(p,"rellan","asked") talk(p,"orren","pen") talk(p,"pog","witness")
+assert(talk(p,"ama")=="supper" and line(p):find("Daro"))
 p.full=true talk(p,"ama","collect") assert(not p.items)
 p.full=nil p.delay=true talk(p,"ama","collect") assert(p.items==1 and p.values.step=="21")
 p.delay=nil talk(p,"ama","collect") t:playerLoggedIn(p)
