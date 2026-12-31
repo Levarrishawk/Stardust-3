@@ -16,6 +16,7 @@ chandrila_regions = {
        
   {"@chandrila_region_names:hanna", 294, -2938, {CIRCLE, 800}, CITY + NOSPAWNAREA},
   {"hanna_nobuild_1", 294, -2938, {CIRCLE, 1000}, CAMPINGAREA + NOBUILDZONEAREA},               
+  {"chandrila_teras_kasi_monastery", 6860, 5734, {CIRCLE, 200}, NOSPAWNAREA},
   {"chandrila_world_spawner", 0, 0, {RECTANGLE, 0, 0}, WORLDSPAWNAREA + SPAWNAREA, {"chandrila_world"}, 2048}
 
 }

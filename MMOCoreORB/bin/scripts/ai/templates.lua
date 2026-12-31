@@ -1,5 +1,6 @@
 includeFile("default.lua")
 includeFile("cityPatrol.lua")
+includeFile("chandrilaMonk.lua")
 includeFile("crackdown.lua")
 includeFile("deathWatch.lua")
 includeFile("enclaveSentinel.lua")
@@ -11,6 +12,10 @@ includeFile("static.lua")
 includeFile("villageRaider.lua")
 
 customMap = {
+	{ "chandrilaMonk", {
+		{TARGET, "targetChandrilaMonk"}
+	}},
+
 	{ "crackdown", {
 		{NONE, "rootCrackdown"},
 		{AWARE, "awareCrackdown"},
