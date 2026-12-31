@@ -4643,9 +4643,9 @@ object_tangible_hair_human_shared_hair_human_male_s41 = SharedTangibleObjectTemp
 
 ObjectTemplates:addClientTemplate(object_tangible_hair_human_shared_hair_human_male_s41, "object/tangible/hair/human/shared_hair_human_male_s41.iff")
 
--- Master Image Designer collection. S80-S99 for both sexes, T00-T02 for women and T00 for men.
+-- Master Image Designer collection. S80-S99 for both sexes, T00-T02 for women and T00-T08 for men.
 for _, sex in ipairs({"female", "male"}) do
-	local lastStyle = sex == "female" and 102 or 100
+	local lastStyle = sex == "female" and 102 or 108
 	for style = 80, lastStyle do
 		local suffix = style < 100 and ("s" .. style) or string.format("t%02d", style - 100)
 		local name = "shared_hair_human_" .. sex .. "_" .. suffix
