@@ -1,4 +1,4 @@
--- The Late Gong. The Trial of Eight borrows individual residents during bouts.
+-- The Trial of Eight borrows individual residents during bouts.
 ChandrilaMonastery = ScreenPlay:new {
 	numberOfActs = 1,
 	screenplayName = "ChandrilaMonastery"
@@ -85,22 +85,22 @@ local groups = {
 		},
 		scenes = {
 			{
-				{1, "Pog, can you see the whole ring from there?"},
-				{2, "No."},
-				{1, "Where's the blind spot?"},
-				{2, "Right behind a fighter who hasn't stepped away."},
+				{1, "Pog, how many fights does it take to win the Trial?"},
+				{2, "Three. Unless you count the climb."},
+				{1, "And who won that one?"},
+				{2, "The mountain. Daro's still catching his breath."},
 			},
 			{
-				{1, "A fighter goes down on one knee. Do you call the yield?"},
-				{2, "Only if I see an open palm on the stone."},
-				{1, "And if you see a fist?"},
-				{2, "I keep quiet. That fighter can still get up."},
+				{1, "What's the first thing you check when they step into the ring?"},
+				{2, "Both hands. Last spring a fighter tried to hide knucklers under his wraps."},
+				{1, "How did you catch him?"},
+				{2, "He clapped for the champion. You could hear the metal from here."},
 			},
 			{
-				{2, "Talla, when I called Jori's yield last year, was I loud enough?"},
-				{1, "I heard every word, Pog."},
-				{2, "Then why did you wait?"},
-				{1, "I wanted to see it myself. I should have trusted you."},
+				{2, "Talla, can I sound the gong for the final?"},
+				{1, "Show me how you'd strike it."},
+				{2, "From the shoulder, like this?"},
+				{1, "From the wrist, Pog. I'd like to hear the winner's name."},
 			},
 		},
 	},
@@ -187,23 +187,23 @@ local groups = {
 		},
 		scenes = {
 			{
-				{1, "Orren, what's this extra line under the winner's name?"},
-				{2, "A place for the witness to sign."},
-				{1, "Did Pog ask for that?"},
-				{2, "I offered. He asked me to make the line a little longer."},
+				{1, "Orren, who's drawn the last place?"},
+				{2, "Whoever takes it will have to fight Daro first."},
+				{1, "Good. He likes to go first."},
+				{2, "He likes to be done in time for breakfast."},
 			},
 			{
-				{2, "Veya, last year's entry just says Rellan won."},
-				{1, "Does it say how?"},
-				{2, "No. There's room to add a sentence."},
-				{1, "Leave it. Ask the witness to write what happens this year."},
+				{2, "Veya, they keep asking me who I think will win."},
+				{1, "Who did you pick last year?"},
+				{2, "Jori. I even left room for his name in the book."},
+				{1, "Leave a little more room this time."},
 			},
 			{
-				{2, "Pog asked if he has to give a speech in the hall."},
-				{1, "He's agreed to call the yield. That's enough."},
-				{2, "He'd like to tell the fighters what happened last year."},
-				{1, "All eight at once?"},
-				{2, "One at a time. He says they listen better that way."},
+				{2, "Should I put the rules up by the door?"},
+				{1, "I'll tell each fighter myself."},
+				{2, "Even the part about the armor?"},
+				{1, "Especially that part. Remember the fellow in the steel boots?"},
+				{2, "I remember carrying those boots down the mountain."},
 			},
 		},
 	},

@@ -42,7 +42,8 @@ for key, t in pairs(templates) do
 	assert(t.outfit == key and outfits[key] and #outfits[key] == 1 and #outfits[key][1] >= 3)
 	assert(t.pvpBitmask == NONE and t.creatureBitmask == NONE and t.faction == "" and t.socialGroup == "")
 	assert(t.baseXp == 0 and not next(t.lootGroups) and not next(t.secondaryAttacks))
-	local speaks = not t.customAiMap and key ~= mobile .. "tessu" and key ~= mobile .. "biri"
+	local speaks = key == mobile .. "veya" or key == mobile .. "talla" or key == mobile .. "daro"
+		or key == mobile .. "jori" or key == mobile .. "rellan"
 	assert(t.conversationTemplate == (speaks and "chandrila_trial" or "") and t.randomNameType == NAME_TAG and #t.templates == 1)
 	if t.customAiMap then
 		guards = guards + 1
@@ -56,7 +57,7 @@ for key, t in pairs(templates) do
 		assert(t.optionsBitmask == INVULNERABLE + (speaks and CONVERSABLE + INTERESTING or 0) and not next(t.primaryAttacks))
 	end
 end
-assert(guards == 6 and contacts == 11 and count(templates) == 19 and count(outfits) == 19)
+assert(guards == 6 and contacts == 5 and count(templates) == 19 and count(outfits) == 19)
 dofile(root .. "mobile/chandrila/trial_of_eight.lua")
 for _, fighter in ipairs({"daro", "jori", "rellan"}) do
 	local t = assert(templates["chandrila_trial_" .. fighter])
@@ -358,5 +359,5 @@ for _, post in ipairs({{"brek", 0}, {"tovin", 8}, {"talla", -6}, {"jori", 0}, {"
 	assert(count(choices) == 3)
 end
 assert(count(seen) == 21 and lines == 82)
-print("Chandrila monastery passed: 19 residents including 6 guards, 3 trainers, 11 marked contacts, 3 marked fighters, warning and access, recovery, 21 exchanges, 82 lines")
+print("Chandrila monastery passed: 19 residents including 6 guards, 3 trainers, 5 marked contacts, 3 marked fighters, warning and access, recovery, 21 exchanges, 82 lines")
 return roster, templates, outfits

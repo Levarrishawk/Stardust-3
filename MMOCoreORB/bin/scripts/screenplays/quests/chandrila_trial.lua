@@ -4,18 +4,20 @@ local field = "object/tangible/chandrila/trial_field.iff"
 local opponents = {[10]="daro", [12]="jori", [16]="rellan"}
 local title = "social_chandrila_eight"
 local master = "combat_unarmed_master"
+local bouts = {[10]="Quarterfinal against Daro Pell", [12]="Semifinal against Jori Den", [16]="Championship final against Rellan Vann"}
+local nextStep = {[0]=1, [1]=10, [10]=12, [12]=16, [16]=21, [21]=22}
 local letter = [[Master,
 
-Seven Teras Kasi Masters have agreed to fight in the Trial of Eight on Chandrila. I'm offering you the last place. Win three single combats and you'll hold the title of Champion of the Eight.
+I have one place left in the Trial of Eight on Chandrila. Will you take it?
 
-Last year Jori Den surrendered in the final. One more blow landed before the gong, and it broke his hand. The novice who called the yield, Pog Kel, has agreed to stand witness again. I promised him that every fighter would hear his account before signing.
+The quarterfinal, the semifinal and the championship are all fought one on one. Win all three to claim the title of Champion of the Eight and the champion's sash.
 
-Come bare-handed and unarmored. Even knucklers are forbidden. We remove all enhancements before each bout. I'll have Talla explain the full rules before you commit.
+Come bare-handed and unarmored. Leave your knucklers and shield in your pack. All enhancements are stripped before each fight. Only Teras Kasi and Brawler unarmed techniques are permitted. A forbidden action forfeits the entire tournament.
 
-Take the south stair at 6860, 5690, cross the courtyard and enter the door beneath the gong. I'll meet you in the Masters' Hall.
+Climb the south stair at 6860, 5690 and cross the court. I'll meet you inside the hall beneath the gong. You can enter whenever you're ready.
 
 Veya Raan
-Teras Kasi Monastery, Chandrila]]
+Presiding Master, Teras Kasi Monastery]]
 
 ChandrilaTrial = ScreenPlay:new {numberOfActs = 1, screenplayName = name}
 registerScreenPlay(name, true)
@@ -48,19 +50,49 @@ local function move(p,x,y,angle)
 	SceneObject(p):updateDirection(math.rad(angle))
 end
 local function clear(p,k) deleteScreenPlayData(p,name,k) end
-local function advance(p,nextStep)
-	if not eligible(p) or get(p,"foul")~="" or step(p)+1~=nextStep then return false end
-	put(p,"step",nextStep)
-	Book.sync(p,nextStep,true)
+local function progress(p,n,notify)
+	put(p,"step",n)
+	put(p,"drawVersion",2)
+	Book.sync(p,n,notify)
+end
+local function advance(p,n)
+	if not eligible(p) or get(p,"foul")~="" or nextStep[step(p)]~=n then return false end
+	progress(p,n,true)
 	return true
 end
+
+local function cancelEntry(p)
+	clear(p,"queued")
+	clear(p,"transfer")
+	clear(p,"host")
+	clear(p,"session")
+end
+
+-- Old saves used the same step numbers as the one-based objective list.
+-- Step 4 was Lille's lesson. No one is entered or purged by conversion.
+local function migrate(p)
+	local old=step(p)
+	if old==0 or num(p,"drawVersion")>=2 then return end
+	local n=old<9 and 1 or old<11 and 10 or old<13 and 12 or old<17 and 16 or old<22 and 21 or 22
+	cancelEntry(p)
+	for _,k in ipairs({"lesson","issue","signed","corner","ready"}) do clear(p,k) end
+	Book.reset(p)
+	progress(p,n,false)
+	if n==1 then
+		tell(p,"Trial of Eight: Your invitation still stands. Go straight to Veya Raan in the Masters' Hall beneath the gong to enter.")
+	elseif bouts[n] then
+		tell(p,bouts[n]..". Your results are saved. Speak to Veya or Talla to resume.")
+	elseif n==21 then
+		tell(p,"You won the Trial of Eight. Speak to Veya or Talla to collect your prize.")
+	end
+end
+
 local function failed(p)
 	local reason=get(p,"foul")
 	if reason=="" then return false end
-	for _,k in ipairs({"corner","lesson","issue","signed","queued","ready","session"}) do clear(p,k) end
-	put(p,"step",1)
+	cancelEntry(p)
 	Book.reset(p)
-	Book.sync(p,1,true)
+	progress(p,1,true)
 	tell(p,"Trial of Eight failed. You used "..reason..". All tournament victories are void. Return to Veya Raan in the Masters' Hall to begin again.")
 	clear(p,"foul")
 	return true
@@ -73,7 +105,7 @@ function Trial:invite(p, token)
 	if not online(p) then return end
 	local remaining=num(p,"due")-getTimestampMilli()
 	if remaining<=0 and eligible(p) and PlayerObject(ghost(p)):hasBadge(COMBAT_UNARMED_MASTER)
-			and isZoneEnabled("chandrila") and actor("veya") and actor("orren") then
+			and isZoneEnabled("chandrila") and actor("veya") then
 		if advance(p,1) then sendMail("Veya Raan","The Trial of Eight",letter,CreatureObject(p):getFirstName()) end
 		return
 	end
@@ -109,6 +141,8 @@ function Trial:playerLoggedIn(p)
 	clearVisitor(p,state("live")~=0 and state("owner") or 0)
 	if failed(p) then return end
 	if step(p)>0 then
+		if num(p,"drawVersion")<2 then migrate(p) return end
+		cancelEntry(p)
 		if eligible(p) then Book.sync(p,step(p),false) end
 		return
 	end
@@ -118,27 +152,6 @@ function Trial:playerLoggedIn(p)
 	if PlayerObject(ghost(p)):hasBadge(COMBAT_UNARMED_MASTER) then
 		if online(p) then self:invite(p,run) else createEvent(5000,name,"invite",p,tostring(run)) end
 	else createObserver(BADGEAWARDED,name,"badgeEarned",p) end
-end
-
--- The caller must actually move. Both cues are printed even with animations off.
-function Trial:lesson(p, token)
-	if not eligible(p) or not here(p) or step(p)~=5 or num(p,"lesson")~=tonumber(token) then return end
-	local elapsed=getTimestampMilli()-tonumber(token)
-	if elapsed<3000 and not near(p,6846,5714,2) then
-		tell(p,"You moved while Lille's fist was still closed. Ask her to repeat the exercise. Wait for the open palm.")
-		clear(p,"lesson")
-		return
-	end
-	if elapsed>=3000 and num(p,"issue")~=tonumber(token) then
-		put(p,"issue",token)
-		tell(p,"Lille opens her palm. Step back east to the mark at 6849, 5714.")
-	elseif elapsed>=3000 and near(p,6849,5714,1.25) then
-		clear(p,"lesson")
-		advance(p,6)
-		tell(p,"You stepped clear of Lille's hand. Speak to her instructor, Tovin Sar, beside the practice stones.")
-		return
-	end
-	if elapsed<60000 then createEvent(350,name,"lesson",p,tostring(token)) end
 end
 
 local function remove(obj)
@@ -173,10 +186,10 @@ local function clean(p)
 	if npc then AiAgent(npc):leash(true) remove(npc) end
 	if p and ghost(p) and who==id(p) then
 		if num(p,"inside")==1 then outside(p) end
-		clear(p,"ready")
+		cancelEntry(p)
 		if result==4 and get(p,"foul")=="" then put(p,"foul","a forbidden action") end
 		if get(p,"foul")~="" then
-			say("talla","Stop the fight! Orren, remove the challenger from the draw.")
+			say("talla","Disqualified! The challenger must start again from the quarterfinal.")
 			failed(p)
 		end
 	end
@@ -187,51 +200,53 @@ local function clean(p)
 end
 function Trial:playerLoggedOut(p)
 	if not ghost(p) then return end
-	clear(p,"queued")
-	clear(p,"lesson")
+	cancelEntry(p)
 	if state("owner")==id(p) then clean(p) end
-	clear(p,"session")
 end
 
-local function ready(p)
-	return eligible(p) and here(p) and near(p,6872,5742,7) and not CreatureObject(p):isInCombat()
-		and not CreatureObject(p):isRidingMount() and opponents[step(p)] and get(p,"foul")==""
+local function fit(p)
+	local c=CreatureObject(p)
+	return not c:isDead() and not c:isIncapacitated() and not c:isInCombat() and not c:isRidingMount()
 end
--- Only one world tick consumes requests. A request is stored per character,
--- so two simultaneous conversations cannot overwrite each other's places.
-local function callNext(visitors,now)
-	local pick,oldest
-	for _,p in ipairs(visitors) do
-		if ghost(p) then
-			local at=num(p,"queued")
-			if at>0 then
-				if not ready(p) or now-at>600000 then clear(p,"queued")
-				elseif not oldest or at<oldest or (at==oldest and id(p)<id(pick)) then pick,oldest=p,at end
-			end
-		end
-	end
-	if not pick then return end
-	clear(pick,"queued")
-	local round=step(pick)
-	local role=opponents[round]
-	local resident=actor(role)
-	if not resident then return end
-	local npc=spawnMobile("chandrila","chandrila_trial_"..role,0,6856,563.2,5730,90,0)
-	if not npc then tell(pick,"Your opponent is unavailable. Ask Talla again.") return end
-	local result=trialOfEight("check",id(pick),id(npc))
-	if result~=1 then
-		remove(npc)
-		tell(pick,result==-2 and "Remove all weapons, including knucklers, then ask Talla again."
-			or result==-5 and "Remove every piece of armor and your personal shield before asking Talla again."
-			or "Recover, stop performing and stand by Talla before you try again.")
+local function ready(p)
+	return num(p,"drawVersion")>=2 and eligible(p) and here(p) and near(p,6870,5737,7)
+		and fit(p) and opponents[step(p)] and get(p,"foul")==""
+end
+
+-- A player can leave the zone or walk away while someone else holds the
+-- ring. Cancel that entry even when the court tick cannot see the player.
+local function queue(p,at)
+	put(p,"queued",at)
+	createEvent(1000,name,"watchQueue",p,tostring(at))
+end
+function Trial:watchQueue(p,token)
+	if not ghost(p) or get(p,"queued")~=token then return end
+	if not ready(p) or getTimestampMilli()-tonumber(token)>600000 then
+		cancelEntry(p)
+		if online(p) then tell(p,"Entry paused. Speak to Veya or Talla when you're ready to fight.") end
 		return
 	end
-	save("round",round) save("since",now) save("foe",id(npc)) save("owner",id(pick))
-	writeData(site.."hidden:"..role,1)
-	writeData(site.."bout",id(pick))
-	remove(resident)
-	tell(pick,"Talla calls your name. Speak to her within 45 seconds to confirm or step away. Your enhancements are still intact.")
+	createEvent(1000,name,"watchQueue",p,token)
 end
+
+-- The native bout check requires the fighter outdoors, within 32 m of the
+-- opponent. Leave the hall after the conversation closes, before queuing.
+function Trial:enterCourt(p,token)
+	if not ghost(p) or get(p,"transfer")~=token then return end
+	clear(p,"transfer")
+	local host=actor(get(p,"host"))
+	clear(p,"host")
+	if not eligible(p) or not fit(p) or not opponents[step(p)] or get(p,"foul")~="" or not host
+			or SceneObject(p):getZoneName()~="chandrila" or SceneObject(p):getParentID()~=SceneObject(host):getParentID()
+			or SceneObject(p):getDistanceTo3d(host)>8 then
+		if online(p) then tell(p,"Entry paused. Speak to Veya or Talla when you're ready to fight.") end
+		return
+	end
+	move(p,6870,5737,-90)
+	queue(p,getTimestampMilli()+1500)
+	tell(p,bouts[step(p)]..". Stay here for automatic entry. Walk away to pause.")
+end
+
 local function ejectVisitors(visitors,fighter)
 	local clear=true
 	for _,v in ipairs(visitors) do
@@ -255,6 +270,46 @@ local function begin(p,building,now)
 	tell(p,"Wait for the gong. Fight bare-handed and unarmored. Use /peace to yield. A forbidden action forfeits the tournament.")
 end
 
+-- One court, one queue. Only this world tick can take a fighter from the
+-- waiting area. The timestamp is the earliest start the player agreed to.
+local function callNext(visitors,building,now)
+	local pick,oldest
+	for _,p in ipairs(visitors) do
+		if ghost(p) then
+			local at=num(p,"queued")
+			if at>0 then
+				if not ready(p) or now-at>600000 then
+					cancelEntry(p)
+					if online(p) then tell(p,"Entry paused. Speak to Veya or Talla when you're ready to fight.") end
+				elseif now>=at and (not oldest or at<oldest or (at==oldest and id(p)<id(pick))) then
+					pick,oldest=p,at
+				end
+			end
+		end
+	end
+	if not pick then return end
+	local round=step(pick)
+	local role=opponents[round]
+	local resident=actor(role)
+	if not resident then return end
+	cancelEntry(pick)
+	local npc=spawnMobile("chandrila","chandrila_trial_"..role,0,6856,563.2,5730,90,0)
+	if not npc then tell(pick,"Your opponent is unavailable. Speak to Talla to try again.") return end
+	local result=trialOfEight("check",id(pick),id(npc))
+	if result~=1 then
+		remove(npc)
+		tell(pick,result==-2 and "Put away all weapons, including knucklers. Speak to Talla to retry."
+			or result==-5 and "Remove your armor and personal shield. Speak to Talla to retry."
+			or "Recover, stop performing and speak to Talla when you're ready to fight.")
+		return
+	end
+	save("round",round) save("since",now) save("foe",id(npc)) save("owner",id(pick))
+	writeData(site.."hidden:"..role,1)
+	writeData(site.."bout",id(pick))
+	remove(resident)
+	begin(pick,building,now)
+end
+
 local function engage(p,npc)
 	local ai=AiAgent(npc)
 	ai:stopWaiting()
@@ -266,8 +321,8 @@ local function action(p,npc,round,elapsed)
 	local opponent=CreatureObject(npc)
 	local health=opponent:getHAM(0)/math.max(1,opponent:getMaxHAM(0))
 	if beat==0 then
-		say("talla","Fight!")
-		tell(p,"The gong sounds. Begin.")
+		say("talla",bouts[round]..". Fight!")
+		tell(p,bouts[round]..". The gong sounds. Fight!")
 		if round~=12 then engage(p,npc) end
 		save("beat",1)
 	elseif round==12 then
@@ -276,7 +331,7 @@ local function action(p,npc,round,elapsed)
 			engage(p,npc)
 			native("sweep") save("beat",2)
 		elseif beat==2 and health<0.70 then
-			tell(p,"Jori braces himself on a CLOSED FIST. He hasn't yielded. Keep fighting!")
+			tell(p,"Jori drops to one knee. Watch for his counter!")
 			opponent:doAnimation("kneel")
 			save("beat",3)
 		elseif beat==3 and health<0.55 then native("counter") save("beat",4) end
@@ -291,8 +346,6 @@ local function action(p,npc,round,elapsed)
 	elseif beat==3 and round==10 and elapsed-state("rush")>4700 then
 		opponent:setPosture(UPRIGHT) save("beat",4)
 	elseif round==16 and beat==3 and health<0.64 then
-		say(get(p,"corner"),get(p,"corner")=="daro" and "I know that rush! Wait for his second step!"
-			or "Don't reach for him! He's waiting to counter!")
 		tell(p,"Rellan feints a rush. Hold your strike until he commits.")
 		save("feint",elapsed) save("bait",opponent:getHAM(0)) save("beat",4)
 	elseif round==16 and beat==4 then
@@ -301,17 +354,38 @@ local function action(p,npc,round,elapsed)
 	end
 end
 
-local function callYield(p,resuming)
-	if not advance(p,18) then return end
-	if resuming then
-		say("pog","I saw Rellan lay his palm on the stone. He yielded.")
-		say("talla","I accept your account, Pog. The challenger wins the Trial of Eight!")
-		tell(p,"Pog confirms Rellan's yield. Talla sounds the gong. Speak to Rellan in the east gallery.")
-		return
+
+local function prize(p)
+	if step(p)~=21 or not eligible(p) or get(p,"foul")~="" then return end
+	if num(p,"sash")==0 then
+		local bag=CreatureObject(p):getSlottedObject("inventory")
+		if not bag or SceneObject(bag):isContainerFullRecursive() then return "You've won! Make room for your sash and speak to Talla or Veya." end
+		local item=giveItem(bag,"object/tangible/wearables/belt/belt_s12.iff",-1)
+		if not item then return "Speak to Talla or Veya to collect your sash." end
+		put(p,"sash",1)
+		SceneObject(item):setCustomObjectName("Sash of the Eight")
+		TangibleObject(item):setCustomizationVariable("/private/index_color_1",91)
+		TangibleObject(item):setCustomizationVariable("/private/index_color_2",221)
 	end
-	say("pog","Rellan yields! I saw his palm!")
-	say("talla","The challenger wins the Trial of Eight!")
-	tell(p,"Pog calls the yield. Talla sounds the gong at once. You've won the Trial of Eight. Speak to Rellan in the east gallery.")
+	if not CreatureObject(p):hasSkill(title) then awardSkill(p,title) end
+	if not CreatureObject(p):hasSkill(title) then return "Your sash is safe. Speak to Talla or Veya again to receive your title." end
+	local player=PlayerObject(ghost(p))
+	-- The active badge map exports its keys as globals. Never grant the
+	-- former Lothal award if this zone is running a stale server archive.
+	if BDG_CHANDRILA_EIGHT~=156 then return "Your victory is recorded. Speak to Talla or Veya again to receive your badge." end
+	if not player:hasBadge(BDG_CHANDRILA_EIGHT) then player:awardBadge(BDG_CHANDRILA_EIGHT) end
+	if not player:hasBadge(BDG_CHANDRILA_EIGHT) then return "Speak to Talla or Veya again to receive your badge." end
+	if advance(p,22) then
+		sendMail("Veya Raan","Champion of the Eight",[[Champion,
+
+You beat Daro Pell, Jori Den and Rellan Vann in single combat. I have entered your name in the book as the winner of the Trial of Eight.
+
+Wear your sash with pride.
+
+Veya Raan
+Presiding Master, Teras Kasi Monastery]],CreatureObject(p):getFirstName())
+		return "The Eighth Name complete. You earned the Champion of the Eight badge and title, and the Sash of the Eight."
+	end
 end
 
 local function referee(now)
@@ -322,7 +396,7 @@ local function referee(now)
 		if not b then return end
 		local visitors=SceneObject(b):getPlayersInRange(55) or {}
 		ejectVisitors(visitors,0)
-		if wall and trialOfEight and actor("talla") and actor("veya") then callNext(visitors,now) end
+		if wall and trialOfEight and actor("talla") and actor("veya") then callNext(visitors,b,now) end
 		return
 	end
 	local p,npc=resolve("owner"),resolve("foe")
@@ -332,26 +406,9 @@ local function referee(now)
 		save("sweep",now+1000)
 		ejectVisitors(SceneObject(b):getPlayersInRange(18) or {},state("live")~=0 and who or 0)
 	end
-	if state("live")==0 then
-		if not ready(p) or round~=step(p) or elapsed>=45000 or num(p,"ready")==-1 then clean(p)
-		elseif num(p,"ready")==state("foe") then begin(p,b,now) end
-		return
-	end
 	if not near(p,6860,5730,15) then clean(p) return end
 	if not near(p,6860,5730,8.384) then move(p,6867,5730,-90) end
 	if not near(npc,6860,5730,8.384) then move(npc,6853,5730,90) end
-	if step(p)==17 then
-		if not near(p,6864,5730,1.35) then save("leave",1) end
-		if state("leave")==1 and near(p,6864,5730,1.35) then callYield(p) clean(p)
-		elseif elapsed>=45000 then
-			tell(p,"You've beaten Rellan. Speak to Talla at the gong steps to finish recording the yield.")
-			clean(p) Book.sync(p,17,false)
-		elseif elapsed>5000 and state("beat")~=9 then
-			say("lille","Back to the east mark, Master! Pog needs to see Rellan's hand!")
-			tell(p,"Move to the east mark at 6864, 5730. If you're already there, step off it and back on.") save("beat",9)
-		end
-		return
-	end
 	local result=native("poll")
 	if result==1 and elapsed>240000 then result=native("yield") end
 	if result==5 and state("live")==1 then
@@ -364,25 +421,25 @@ local function referee(now)
 		action(p,npc,round,elapsed)
 		return
 	end
-	if result==2 and step(p)==round and native("freeze")==2 and advance(p,round+1) then
+	if result==2 and step(p)==round and native("freeze")==2 and advance(p,nextStep[round]) then
+		clean(p)
+		local winner=CreatureObject(p):getFirstName()
 		if round==16 then
-			save("leave",near(p,6864,5730,1.35) and 0 or 1)
-			CreatureObject(npc):setPosture(CROUCHED)
-			tell(p,"Rellan lays his palm flat. The fight is over, but you're blocking Pog's view. Step back to the east mark at 6864, 5730.")
-			save("since",now)
-			return
+			say("talla",winner.." defeats Rellan Vann and wins the Trial of Eight!")
+			local message=prize(p)
+			if message then tell(p,message) end
+		else
+			say("talla",winner..(round==10 and " defeats Daro Pell and advances to the semifinal!" or " defeats Jori Den and advances to the final!"))
+			queue(p,now+12000)
+			tell(p,bouts[step(p)].." in 12 seconds if the ring is free. Stay here to fight or walk away to pause.")
 		end
-		say("pog",round==10 and "Daro yields!" or "Jori yields!")
-		tell(p,round==10 and "You beat Daro. Jori Den beat Enna Var and faces you in the semifinal. Meet Jori in the west gallery."
-			or "You beat Jori. Rellan beat Pella Kes. Meet Jori in the west gallery to choose your second for the final.")
-	elseif result==6 then
-		tell(p,"The bout was interrupted. Speak to Talla to fight this round again.")
+		return
 	elseif result==3 then
-		tell(p,round==12 and "Jori steps back as soon as you yield. Recover, then ask Talla for a rematch. Your win over Daro stands."
-			or "The gong sounds. Recover, then ask Talla to retry this round. You keep any earlier wins.")
+		tell(p,"The gong sounds. Recover, then ask Talla or Veya to retry this round. You keep any earlier wins.")
+	elseif result~=4 then
+		tell(p,"The bout was interrupted. Speak to Talla or Veya to fight this round again.")
 	end
 	clean(p)
-	if result==2 and round==10 and actor("daro") then CreatureObject(actor("daro")):setPosture(POSTURESITTING) end
 end
 function Trial:tick(_,run)
 	if tonumber(run)~=state("run") then return end
@@ -402,113 +459,25 @@ function Trial:start()
 	self:tick(nil,tostring(state("run")))
 end
 
-local function supper(p)
-	if step(p)~=21 or not eligible(p) or get(p,"foul")~="" then return end
-	if num(p,"sash")==0 then
-		local bag=CreatureObject(p):getSlottedObject("inventory")
-		if not bag or SceneObject(bag):isContainerFullRecursive() then return "Make room for your sash. Your seat is safe." end
-		local item=giveItem(bag,"object/tangible/wearables/belt/belt_s12.iff",-1)
-		if not item then return "I'll keep your sash here. Come back for it." end
-		put(p,"sash",1)
-		SceneObject(item):setCustomObjectName("Sash of the Eight")
-		TangibleObject(item):setCustomizationVariable("/private/index_color_1",91)
-		TangibleObject(item):setCustomizationVariable("/private/index_color_2",221)
-	end
-	if not CreatureObject(p):hasSkill(title) then awardSkill(p,title) end
-	if not CreatureObject(p):hasSkill(title) then return "You've got the sash. Speak to me again in a moment while I check your title." end
-	local player=PlayerObject(ghost(p))
-	-- The active badge map exports its keys as globals. Never grant the
-	-- former Lothal award if this zone is running a stale server archive.
-	if BDG_CHANDRILA_EIGHT~=156 then return "Orren hasn't received the seal yet. I've saved your place." end
-	if not player:hasBadge(BDG_CHANDRILA_EIGHT) then player:awardBadge(BDG_CHANDRILA_EIGHT) end
-	if not player:hasBadge(BDG_CHANDRILA_EIGHT) then return "Orren is checking the seal. Come back in a moment." end
-	if advance(p,22) then
-		sendMail("Pog Kel","The kitchen",[[Master,
-
-I ran to the kitchen to tell Ama you'd beaten Rellan. She said she already knew.
-
-I asked if she could see the ring from the kitchen.
-
-She said, "No, Pog. I heard you."
-
-Pog Kel]],CreatureObject(p):getFirstName())
-		tell(p,"The Eighth Name complete. You earned the Champion of the Eight badge and title, and the Sash of the Eight.")
-		return "There's your bowl, Champion. Sit down before the soup gets cold."
-	end
-end
-
-local pages={"summons","boy","late","practice","practice","teacher","rules","draw","gate","booking","hand","booking","second","kee","champ","booking","resume","palm","record","write","supper"}
--- These links advance the journal. Questions and requests for directions never do.
-local advances={
-	accept=1, listen=2, stones=3, terms=6, agree=7, sign=8, meet=9, handshake=11,
-	jori=13, daro=13, heard=14, ask=14, final=15, asked=18, pen=19, witness=20
-}
-local directions={
-	"Veya Raan is inside the Masters' Hall. Look for the door under the big gong.",
-	"Pog Kel is on the steps with Talla. Ask him what he saw in last year's final.",
-	"Talla Ven keeps the gong. She's standing beside Pog. Ask her why it sounded late.",
-	"Lille Nemm teaches the yield at the practice stones southwest of the ring.",
-	"Stay beside Lille until she opens her hand, then step east to the mark. Ask her to repeat it if you missed it.",
-	"Tovin Sar's beside Lille at the practice stones. He'll want to know what you learned.",
-	"Talla Ven will explain the rules. Find her by the gong steps.",
-	"Orren Saat has the book in the Masters' Hall. Speak to him to enter the Trial.",
-	"Daro Pell is up at the south gate. Tell him you've drawn him for the first bout.",
-	"Talla's taking names for the quarterfinal. Report to her at the gong steps when you're ready to face Daro.",
-	"Jori Den is with Tessu in the west gallery. He's your next opponent.",
-	"Go to Talla at the gong steps when you're ready for the semifinal against Jori.",
-	"Ask Jori in the west gallery about a second for the final. You can choose him or Daro.",
-	"Kee Lor stands in Rellan's corner. You'll find them both in the east gallery.",
-	"Speak to Rellan Vann in the east gallery before the final.",
-	"Talla will call you and Rellan into the ring. Speak to her at the gong steps.",
-	"You've beaten Rellan. Talla can help you finish recording the yield without another fight.",
-	"Rellan's back in the east gallery. He wants a word with you.",
-	"Orren needs your account of the final. He's inside the Masters' Hall.",
-	"Pog needs to sign the witness line. Take Orren's book to him at the gong steps.",
-	"Ama Sol has your sash. She's serving supper on the west overlook."
-}
-local greetings={
-	veya="I asked Pog what the next eight fighters ought to learn. He's drawn up a whole lesson. Tovin's going to have some competition.",
-	pog="Orren gave me the pen, Champion. He says I'll need it again next year.",
-	talla="Pog called the yield and I struck the gong. This time he didn't have to look round to see if I'd heard him.",
-	lille="Next time I'm showing someone when to step back, I'm going to tell them about your final.",
-	tovin="Lille's telling the new students she trained the Champion. I suppose she did.",
-	orren="Your name's in the book, Champion. Pog came back twice to check the ink was dry.",
-	daro="I ran up the south stairs this morning. Didn't even notice the seventh step.",
-	jori="Tessu says I can take the wrap off for supper. Good. Have you ever tried to eat soup with your other hand?",
-	kee="Rellan's already asked me to watch the next Trial from his corner. I told him I'd like a turn in the ring.",
-	rellan="Next time we meet, Champion, I'd like to try taking the east mark.",
-	ama="If you're here for seconds, fetch me your bowl."
-}
-local rounds={[10]="Your quarterfinal is against Daro Pell.",[12]="You face Jori Den in the semifinal.",[16]="It's you and Rellan Vann in the final."}
-local function results(n)
-	if n==9 then return "You've drawn Daro Pell. He's at the south gate. The winner faces Jori Den or Enna Var." end
-	if n==10 then return "Jori beat Enna. Rellan beat Odo. Pella beat Hanor. I'm waiting on your result against Daro." end
-	if n<13 then return "You beat Daro. You'll face Jori in one semifinal. Rellan and Pella have the other." end
-	if n<17 then return "You beat Jori and Rellan beat Pella. You and Rellan will fight for the title." end
-	if n==17 then return "You've won the final. See Talla at the gong steps so Pog can confirm the yield." end
-	if n==18 then return "You beat Rellan. Go speak to him in the east gallery, then come back and we'll fill in the book." end
-	if n==20 then return "I still need Pog's signature. Take him the book at the gong steps." end
-	return "You beat Daro, Jori and Rellan. Pog signed as witness. That's everything I need, Champion. Go see Ama on the west overlook."
-end
-local contacts={"talla","pog","lille","tovin","veya","orren","daro","jori","kee","rellan","ama"}
+local contacts={"veya","talla","daro","jori","rellan"}
 local function meeting(p,npc)
 	if not npc or not online(p) or get(p,"foul")~="" or SceneObject(p):getZoneName()~="chandrila"
-			or SceneObject(p):getParentID()~=SceneObject(npc):getParentID() or SceneObject(p):getDistanceTo3d(npc)>8 then return "away" end
+			or SceneObject(p):getParentID()~=SceneObject(npc):getParentID() or SceneObject(p):getDistanceTo3d(npc)>8
+			or CreatureObject(p):isDead() or CreatureObject(p):isIncapacitated() then return "away" end
 	local role
 	for _,r in ipairs(contacts) do if readData(site..r)==id(npc) then role=r break end end
 	if not role then return "away" end
-	local n=step(p)
+	migrate(p)
 	if not eligible(p) then return "novice" end
-	if n==0 then return "pending" end
-	if n>=22 then return "done",role end
-	if state("owner")==id(p) and state("live")~=0 then return "away" end
-	if role=="talla" and opponents[n] then
-		if state("owner")==id(p) and state("round")==n then return "warning" end
-		if num(p,"queued")>0 then return "waiting" end
-	end
-	if n==5 and role=="lille" or n==17 and role=="talla" or Book.steps[n][2]==role then return pages[n] end
-	if role=="orren" and n>=9 then return "results" end
-	return "idle"
+	if state("owner")==id(p) or get(p,"transfer")~="" then return "away" end
+	local n=step(p)
+	if n>=22 then return "champion" end
+	if role~="veya" and role~="talla" then return role end
+	if n==21 then return "prize" end
+	if n<=1 then return role=="veya" and "welcome" or "keeper",role end
+	if num(p,"queued")>0 then return "queued",role end
+	if opponents[n] then return "resume",role end
+	return "away"
 end
 ChandrilaTrialHandler = conv_handler:new {}
 function ChandrilaTrialHandler:getInitialScreen(p,npc,t)
@@ -516,85 +485,48 @@ function ChandrilaTrialHandler:getInitialScreen(p,npc,t)
 	return LuaConversationTemplate(t):getScreen(page)
 end
 
--- Compare the live checkpoint, opponent nonce and the previous screen. Old
--- confirmations must never authorize a new rematch or an earlier draw.
+-- A stale conversation cannot start a later round or confirm a new queue.
 function ChandrilaTrialHandler:runScreenHandlers(t,p,npc,selected,screen)
 	if not screen then return end
 	local conv=LuaConversationTemplate(t)
 	local function show(k) return conv:getScreen(k) end
 	local function text(line,base)
-		local copy=LuaConversationScreen(show(base or "finish")):cloneScreen()
+		local copy=LuaConversationScreen(show(base or "reply")):cloneScreen()
 		LuaConversationScreen(copy):setCustomDialogText(line)
 		return copy
 	end
 	local page,role=meeting(p,npc)
 	local act=LuaConversationScreen(screen):getScreenID()
-	if page=="away" or page=="novice" or page=="pending" then return show(page) end
+	if page=="away" or page=="novice" then return show(page) end
 	local n=step(p)
+	local session=id(npc).."/"..n.."/"..page.."/"..get(p,"queued")
 	if act==page then
-		put(p,"session",id(npc).."/"..n.."/"..(page=="warning" and state("foe") or 0))
-	else
-		local s=CreatureObject(p):getConversationSession()
-		local last=s and LuaConversationSession(s):getLastConversationScreen()
-		local prev=last and LuaConversationScreen(last)
-		if not prev or not selected or selected<0 or selected>=prev:getOptionCount() or prev:getOptionLink(selected)~=act
-				or get(p,"session")~=id(npc).."/"..n.."/"..(page=="warning" and state("foe") or 0) then return show("away") end
-	end
-	if act=="idle" then return text(directions[n],"idle") end
-	if act=="done" then return text(greetings[role],"done") end
-	if act=="letter" then return text(letter,"letter") end
-	if act=="results" then return text(results(n),"results") end
-	if act=="supper" then
-		local seat=get(p,"corner")=="jori"
-			and "Jori just peeled a piece of fruit for Rellan. You should've seen Rellan's face."
-			or "Daro carried the soup up the south stairs. Didn't stop once, and he saved you the seat beside him."
-		return text(seat.." All eight of you eat together tonight. Here's your sash, Champion.","supper")
-	end
-	if act=="later" then
-		if page=="results" then return text("I'll be here if you need to check the book again.") end
-		if page=="waiting" then return text("Stay close. I'll call you as soon as the ring is free.") end
-		if page=="supper" then return text("Take your time. I'll keep a bowl warm for you.") end
+		put(p,"session",session)
+		if page=="resume" then
+			return text(bouts[n]..". No weapons, knucklers, armor or shields. All enhancements will be removed. Use only bare hands, Teras Kasi and Brawler unarmed techniques. Break the rules and you start over. Ready?","resume")
+		end
 		return screen
 	end
-	if act=="booking" then
-		return text(rounds[n].." Put away all weapons, knucklers, armor and shields. Stay beside me until I call your name.","booking")
-	end
-	if act=="warning" then
-		return text(rounds[n].." Starting removes every enhancement, including food, drink, doctor and entertainer buffs. They won't come back. Fight bare-handed and unarmored. A forbidden action costs you the entire Trial. Ready?","warning")
-	end
-	if act==page then return screen end
-	if act=="queue" and page=="booking" then
-		if not ready(p) then return text("Dismount, leave combat and stand beside me before you join the queue.") end
-		put(p,"queued",getTimestampMilli())
-		return text("You're in the queue. Stay here and speak to me again when I call you.")
-	elseif act=="cancel" and (page=="waiting" or page=="warning") then
-		clear(p,"queued")
-		if state("owner")==id(p) then put(p,"ready",-1) end
-		return text("I've taken you out of the queue. Your place in the tournament is safe.")
-	elseif act=="begin" and page=="warning" then
-		if not ready(p) then return text("I can't send you in yet. Dismount, leave combat and stand beside me.") end
-		put(p,"ready",state("foe"))
-		return text("Wait for the gong before you strike.")
-	elseif act=="demo" and page=="practice" then
-		if not near(p,6846,5714,2) then return text("Come within two paces of me and ask again.") end
-		if n==4 then advance(p,5) end
-		local now=getTimestampMilli()
-		put(p,"lesson",now)
-		tell(p,"Lille braces a CLOSED FIST on the stone. Hold your ground.")
-		createEvent(350,name,"lesson",p,tostring(now))
-		return text("Watch my hand.")
-	elseif act=="call" and page=="resume" then
-		callYield(p,true)
-		return text("That settles it. Rellan's waiting for you in the east gallery.")
-	elseif act=="collect" and page=="supper" then
-		return text(supper(p) or "Give me a moment.")
-	end
-	local checkpoint=advances[act]
-	if checkpoint then
-		if n~=checkpoint then return show("away") end
-		if n==13 then put(p,"corner",act) end
-		if n==8 then put(p,"signed",1) end
-		if not advance(p,n+1) then return show("away") end
+	local s=CreatureObject(p):getConversationSession()
+	local last=s and LuaConversationSession(s):getLastConversationScreen()
+	local prev=last and LuaConversationScreen(last)
+	if not prev or not selected or selected<0 or selected>=prev:getOptionCount() or prev:getOptionLink(selected)~=act
+			or get(p,"session")~=session then return show("away") end
+	if act=="enter" and (page=="welcome" or page=="resume") then
+		if not trialOfEight or not actor("talla") then return text("The court is unavailable. Come back later.") end
+		if not fit(p) then return text("Dismount and leave combat before entering the ring.") end
+		cancelEntry(p)
+		if n<=1 then progress(p,10,true) end
+		local token=tostring(getTimestampMilli())
+		put(p,"transfer",token)
+		put(p,"host",role)
+		createEvent(400,name,"enterCourt",p,token)
+	elseif act=="pause" and page=="queued" then
+		cancelEntry(p)
+	elseif act=="claim" and page=="prize" then
+		return text(prize(p) or "Your victory is recorded. Please come back in a moment.")
+	elseif act=="decline" then
+		clear(p,"session")
 	end
 	return screen
 end

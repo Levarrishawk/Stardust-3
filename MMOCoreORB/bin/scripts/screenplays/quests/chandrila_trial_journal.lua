@@ -1,6 +1,6 @@
 local Journal = require("managers.quest.journal")
 local points = {
-	veya = {x = 6860, y = 5690},
+	veya = {x = 6860, y = 5749},
 	pog = {x = 6874, y = 5740},
 	talla = {x = 6872, y = 5742},
 	lille = {x = 6846, y = 5714},
@@ -16,8 +16,14 @@ local points = {
 }
 local chapters = {
 	{key = "quest/chandrila_trial_name", title = "The Eighth Name", tasks = {
-		{"book", "veya", "The blank line", "Climb the south stair at 6860, 5690. Meet Veya Raan beneath the gong in the Masters' Hall. Only current Teras Kasi Masters may sign."}
+		{"book", "veya", "Enter the Trial of Eight", "Speak to Presiding Master Veya Raan in the Masters' Hall under the gong. Accept to fight or return when ready."},
+		{"quarterfinal", "talla", "Quarterfinal against Daro Pell", "Defeat Daro Pell. Stay ringside to fight. To resume a paused bout, speak to Veya in the hall or Talla at the gong."},
+		{"semifinal", "talla", "Semifinal against Jori Den", "Defeat Jori Den. Stay ringside for the next bout. Speak to Veya or Talla to resume after a break."},
+		{"final", "talla", "Final against Rellan Vann", "Defeat the reigning champion, Rellan Vann. Stay ringside or speak to Veya or Talla to resume."},
+		{"prize", "talla", "Champion of the Eight", "Your prize is awarded automatically. If your inventory is full, make room for the sash and speak to Talla or Veya."}
 	}},
+	-- Retired chapter contracts. Preserve the registered task indices for old saves.
+	-- Only the first chapter is granted. Migration removes the other five entries.
 	{key = "quest/chandrila_trial_witness", title = "Let Him Finish", tasks = {
 		{"listen", "pog", "Hear Pog out", "Find Pog Kel on the gong steps. Give him time to finish what happened last year."},
 		{"keeper", "talla", "The late gong", "Ask Talla Ven what held her hand."},
@@ -50,41 +56,34 @@ local chapters = {
 	}}
 }
 
-local Book = {chapters = chapters, steps = {}}
-for _, c in ipairs(chapters) do
-	for _, row in ipairs(c.tasks) do table.insert(Book.steps, row) end
-end
+local Book = {}
+local current = chapters[1]
+-- The screenplay keeps its original bout numbers so existing wins survive.
+local row = {[1]=1, [10]=2, [12]=3, [16]=4, [21]=5, [22]=6}
 
 function Book.reset(p)
-	for _, c in ipairs(chapters) do
-		Journal.clearWaypoint(p, c.key)
-		Journal.abort(p, c.key, false)
+	for _, chapter in ipairs(chapters) do
+		Journal.clearWaypoint(p, chapter.key)
+		Journal.abort(p, chapter.key, false)
 	end
 end
 
 function Book.sync(p, step, notify)
-	local before = 0
-	for _, c in ipairs(chapters) do
-		local i = step - before
-		if i <= 0 then break end
-		before = before + #c.tasks
-		if not Journal.done(p, c.key) then
-			Journal.begin(p, c.key, notify)
-			for n = 0, math.min(i - 2, #c.tasks - 1) do
-				if not Journal.taskDone(p, c.key, n) then Journal.task(p, c.key, n, "complete", false) end
-			end
-			if i > #c.tasks then
-				Journal.clearWaypoint(p, c.key)
-				Journal.complete(p, c.key, notify)
-			else
-				if not Journal.taskActive(p, c.key, i - 1) then Journal.task(p, c.key, i - 1, "active", notify) end
-				local row = c.tasks[i]
-				local pt = points[row[2]]
-				-- After a disconnect the frozen final is resolved with the keeper.
-				if step == 17 and readData("ChandrilaMonastery:bout") ~= SceneObject(p):getObjectID() then pt = points.talla end
-				Journal.waypoint(p, c.key, "chandrila", pt.x, 563.2, pt.y, row[3], row[4])
-			end
-		end
+	local index, key = row[step], current.key
+	if not index or Journal.done(p, key) then return end
+	Journal.begin(p, key, notify)
+	for n = 0, index - 2 do
+		if not Journal.taskDone(p, key, n) then Journal.task(p, key, n, "complete", false) end
 	end
+	local task = current.tasks[index]
+	if not task then
+		Journal.clearWaypoint(p, key)
+		Journal.complete(p, key, notify)
+		return
+	end
+	if not Journal.taskActive(p, key, index - 1) then Journal.task(p, key, index - 1, "active", notify) end
+	local pt = points[task[2]]
+	Journal.waypoint(p, key, "chandrila", pt.x, 563.2, pt.y, task[3], task[4])
 end
+
 return Book

@@ -74,12 +74,12 @@ function O:getWorldPositionY() return self.y end
 function O:getWorldPositionZ() return self.z end
 function O:getTemplateObjectPath() return self.role end
 function O:getDistanceTo3d(p) return math.sqrt((self.x-p.x)^2+(self.y-p.y)^2) end
-function O:getParentID() return 0 end
+function O:getParentID() return self.cell or 0 end
 function O:getZoneName() return "chandrila" end
 function O:getConversationSession() return self end
 function O:getLastConversationScreen() return self.prev end
 function O:getPlayersInRange() return users end
-function O:teleport(x,z,y,cell) assert(cell==0) self.x,self.y,self.z=x,y,z end
+function O:teleport(x,z,y,cell) assert(cell==0) self.x,self.y,self.z,self.cell=x,y,z,cell end
 function O:updateDirection(a) self.angle=a end
 function O:getHAM() return self.hp end
 function O:getMaxHAM() return 1000 end
@@ -112,28 +112,43 @@ function ChandrilaMonastery:restaff()
 	end
 end
 ChandrilaMonastery:restaff()
+local host=world[data[game.."veya"]]
+host.cell,host.x,host.y=149610302,6864.5,5766
 local function player()
 	local p=obj()
+	p.waypoints={}
 	p.player=true p.badge=true p.skills.combat_unarmed_master=true p.skills.combat_unarmed_novice=true
 	table.insert(users,p)
 	return p
 end
-local J={}
-package.loaded["managers.quest.journal"]=J
-function J.begin(p,k) p.history[k]=p.history[k] or {} end
-function J.done(p,k) return p.history[k] and p.history[k].done end
-function J.task(p,k,i,v) assert(i>=0 and i<16) p.history[k][i]=v end
-function J.taskDone(p,k,i) return p.history[k][i]=="complete" end
-function J.taskActive(p,k,i) return p.history[k][i]=="active" end
-function J.complete(p,k) p.history[k].done=true end
-function J.abort(p,k) p.history[k]=nil end
-function J.waypoint(p,k) p.route=k end
-function J.clearWaypoint(p,k) if p.route==k then p.route=nil end end
+-- Use the real journal module, substituting the engine's quest and waypoint storage.
+getHashCode=same
+function O:isJournalQuestActive(k) return self.history[k] and not self.history[k].done end
+function O:isJournalQuestComplete(k) return self.history[k] and self.history[k].done end
+function O:activateJournalQuest(k) assert(not self.history[k]) self.history[k]={[0]="active"} end
+function O:activateJournalQuestTask(k,i) self.history[k][i]="active" end
+function O:completeJournalQuestTask(k,i)
+	assert(self.history[k][i]=="active")
+	self.history[k][i]="complete"
+end
+function O:isJournalQuestTaskComplete(k,i) return self.history[k][i]=="complete" end
+function O:isJournalQuestTaskActive(k,i) return self.history[k][i]=="active" end
+function O:completeJournalQuest(k) self.history[k].done=true end
+function O:clearJournalQuest(k) self.history[k]=nil end
+function O:removeWaypointBySpecialType(k) self.waypoints[k]=nil end
+function O:addWaypoint(planet,title,_,x,z,y,_,active,_,k)
+	assert(planet=="chandrila" and active and not self.waypoints[k])
+	self.waypoints[k]={title=title,x=x,y=y}
+	return k
+end
 local result,purges=0,0
 local function active(k) return world[readData("ChandrilaTrial:"..k)] end
 function trialOfEight(action,pid,nid)
 	local p=world[pid]
-	if action=="check" then return p.check or 1 end
+	if action=="check" then
+		assert(p:getParentID()==0 and p:getDistanceTo3d(world[nid])<32)
+		return p.check or 1
+	end
 	if action=="begin" then
 		assert(result==0 and active("owner")==p and active("foe").id==nid)
 		if p.check then return p.check end
@@ -151,7 +166,7 @@ local h=ChandrilaTrialHandler
 local function line(p) return p.prev.line or p.prev.customDialogText end
 local function talk(p,role,...)
 	local npc=assert(world[readData(game..role)],role)
-	p.x,p.y=npc.x,npc.y
+	p.x,p.y,p.cell=npc.x,npc.y,npc.cell
 	p.prev=nil
 	local page=h:getNextConversationScreen(template,p,-1,npc)
 	p.prev=h:runScreenHandlers(template,p,npc,-1,page)
@@ -185,7 +200,112 @@ p.x,p.y=6860,5730
 t:playerLoggedIn(p)
 assert(p.y==5719 and #letters==0)
 p.x,p.y=6872,5742
-assert(talk(p,"veya")=="pending")
+local key,witness="quest/chandrila_trial_name","quest/chandrila_trial_witness"
+local function objective(u,n)
+	local q=assert(u.history[key])
+	for i=0,4 do
+		assert(q[i]==(i<n and "complete" or i==n and "active" or nil))
+	end
+	assert((n==5)==(q.done==true) and (n==5)==(u.waypoints[key]==nil))
+end
+local function enter(u,role)
+	assert(talk(u,role,"enter")=="enter" and u.values.transfer)
+	if role=="veya" then assert(u.cell==149610302) end
+	fire("enterCourt")
+	assert(u.cell==0 and u.x==6870 and u.y==5737 and u.values.queued)
+end
+local function start(u,delay)
+	local before=purges
+	fire("tick",delay or 1600)
+	assert(result==5 and active("owner")==u and purges==before+1 and not u.values.queued)
+	assert(active("wall")==wall and u.x==6864 and u.y==5730 and u.angle==-math.pi/2)
+	local foe=active("foe")
+	assert(foe.x==6856 and foe.y==5730 and foe.angle==math.pi/2)
+	local role=({["10"]="daro",["12"]="jori",["16"]="rellan"})[u.values.step]
+	assert(foe.role=="chandrila_trial_"..role and readData(game.."hidden:"..role)==1)
+	fire("tick",1100)
+	assert(result==1 and active("wall")==wall and math.abs(wall.z-563.2)<0.001)
+end
+local function closed(u)
+	assert(not active("owner") and not active("foe") and active("wall")==wall and not data[game.."bout"] and result==0)
+	assert(u.x==6870 and u.y==5737 and not u.values.inside)
+end
+local function finish(u,code)
+	result=code fire("tick") closed(u)
+end
+
+-- Let Him Finish / Read the hand, with the old opening already complete.
+local saved=player()
+saved.values={step="4",lesson="321",issue="old",queued="1000",session="obsolete",mailRun="3"}
+saved.x,saved.y=6846,5714
+saved.history[key]={[0]="complete",done=true}
+saved.history[witness]={[0]="complete",[1]="complete",[2]="active"}
+saved.waypoints[witness]={title="Read the hand",x=6846,y=5714}
+saved.history.unrelated={[1]="active"}
+saved.waypoints.unrelated={x=123}
+t:playerLoggedIn(saved)
+assert(saved.x==6846 and saved.y==5714 and saved.values.step=="1" and saved.values.drawVersion=="2")
+assert(not saved.values.queued and not saved.values.lesson and not saved.values.session)
+assert(not saved.history[witness] and not saved.waypoints[witness])
+assert(saved.history.unrelated[1]=="active" and saved.waypoints.unrelated.x==123)
+assert(saved.waypoints[key].x==6860 and saved.waypoints[key].y==5749)
+objective(saved,0)
+assert(talk(saved,"talla")=="keeper" and talk(saved,"lille")=="away")
+assert(talk(saved,"veya")=="welcome" and line(saved):find("Trial of Eight") and line(saved):find("Daro Pell"))
+assert(talk(saved,"veya","rules","rounds","decline")=="decline")
+local initial=saved.history[key]
+t:playerLoggedIn(saved)
+t:invite(saved,"3")
+assert(saved.history[key]==initial and not saved.values.transfer and not saved.values.queued and #letters==0 and purges==0)
+objective(saved,0)
+-- Accept at Veya, then win three bouts without any more conversations.
+enter(saved,"veya")
+objective(saved,1)
+assert(saved.values.step=="10" and purges==0)
+p.x,p.y=6860,5730
+start(saved)
+assert(p.y==5719)
+p.x,p.y=6861,5730
+fire("tick",1000)
+assert(p.y==5719 and saved.x==6864 and result==1)
+for i,n in ipairs({"12","16"}) do
+	finish(saved,2)
+	assert(saved.values.step==n and saved.values.queued)
+	objective(saved,i+1)
+	fire("tick",11000)
+	assert(not active("owner"))
+	start(saved,1000)
+end
+finish(saved,2)
+objective(saved,5)
+assert(saved.values.step=="22" and saved.winner and saved.items==1 and saved.skills.social_chandrila_eight)
+assert(#letters==1 and purges==3 and talk(saved,"veya")=="champion")
+t:playerLoggedIn(saved)
+assert(saved.items==1 and #letters==1 and not saved.values.queued)
+print("Read the hand save passed: legacy journal and waypoint removed, decline, relog, one acceptance, three bouts, one prize.")
+
+-- Other old saves resume at the earliest unearned bout or the prize.
+for i=1,22 do
+	local u=player()
+	u.values.step=tostring(i)
+	u.history[key]={[0]="complete",done=true}
+	u.history[witness]={done=true}
+	t:playerLoggedIn(u)
+	local row=i<9 and 0 or i<11 and 1 or i<13 and 2 or i<17 and 3 or i<22 and 4 or 5
+	objective(u,row)
+	assert(not u.history[witness] and not u.values.queued and not u.items)
+	assert(talk(u,"veya")==({"welcome","resume","resume","resume","prize","champion"})[row+1])
+end
+assert(#letters==1 and purges==3)
+local partial=player()
+partial.values={step="21",sash="1"}
+partial.items=1
+t:playerLoggedIn(partial)
+talk(partial,"veya","claim")
+assert(partial.items==1 and partial.winner and #letters==2)
+objective(partial,5)
+
+-- Historical and new Masters, optional details and skill gates.
 p.skills.combat_unarmed_master=nil
 assert(talk(p,"veya")=="novice")
 p.skills.combat_unarmed_master=true
@@ -193,144 +313,113 @@ p.badge=true
 assert(t:badgeEarned(p,nil,53)==1)
 assert(events.invite[1]==3600000)
 fire("invite",3599999)
-assert(#letters==0)
+assert(#letters==2)
 p.skills.combat_unarmed_master=nil
 fire("invite",1)
-assert(#letters==0)
+assert(#letters==2)
 p.skills.combat_unarmed_master=true
 fire("invite")
 t:playerLoggedIn(p)
-assert(#letters==1 and p.values.step=="1")
+assert(#letters==3 and p.values.step=="1" and letters[3][4]:find("Trial of Eight"))
 local other=player()
 t:playerLoggedIn(other)
-assert(#letters==2)
--- A declined summons and an unrelated visit must leave the same waypoint.
-assert(talk(other,"veya","letter")=="letter" and line(other)==letters[2][4])
-assert(talk(other,"veya","witness_role","later")=="later" and other.values.step=="1")
-assert(talk(other,"veya","witness_role","accept")=="accept")
-assert(talk(other,"veya")=="idle" and line(other):find("Pog Kel") and other.values.step=="2")
-assert(talk(other,"pog","listen")=="listen" and line(other):find("Rellan") and line(other):find("Talla"))
-talk(other,"talla","keeper","stones")
-assert(other.values.step=="4")
--- Ask Orren about the draw before, during and after the final.
-for _,case in ipairs({{9,"south gate"},{10,"waiting"},{12,"semifinal"},{16,"title"},{17,"yield"},{18,"beat Rellan"},{20,"signature"},{21,"Pog signed"}}) do
-	other.values.step=tostring(case[1])
-	assert(talk(other,"orren")=="results" and line(other):find(case[2],1,true))
-	assert(tonumber(other.values.step)==case[1])
+assert(#letters==4)
+for _,r in ipairs({"daro","jori","rellan"}) do assert(talk(other,r)==r and other.values.step=="1") end
+talk(other,"veya","decline")
+assert(not other.values.queued)
+-- A queued player from the old confirmation flow must still opt in.
+local legacy=player()
+legacy.values={step="10",queued="1",ready="998"}
+fire("tick")
+assert(not active("owner") and not legacy.values.queued)
+t:playerLoggedIn(legacy)
+assert(not legacy.values.ready and talk(legacy,"veya")=="resume")
+-- A delayed selection from a pre-logout screen cannot sign the player up.
+assert(talk(other,"veya")=="welcome")
+t:playerLoggedOut(other)
+t:playerLoggedIn(other)
+assert(h:runScreenHandlers(template,other,host,0,screens.enter).id=="away")
+assert(other.values.step=="1" and not other.values.transfer and not other.values.queued)
+-- Logging out or walking off during the transfer cancels the trip.
+talk(other,"veya","enter")
+t:playerLoggedOut(other)
+fire("enterCourt")
+assert(not other.values.queued and other.cell==149610302)
+t:playerLoggedIn(other)
+talk(other,"veya","enter")
+other.x=6800
+fire("enterCourt")
+assert(not other.values.queued and other.x==6800)
+enter(other,"talla")
+other.x=6500
+fire("watchQueue")
+assert(not other.values.queued)
+-- A Master who arrives before the letter may enter directly. The old
+-- delivery event must never enrol the player a second time or send mail.
+local early=player()
+early.values={mailRun="4",due=tostring(now+3600000)}
+enter(early,"veya")
+objective(early,1)
+t:invite(early,"4")
+assert(#letters==4 and early.values.step=="10")
+t:playerLoggedOut(early)
+fire("watchQueue")
+assert(not early.values.queued)
+local before=purges
+for _,code in ipairs({-1,-2,-5}) do
+	p.check=code enter(p,"veya") fire("tick",1600)
+	assert(not active("owner") and purges==before and p.values.step=="10")
 end
-other.values.step="21" other.values.corner="jori"
-assert(talk(other,"ama")=="supper" and line(other):find("Jori") and not other.items)
-other.values.step="22"
-local heard={}
-for _,role in ipairs({"veya","pog","talla","lille","tovin","orren","daro","jori","kee","rellan","ama"}) do
-	assert(talk(other,role)=="done" and not heard[line(other)])
-	heard[line(other)]=true
-end
-other.values.step="1" other.values.corner=nil
-local function register()
-	talk(p,"veya","letter","accept")
-	talk(p,"pog","interrupt","wait","listen")
-	talk(p,"talla","stones")
-	local a=world[data[game.."lille"]]
-	a.x,a.y=6846,5714
-	talk(p,"lille","demo")
-	p.x=6849 fire("lesson",500)
-	assert(p.values.step=="5")
-	talk(p,"lille","demo")
-	fire("lesson",3000) p.x=6849 fire("lesson",400)
-	talk(p,"tovin","correct","terms")
-	talk(p,"talla","purge","rematch","rules","moves","purge","agree")
-	talk(p,"orren","bracket","sign")
-	talk(p,"daro","seventh","meet")
-	assert(p.values.step=="10" and p.values.signed)
-end
-local function queue()
-	assert(talk(p,"talla")=="booking")
-	local names={["10"]="Daro",["12"]="Jori",["16"]="Rellan"}
-	assert(line(p):find(names[p.values.step]))
-	talk(p,"talla","field","queue")
-	assert(talk(p,"talla")=="waiting")
-	fire("tick",1500)
-end
-local function start()
-	queue()
-	assert(active("owner")==p)
-	other.x,other.y=6860,5730
-	talk(p,"talla","begin")
-	fire("tick",200)
-	assert(result==5 and active("wall")==wall and p.x==6864 and p.angle==-math.pi/2 and other.y==5719)
-	local foe=active("foe")
-	assert(foe.x==6856 and foe.angle==math.pi/2)
-	fire("tick",1100)
-	assert(result==1 and active("wall")==wall and math.abs(wall.z-563.2)<0.001)
-	other.x,other.y=6861,5730
-	fire("tick",1000)
-	assert(other.y==5719 and p.x==6864 and p.y==5730 and result==1)
-end
-local function closed()
-	assert(not active("owner") and not active("foe") and active("wall")==wall and not data[game.."bout"] and result==0 and p.x==6870)
-end
-local function win() start() result=2 fire("tick") closed() end
-local function semi() win() talk(p,"jori","wrap","handshake") end
-local function final(second)
-	semi() win()
-	talk(p,"jori",second)
-	talk(p,"kee",second=="jori" and "heard" or "ask")
-	talk(p,"rellan","visit","final")
-end
-for _,round in ipairs({10,12,16}) do
-	register()
-	if round==10 then
-		for _,code in ipairs({-1,-2,-5}) do p.check=code queue() assert(not active("owner") and purges==0) end
-		p.check=nil queue() talk(p,"talla","cancel") fire("tick") assert(purges==0 and not active("owner"))
-	elseif round==12 then semi()
-	else final("jori") end
-	start()
-	result=3 fire("tick") closed() assert(tonumber(p.values.step)==round)
-	start()
+p.check=nil
+enter(p,"talla")
+assert(talk(p,"talla","pause")=="pause")
+fire("tick",2000)
+assert(purges==before and not active("owner"))
+-- Only one player may fight. Walking away after a win pauses at that round.
+enter(p,"veya") start(p)
+enter(other,"veya")
+fire("tick",2000)
+assert(active("owner")==p and other.values.queued)
+finish(p,2)
+p.x=6887
+start(other)
+assert(not p.values.queued and p.values.step=="12")
+t:playerLoggedOut(other)
+closed(other)
+assert(other.values.step=="10")
+-- A fair loss preserves wins. A foul, including a logout, wipes the draw.
+for _,round in ipairs({12,10,16}) do
+	while math.max(10,tonumber(p.values.step))<round do
+		enter(p,"veya") start(p) finish(p,2)
+		talk(p,"talla","pause")
+	end
+	assert(talk(p,"veya")==(round==10 and "welcome" or "resume"))
+	enter(p,"veya") start(p) finish(p,3)
+	assert(tonumber(p.values.step)==round and not p.values.queued)
+	enter(p,"veya") start(p)
 	p.values.foul=round==10 and "vibroknuckler" or round==12 and "unarmedlunge1" or "food"
 	result=4
 	if round==16 then t:playerLoggedOut(p) t:playerLoggedIn(p) else fire("tick") end
-	closed()
-	assert(p.values.step=="1" and not p.values.corner and not p.values.signed and not p.values.foul and #letters==2)
-	for k,v in pairs(p.history) do assert(k=="quest/chandrila_trial_name" and not v.done) end
+	closed(p)
+	objective(p,0)
+	assert(p.values.step=="1" and not p.values.queued and not p.values.foul and #letters==4)
+	assert(talk(p,"talla")=="keeper")
 end
-register() final("daro")
-start() p.skills.combat_unarmed_master=nil fire("tick") closed()
+-- Skill loss and an inventory-full victory never require replaying a win.
+enter(p,"veya") start(p) finish(p,2)
+start(p,12000) finish(p,2)
+start(p,12000)
+p.skills.combat_unarmed_master=nil fire("tick") closed(p)
 assert(p.values.step=="16")
 p.skills.combat_unarmed_master=true
-start() result=2 p.x=6860 fire("tick")
-assert(active("wall") and p.values.step=="17")
-p.x=6864 fire("tick") closed()
-assert(p.values.step=="18")
-talk(p,"rellan","asked") talk(p,"orren","pen") talk(p,"pog","witness")
-assert(talk(p,"ama")=="supper" and line(p):find("Daro"))
-p.full=true talk(p,"ama","collect") assert(not p.items)
-p.full=nil p.delay=true talk(p,"ama","collect") assert(p.items==1 and p.values.step=="21")
-p.delay=nil talk(p,"ama","collect") t:playerLoggedIn(p)
-assert(talk(p,"ama")=="done" and p.items==1 and p.values.step=="22" and p.winner and not p.route and #letters==3)
-local total=0
-for _,c in pairs(p.history) do assert(c.done) for i,v in pairs(c) do if i~="done" then assert(v=="complete") total=total+1 end end end
-assert(total==21)
--- A recovered finalist gets the hand signal, never an extra victory.
-other.values.step="16"
-talk(other,"talla","queue") fire("tick")
-talk(other,"talla","begin") fire("tick") fire("tick",1100)
-result=2 other.x=6860 fire("tick")
-assert(other.values.step=="17" and active("wall"))
-t:playerLoggedOut(other)
-assert(other.x==6870 and active("wall")==wall and result==0)
-t:playerLoggedIn(other) talk(other,"talla","call")
-assert(other.values.step=="18" and #letters==3)
--- A changed loadout on the confirmation screen must not cost a purge.
-other.values.step="10"
-local previous=purges
-talk(other,"talla","queue") fire("tick")
-other.check=-5 talk(other,"talla","begin") fire("tick")
-assert(active("wall")==wall and not active("owner") and previous==purges)
-other.check=nil
-talk(other,"talla","queue") fire("tick")
-fire("tick",46000)
-assert(not active("owner") and previous==purges)
+enter(p,"talla") start(p)
+p.full=true finish(p,2)
+assert(not p.items and p.values.step=="21")
+objective(p,4)
+p.full=nil p.delay=true talk(p,"veya","claim")
+assert(p.items==1 and p.values.step=="21")
+p.delay=nil talk(p,"talla","claim") t:playerLoggedIn(p)
+assert(talk(p,"veya")=="champion" and p.items==1 and p.values.step=="22" and p.winner and #letters==5)
+objective(p,5)
 assert(fields==2 and active("wall")==wall)
-print("Trial passed: mail, dialogue, practice, 21 tasks, all rounds, fair losses, full resets, logout, skill loss, field, title and sash. Starts",purges)
+print("Trial passed: 22 legacy steps, mail, direct entry, queue, all rounds, losses, resets, logout, skill loss, field and rewards. Starts",purges)

@@ -12,7 +12,7 @@ local function resident(key, name, female, scale, watch)
 		primaryAttacks = {}, secondaryAttacks = {}, conversationTemplate = ""
 	}
 
-	if not watch and key ~= "tessu" and key ~= "biri" then
+	if key == "veya" or key == "talla" or key == "daro" or key == "jori" or key == "rellan" then
 		t.optionsBitmask = INVULNERABLE + CONVERSABLE + INTERESTING
 		t.conversationTemplate = "chandrila_trial"
 	end
@@ -51,5 +51,5 @@ resident("rellan", "Rellan Vann (Reigning Champion)", false, 1.08)
 resident("kee", "Kee Lor (Second)", true, 1.01)
 resident("ama", "Ama Sol (Monastery Cook)", true, 0.95)
 resident("biri", "Biri Tep (Water Bearer)", false, 0.99)
-resident("veya", "Veya Raan (Presiding Master)", true, 1.02)
+resident("veya", "Veya Raan (Presiding Master)", false, 1.02)
 resident("orren", "Orren Saat (Keeper of Names)", false, 1.00)
