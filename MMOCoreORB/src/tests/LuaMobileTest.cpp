@@ -179,8 +179,9 @@ TEST_F(LuaMobileTest, GroundPassengerArrangementsPreserveShipSeats) {
 		ASSERT_EQ(arrangements.get(i).size(), 1);
 		EXPECT_EQ(arrangements.get(i).get(0), expected[i]);
 		EXPECT_EQ(PlayerArrangement::isPassenger(i + 4), i >= 21);
-		if (i >= 21)
+		if (i >= 21) {
 			EXPECT_STREQ(PlayerArrangement::passengerSlot(i + 4), expected[i]);
+		}
 	}
 
 	const struct {
