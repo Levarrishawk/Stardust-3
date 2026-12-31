@@ -754,6 +754,21 @@ mustafar = {
   },
 }
 
+kaas = { -- 22
+  weatherEnabled = 1,
+  gcwEnabled = 1,
+  
+  planetTravelPoints = {
+    --{name = "an Imperial Garrison", x = -5163, z = 80, y = -2238, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1},
+   -- {name = "a Smuggler Outpost", x = 2852, z = 125, y = 3896, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1},
+    },
+    
+    badgeAreas = { 
+      {"kaas_vitiate_tomb",5915,-1109,0,30,144},
+      {"kaas_kaas_city", -6131,2715,0,300,145},       
+  },
+}
+
 -- Kachirho hub: snapshot/kashyyyk_main.ws.
 -- Travel coordinates use x/y on the ground plane and z for height.
 kashyyyk_main = {
@@ -880,6 +895,8 @@ kashyyyk_pob_dungeons = {
 	planetObjects = {
 	}
 }
+
+
 
 tutorial = {
 	weatherEnabled = 0,

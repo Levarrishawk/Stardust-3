@@ -313,3 +313,14 @@ chandrila = {
   weatherStability = 90, -- Range 0 - 100, Higher = Less weather changes, Overall better weather
 }
 
+-----------------
+--    Dromund Kaas
+-----------------
+kaas = {
+
+  defaultWeather = 0, -- Sunny
+
+  averageWeatherDuration = 1800, -- In seconds
+
+  weatherStability = 30, -- Range 0 - 100, Higher = Less weather changes, Overall better weather
+}
