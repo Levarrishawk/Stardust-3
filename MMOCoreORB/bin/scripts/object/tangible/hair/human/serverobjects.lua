@@ -125,10 +125,12 @@ includeFile("tangible/hair/human/hair_human_male_s39.lua")
 includeFile("tangible/hair/human/hair_human_male_s40.lua")
 includeFile("tangible/hair/human/hair_human_male_s41.lua")
 
--- Register the server counterparts of the twenty human master styles.
+-- Register the server counterparts of the human Master Image Designer styles.
 for _, sex in ipairs({"female", "male"}) do
-	for style = 80, 89 do
-		local name = "hair_human_" .. sex .. "_s" .. style
+	local lastStyle = sex == "female" and 102 or 100
+	for style = 80, lastStyle do
+		local suffix = style < 100 and ("s" .. style) or string.format("t%02d", style - 100)
+		local name = "hair_human_" .. sex .. "_" .. suffix
 		local shared = _G["object_tangible_hair_human_shared_" .. name]
 		ObjectTemplates:addTemplate(shared:new {}, "object/tangible/hair/human/" .. name .. ".iff")
 	end
