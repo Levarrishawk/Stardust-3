@@ -56,18 +56,20 @@ public:
 
 	bool active() const { return phase == Fighting; }
 
-	bool raised() const { return opponent != 0; }
-
+	// The field belongs to the monastery, including while the draw is idle.
+	// A reservation only changes which side a combatant must stay on.
 	// Coordinates are horizontal, in world metres. The bronze band on the
 	// monastery deck spans radii 8.368 to 8.400. Test the segment as well
 	// as the destination so a long spectator stride cannot cut the circle.
 	bool blocks(Id id, float fromX, float fromY, float x, float y) const {
-		if (!raised()) return false;
 		const float radius = 8.384f;
 		x -= 6860.f;
 		y -= 5730.f;
 		if (contains(id)) return x*x + y*y >= radius*radius;
 		const float u = fromX - 6860.f, v = fromY - 5730.f;
+		if ((u >= radius && x >= radius) || (u <= -radius && x <= -radius) ||
+				(v >= radius && y >= radius) || (v <= -radius && y <= -radius)) return false;
+		// Allow a player loaded inside a vacant ring to get out.
 		if (u*u + v*v < radius*radius) return x*x + y*y < radius*radius;
 		const float dx = x-u, dy = y-v, length = dx*dx + dy*dy;
 		if (length <= 0.f) return false;

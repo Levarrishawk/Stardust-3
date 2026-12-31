@@ -203,11 +203,11 @@ public:
 			return updateError(creO, "!teleporting");
 		}
 
-		auto& court = TrialOfEight::court();
-		if (court.raised() && zone->getZoneName() == "chandrila" &&
-				court.blocks(creO->getObjectID(), creO->getWorldPosition().getX(), creO->getWorldPosition().getY(),
-						transform.getPositionX(), transform.getPositionY())) {
-			return updateError(creO, "Trial of Eight force field", true);
+		if (zone->getZoneCRC() == STRING_HASHCODE("chandrila")) {
+			const auto from = creO->getWorldPosition();
+			if (TrialOfEight::court().blocks(creO->getObjectID(), from.getX(), from.getY(),
+					transform.getPositionX(), transform.getPositionY()))
+				return updateError(creO, "Trial of Eight force field", true);
 		}
 
 		deltaTime = timeStamp - ghost->getClientLastMovementStamp();

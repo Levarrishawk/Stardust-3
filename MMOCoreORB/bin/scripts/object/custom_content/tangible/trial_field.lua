@@ -1,4 +1,4 @@
--- Transient, non-targetable emitter. Movement authority lives in the court.
+-- One non-targetable field per monastery, independent of the current bout.
 local shared = object_tangible_furniture_all_shared_frn_all_table_s02:new {
 	clientTemplateFileName = "object/tangible/chandrila/shared_trial_field.iff",
 	appearanceFilename = "appearance/mesh/chand_trial_field.msh",

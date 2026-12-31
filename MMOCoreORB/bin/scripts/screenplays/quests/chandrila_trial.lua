@@ -92,6 +92,18 @@ function Trial:badgeEarned(p,_,index)
 	end
 	return 1
 end
+-- Login, transports and zone transfers can place a visitor inside without
+-- an outdoor movement packet. Only Talla's active fighter belongs here.
+local function clearVisitor(p, fighter)
+	if not online(p) or id(p)==fighter or SceneObject(p):getZoneName()~="chandrila"
+			or not near(p,6860,5730,8.384) then return true end
+	local player=CreatureObject(p)
+	if player:isRidingMount() then player:dismount() end
+	if player:isRidingMount() then return false end
+	move(p,6860,5719,0)
+	tell(p,"The inner ring is reserved for the Trial. Please watch from behind the bronze line.")
+	return true
+end
 local function outside(p)
 	if SceneObject(p):getZoneName()=="chandrila" and near(p,6860,5730,32) then move(p,6870,5737,-90) end
 	clear(p,"inside")
@@ -99,6 +111,7 @@ end
 function Trial:playerLoggedIn(p)
 	if not ghost(p) then return end
 	if num(p,"inside")==1 and state("owner")~=id(p) then outside(p) end
+	clearVisitor(p,state("live")~=0 and state("owner") or 0)
 	if failed(p) then return end
 	if step(p)>0 then
 		if eligible(p) then Book.sync(p,step(p),false) end
@@ -140,6 +153,20 @@ local function resolve(k)
 	local n=state(k)
 	if n~=0 then return getSceneObject(n) end
 end
+-- The field is a zone fixture. Reuse its ID across rounds and screenplay
+-- restarts. A missing fixture gets replaced independently of the draw.
+local function ensureField()
+	local wall=resolve("wall")
+	if wall and SceneObject(wall):getZoneName()=="chandrila" and SceneObject(wall):getTemplateObjectPath()==field then
+		if not near(wall,6860,5730,0.01) or math.abs(SceneObject(wall):getWorldPositionZ()-563.2)>0.01 then
+			SceneObject(wall):teleport(6860,563.2,5730,0)
+		end
+		return wall
+	end
+	wall=spawnSceneObject("chandrila",field,6860,563.2,5730,0,0)
+	save("wall",wall and id(wall) or 0)
+	return wall
+end
 local function native(action) return trialOfEight(action,state("owner"),state("foe")) end
 local function clean(p)
 	local who,n,round=state("owner"),state("foe"),state("round")
@@ -147,8 +174,6 @@ local function clean(p)
 	local role=opponents[round]
 	local result=trialOfEight("end",who,n)
 	save("live",0)
-	remove(resolve("wall"))
-	save("wall",0)
 	local npc=resolve("foe")
 	if npc then AiAgent(npc):leash(true) remove(npc) end
 	if p and ghost(p) and who==id(p) then
@@ -179,9 +204,9 @@ local function ready(p)
 end
 -- Only one world tick consumes requests. A request is stored per character,
 -- so two simultaneous conversations cannot overwrite each other's places.
-local function callNext(building,now)
+local function callNext(visitors,now)
 	local pick,oldest
-	for _,p in ipairs(SceneObject(building):getPlayersInRange(55) or {}) do
+	for _,p in ipairs(visitors) do
 		if ghost(p) then
 			local at=num(p,"queued")
 			if at>0 then
@@ -212,23 +237,17 @@ local function callNext(building,now)
 	remove(resident)
 	tell(pick,"Talla calls your name. Speak to her within 45 seconds to confirm or step away. Your enhancements are still intact.")
 end
-local function ejectVisitors(building,who)
-	for _,v in ipairs(SceneObject(building):getPlayersInRange(18) or {}) do
-		if id(v)~=who and online(v) and near(v,6860,5730,8.384) then
-			if CreatureObject(v):isRidingMount() then return false end
-			move(v,6860,5719,0)
-			tell(v,"The inner ring is reserved for the Trial. Please watch from behind the bronze line.")
-		end
+local function ejectVisitors(visitors,fighter)
+	local clear=true
+	for _,v in ipairs(visitors) do
+		if not clearVisitor(v,fighter) then clear=false end
 	end
-	return true
+	return clear
 end
 local function begin(p,building,now)
-	if not ready(p) or not ejectVisitors(building,id(p)) then
+	if not ready(p) or not ejectVisitors(SceneObject(building):getPlayersInRange(18) or {},0) then
 		tell(p,"Talla is waiting for the ring to clear. Ask again.") clean(p) return
 	end
-	local wall=spawnSceneObject("chandrila",field,6860,559.3,5730,0,0)
-	if not wall then tell(p,"The field did not respond. Your draw stands.") clean(p) return end
-	save("wall",id(wall))
 	local result=native("begin")
 	if result~=5 then
 		tell(p,result==-4 and "Recover after the purge. Your place in the draw is safe." or "Check your hands, armor and readiness. The bout did not start.")
@@ -238,7 +257,7 @@ local function begin(p,building,now)
 	move(p,6864,5730,-90)
 	move(resolve("foe"),6856,5730,90)
 	save("since",now) save("live",1) save("beat",0)
-	tell(p,"The field rises. Bare hands and no armor. Use /peace to yield. A forbidden technique voids the draw.")
+	tell(p,"Hold your mark until the gong. Bare hands and no armor. Use /peace to yield. A forbidden technique voids the draw.")
 end
 
 local function engage(p,npc)
@@ -297,26 +316,27 @@ end
 local function referee(now)
 	local b=getSceneObject(149610301)
 	local who=state("owner")
+	local wall=b and ensureField()
 	if who==0 then
-		if b and actor("talla") and actor("veya") then callNext(b,now) end
+		if not b then return end
+		local visitors=SceneObject(b):getPlayersInRange(55) or {}
+		ejectVisitors(visitors,0)
+		if wall and trialOfEight and actor("talla") and actor("veya") then callNext(visitors,now) end
 		return
 	end
 	local p,npc=resolve("owner"),resolve("foe")
 	local elapsed,round=now-state("since"),state("round")
-	if not b or not npc or not eligible(p) or not here(p) or get(p,"foul")~="" then clean(p) return end
-	if state("live")~=0 and now>=state("sweep") then
-		-- Normal movement is blocked natively. Also catch a login or a
-		-- transport into the ring while it was already sealed.
+	if not wall or not npc or not eligible(p) or not here(p) or get(p,"foul")~="" then clean(p) return end
+	if now>=state("sweep") then
 		save("sweep",now+1000)
-		if not ejectVisitors(b,who) then clean(p) return end
+		ejectVisitors(SceneObject(b):getPlayersInRange(18) or {},state("live")~=0 and who or 0)
 	end
 	if state("live")==0 then
 		if not ready(p) or round~=step(p) or elapsed>=45000 or num(p,"ready")==-1 then clean(p)
 		elseif num(p,"ready")==state("foe") then begin(p,b,now) end
 		return
 	end
-	local wall=resolve("wall")
-	if not wall or not near(p,6860,5730,15) then clean(p) return end
+	if not near(p,6860,5730,15) then clean(p) return end
 	if not near(p,6860,5730,8.384) then move(p,6867,5730,-90) end
 	if not near(npc,6860,5730,8.384) then move(npc,6853,5730,90) end
 	if step(p)==17 then
@@ -334,9 +354,8 @@ local function referee(now)
 	local result=native("poll")
 	if result==1 and elapsed>240000 then result=native("yield") end
 	if result==5 and state("live")==1 then
-		local rise=math.min(1,elapsed/1000)
-		SceneObject(wall):teleport(6860,559.3+3.9*rise,5730,0)
-		if rise<1 then return end
+		-- Give both teleports a moment to settle before combat is enabled.
+		if elapsed<1000 then return end
 		result=native("gong")
 		save("live",2)
 	end
@@ -376,10 +395,10 @@ function Trial:tick(_,run)
 	createEvent(state("owner")==0 and 1500 or 200,name,"tick",nil,run)
 end
 function Trial:start()
-	if not isZoneEnabled("chandrila") or not trialOfEight then return end
-	if state("owner")~=0 then clean(resolve("owner")) end
+	if not isZoneEnabled("chandrila") then return end
+	if trialOfEight and state("owner")~=0 then clean(resolve("owner")) end
 	save("run",state("run")+1)
-	createEvent(1500,name,"tick",nil,tostring(state("run")))
+	self:tick(nil,tostring(state("run")))
 end
 
 local function supper(p)
